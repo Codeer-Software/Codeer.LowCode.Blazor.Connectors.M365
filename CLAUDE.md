@@ -1,0 +1,234 @@
+# Codeer.LowCode.Blazor.Connectors.M365 - Project Guide
+
+## プロジェクト概要
+
+Codeer.LowCode.Blazor (CLB) を Microsoft 365 につなぐコネクター。2 つの機能を持つ (片方だけでも使える)。
+
+- **SharePoint リスト**: CLB のモジュールを SharePoint Online のリストに結び付ける (本体の `IDataSourceConnector` の実装)
+- **Teams の通知**: Teams の利用者 1 人の「アクティビティ」に通知を送る部品 (`TeamsNotifier`)
+
+どちらも Microsoft Graph v1.0 を、Microsoft Entra ID のアプリの登録 (クライアント資格情報フロー) で呼ぶ。
+NuGet パッケージ `Codeer.LowCode.Blazor.Connectors.M365.Server` / `Codeer.LowCode.Blazor.Connectors.M365.Designer` (MIT) として配布する。
+
+- **ターゲット**: .NET 8.0 / C# (Nullable 有効, ImplicitUsings 有効)
+- **本体**: NuGet パッケージ `Codeer.LowCode.Blazor` で参照する (ビルドとテストはパッケージだけでできる)。
+  本体のソース (社内のリポジトリ `Codeer.LowCode.Blazor`。公開していない) は参照用で、直接編集しない。
+  コネクターの約束 (条件の形・空の値・日時・並び・書き込み) は、マニュアルの「データソースのコネクターを作る」
+  (https://github.com/Codeer-Software/Codeer.LowCode.Blazor.Manual/blob/main/JP/user_code/data_source_connector.md) に全体があり、
+  同じ内容がデザイナの AI 用の仕様 (`_specs/DataSourceConnector.md`。デザイナの次の版から) にも入る。
+  読み出し・集計・書き込みの組み立て (`QueryPlanner`・`QueryExecutor`・`SharePointConnector`) を変える前に読む。
+  書いていないことは手本のコネクターの実装が手がかり (約束を推測で広げない)。本体のソースが手元にあれば、`DataIO/Connectors/` の doc コメントが正本 (NuGet パッケージには入っていない)
+- **作りの手本**: `Codeer.LowCode.Blazor.Connectors.Pleasanter` (https://github.com/Codeer-Software/Codeer.LowCode.Blazor.Connectors.Pleasanter 。手元に無ければこのリポの隣に clone して読む。同じ構成の先行コネクター。プロジェクトの分け方・csproj・テストのハーネス・Designer の結線はここに揃える。
+  `QueryPlanner.cs`・`QueryPlans.cs` と `QueryExecutor.cs` の結合・集計は Pleasanter 版の写し。共通化は先送り (本体の CLAUDE.md の「データソースのコネクター」))
+- **現在地と次にやること**: `Docs/Handover.md` (人が読む引き継ぎ) と `Docs/TODO.md`。このファイルの末尾の「確認済み・未確認・未実装」も
+- **調査資料**: `Docs/M365-API.md` (API 調査) / `Docs/M365-Design.md` (仕様案)。外部の調査者の提案で、このリポの決定ではない (食い違うところはこのファイルが優先)。
+  `Docs/M365-ResearchRequest.md` は、実物で確かめたいことを外部の調査者に頼んだ依頼書。回答が `Docs/M365-REQ-01.md` (2026-12-07。**公開資料だけの回答でテナントでの実測は 0 件**。項目の番号は依頼書と同じ)。
+  `Docs/M365-REQ-01-検証キット.zip` は、テナントが用意できたときに 1 つずつ送って確かめる要求 (`.http`) とマニフェストの例
+
+## リポジトリ構成
+
+```
+Source/
+├── Codeer.LowCode.Blazor.Connectors.M365.slnx
+├── Codeer.LowCode.Blazor.Connectors.M365.Server/   # サーバー側ライブラリ (WPF・ASP.NET に依存しない。依存は本体だけ。MSAL・Graph SDK は使わない)
+│   ├── GraphClient.cs                   # Microsoft Graph への送信 (internal): 資格情報 (GraphCredential)・トークンの取得と持ち回り・やり直し・エラーの分類。SharePoint と Teams が共用
+│   ├── M365Exception.cs                 # 失敗の例外と種類 (M365ErrorKind)
+│   ├── SharePointConnector.cs           # 本体の IDataSourceConnector の実装 (公開の入口)。書き込み (作成・更新・削除) の組み立てもここ
+│   ├── SharePointConnection.cs          # 接続 1 つ (サイト 1 つ): 列の定義の読み出しとキャッシュ・行の読み出し (全部 / ID 指定 / $filter)・書き込み
+│   ├── SharePointConnectionSettings.cs  # ConnectionString "Provider=SharePoint;..." の読み取りと検証
+│   ├── SharePointTableDefinition.cs     # Graph の列の定義 (columnDefinition) → 表と列の定義 (列の種類・読み取り専用・インデックス・選択肢・参照)
+│   ├── SharePointMetadataFile.cs        # 定義を保存したファイル (デザインのプロジェクトのサーバー専用ファイル。デザイナと Web アプリが読む)
+│   ├── QueryPlanner.cs / QueryPlans.cs  # 本体の部品 (ConnectorSelectQuery / ConnectorAggregateQuery / 条件の木) → 読み出し・集計の計画 (条件の構文木 FilterNode)
+│   ├── SharePointFilter.cs              # 条件の構文木 → SharePoint から行を読む方法 (ItemSource) と、読んだ行のメモリでの評価
+│   ├── QueryExecutor.cs                 # 計画の実行 (値を集める条件の読み替え・メモリでの絞り込み / 並び / ページ / 集計・結合)
+│   ├── SharePointValues.cs              # 値の変換 (Graph の JSON ⇔ .NET・比較)
+│   └── TeamsNotifier.cs + TeamsNotificationSettings / TeamsActivityNotification / TeamsNotificationResult / TeamsNotificationStatus   # Teams の通知 (公開)
+├── Codeer.LowCode.Blazor.Connectors.M365.Designer/ # デザイナ用 (WPF)。SpecDocs の登録・メタ情報の更新メニュー・デザイナ用のコネクター
+│   ├── SharePointDesignerInitializer.cs # Initialize(env) / Setup(env) / CreateConnectors(dataSources)。Pleasanter 版と同じ形
+│   └── SpecDocs/SharePoint.md           # AI が SharePoint のモジュールを設計するための仕様 (デザイン側のことだけを書く。Teams の通知はデザインに現れないので書かない)
+└── Codeer.LowCode.Blazor.Connectors.M365.Test/     # NUnit。HTTP の偽物 (Harness/FakeGraph) のテスト。実物を相手にしたテスト (Live/) はまだ無い
+```
+
+画面のフィールドのパッケージ (クライアント用) は無い。Example・DesignerTest はまだ無い (実物のテナントで動かせるようになってから。`Docs/TODO.md`)。
+csproj は `GeneratePackageOnBuild` なので、ビルドすると bin に nupkg ができる。
+
+## ビルド・テスト
+
+```bash
+cd Source
+MSBUILDDISABLENODEREUSE=1 dotnet build Codeer.LowCode.Blazor.Connectors.M365.Test -m:1
+dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
+```
+
+- `.Designer` は WPF なので dotnet CLI ではなく VS の MSBuild でビルドする
+  (`"C:/Program Files/Microsoft Visual Studio/2022/<エディション>/MSBuild/Current/Bin/MSBuild.exe" <csproj> -restore -m:1 -v:m -p:UseSharedCompilation=false -nodeReuse:false`)
+- dotnet CLI は `MSBUILDDISABLENODEREUSE=1` と `-m:1` を付け、終わったら `dotnet build-server shutdown` (残ったプロセスが dll をつかんで次のビルドが失敗する)
+- ソース (`.cs`・`.csproj`) の改行は CRLF
+- テストは偽物 (`Harness/FakeGraph` = HttpMessageHandler) だけで、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
+  偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
+- `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
+  `Harness/TestDesign`: リストの列の定義 (Customers / Orders / Many) とモジュールのデザイン。データソース名は `SP`
+- 製品のアセンブリへの InternalsVisibleTo は出さない (`.Server` の internal を見せるのはテストだけ)
+
+## 設計: SharePoint リスト
+
+### 設定
+
+データソースの `DataSourceType` は `Connector`、`ConnectionString` が `Provider=SharePoint;` で始まるものを SharePoint として扱う (`SharePointConnectionSettings.FromDataSource`)。サイト 1 つ = データソース 1 つ。
+
+```
+Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientCertificateThumbprint=...);SiteId=contoso.sharepoint.com,<GUID>,<GUID>;Lists=Assets:<list-guid>,...;MaxRows=5000;TimeoutSeconds=100;TimeZone=Asia/Tokyo
+```
+
+- `Lists`: 表名 (別名・英数字と `_`) → リストの ID (GUID)。ここに無いリストは触らない。表名と ID を分けるのは、環境で ID が違ってもデザインを変えないため
+- `SiteId`: Microsoft Graph のサイトの ID。URL のパスに入れるので使える文字を絞る (`SiteIdPattern`)。サイトの URL からの解決はしない (`Sites.Selected` で通るかが未確認)
+- 資格情報: `ClientSecret` か `ClientCertificateThumbprint` のどちらか 1 つ。証明書は証明書ストア (`CurrentUser\My` → `LocalMachine\My`) から拇印で探す
+- `TimeZone`: サイトの地域の設定のタイムゾーン。日付だけの列の読み書きに使う。日付だけの列を読み書きするときに無ければ例外 (黙って UTC にしない)
+- 書き方の誤りは例外 (既定値にしない)。文言にシークレットを出さない (`Lists` の誤りは、表名と ID に使える文字だけのときに限って部分を出す)
+- `SharePointConnection.FromDataSources` は同じ設定 (`GetIdentityKey`) に同じ接続を返す (トークンと定義のキャッシュを共有する)
+
+### 公開の型
+
+`SharePointConnector` (`IDataSourceConnector`) / `SharePointConnection` (`FromDataSources`・`Settings`) / `SharePointConnectionSettings` / `SharePointMetadataFile` (`FromProject`・`FromDeployedDesign`・`UpdateAsync`) /
+`M365Exception`・`M365ErrorKind` / `TeamsNotifier`・`TeamsNotificationSettings`・`TeamsActivityNotification`・`TeamsNotificationResult`・`TeamsNotificationStatus`。
+ほかは internal (`GraphClient`・定義・計画・値の変換)。
+
+### 表と列 (`SharePointTableDefinition.Parse`)
+
+列の定義は `GET sites/{siteId}/lists/{listId}/columns?$select=...` (`hidden` は選ばないと返らない前提)。種類は、どのファセットのオブジェクトがあるかで決める。
+
+| Graph の列 | 列名 | 種類 (`SharePointColumnKind`) | .NET | 書き込み |
+|---|---|---|---|---|
+| (行の ID) | `id` | Number | decimal | 不可 (キー) |
+| `text` | 内部名 | String | string | 可 (`textType: richText` は不可) |
+| `number`・`currency` | 内部名 | Number | decimal | 可 |
+| `boolean` | 内部名 | Bool | bool | 可 |
+| `dateTime` (`format: dateOnly`) | 内部名 | Date | DateOnly | 可 |
+| `dateTime` | 内部名 | DateTime | DateTime (UTC・`IsUtcInstant`) | 可 |
+| `choice` | 内部名 | String | string | 可 |
+| `choice` (`displayAs: checkBoxes`) | 内部名 | Json | string (Graph の JSON のまま) | 不可 |
+| `lookup` (1 つ) | 内部名 + `LookupId` | Number | decimal | 可 |
+| `personOrGroup` (1 人) | 内部名 + `LookupId` | Number | decimal | 不可 |
+| `calculated` | 内部名 | String | string | 不可 |
+| (行の版) | `__spETag` | String | string | 不可 |
+
+- 入れない列: `hidden`・複数の参照 / ユーザー・ファセットの分からない列 (ハイパーリンクなど)・内部名が `^[A-Za-z_][A-Za-z0-9_]*$` に合わない列・`LinkTitle` / `LinkTitleNoMenu` / `ID`
+- `readOnly` の列は書き込み不可。必須 (`required`) は定義に持つだけ (本体には全列 `IsNullable = true` で見せ、必須かどうかは SharePoint が保存のときに確かめる)
+- リストに `id`・`__spETag` という名前の列があればそのリストは使えない (例外)
+- 列の定義は表ごとに最初の 1 回だけ読んで接続が持つ (メタ情報のファイルを渡したコネクターは読まない)
+
+### 読み出し (`QueryPlanner` → `SharePointFilter` → `QueryExecutor`)
+
+**実物の `$filter` / `$orderby` を確かめていないので、SharePoint に任せる範囲を最小にしてある。**
+
+- SharePoint に渡す読み方は 3 つ (`ItemSource`): 全部たどる (`AllItems`) / 行の ID を指定して 1 行ずつ (`ItemsById`。`GET items/{id}`・50 個まで・同時 4) / `$filter` 1 つ (`ItemsByFilter`)
+- `SharePointFilter.Plan`: 条件の根 (か根の and の子) にある「`id` の一致・値のどれか・`id` の一致だけの or」→ `ItemsById`。
+  無ければ「インデックス付き (`indexed`) の String / Number の列の `=`」1 つ → `fields/X eq 'v'` (文字は `'` を重ねる・255 文字まで) / `fields/X eq 12`。どちらも無ければ全部
+- **`〜LookupId` の列は渡さない** (参照の ID を `$filter` に書く形が未確認。親子の一覧は子のリストを全部読むことになる。`Docs/TODO.md` の 2)
+- 読んだ行には**いつも条件の全体をメモリで評価する** (`SharePointFilter.Evaluate`。3 値の論理)。だから SharePoint に渡す絞り込みは「合う行を必ず含む」広めのものでよい
+  (文字の `eq` は SharePoint が大文字・小文字を区別しない前提で、メモリの評価は区別する)
+- 並び・ページ (Offset / Limit)・件数・結合・exists・集計は全部メモリ。並びは空の値が昇順で後 (本体の `ConnectorColumnOrder` の約束)
+- どの読み方でも受け取る行が `MaxRows` を超えたら例外 (切り捨てない)
+- 結合 (LinkField の表示名): 結合先の列が `id` なら ID で読む (50 個ずつ)。それ以外は結合先を 1 回全部読む
+- `SharePointConnection.ForceFullScan` (internal): いつも全部たどる。絞る道と全部たどる道の結果が同じことを確かめるテスト用
+
+### 値 (`SharePointValues`)
+
+- 読む: `listItem.id` → `id`、`listItem.eTag` (無ければ `@odata.etag`) → `__spETag`、ほかは `fields` の中。値が無い・null・`""` は null。
+  数値は JSON の数値か数値の文字。日時は時差つきの文字 → UTC の DateTime。日付だけの列は同じ文字を `TimeZone` の暦の日に。読めない値は例外 (別の値にしない)
+- 書く: 数値は JSON の数値、日時は `yyyy-MM-ddTHH:mm:ssZ`、日付だけの列は `TimeZone` のその日の 0 時を UTC にした時刻、null は JSON の null
+
+### 書き込み (`SharePointConnector`)
+
+- 作成: `POST items` に `{"fields":{...}}`。値が null の列と読み取り専用の列は送らない (レコードのコピーが読み取り専用の列の値も乗せてくるため)。`id` に値があれば例外。応答の `id` を decimal で返す
+- 更新: キーは `id` だけ。先に行を読み (`GET items/{id}`)、`ExpectedVersion` と `Where` をメモリで確かめ、合えば `PATCH items/{id}/fields` に読んだ `eTag` を `If-Match` で付けて送る。
+  412 / 404 は `IsUpdated = false`。読み取り専用の列が対象にあれば例外。書く列が無ければ送らずに true
+- 削除: `DELETE items/{id}` (404 は無視)。`If-Match` は付けない (`ConnectorDeleteCommand` は版を持たない)
+- トランザクションに入らない (1 件ずつ確定)
+
+### 接続 (`GraphClient`)
+
+- トークン: `POST https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token` (`scope=https://graph.microsoft.com/.default`)。期限の 5 分前まで持ち回る。
+  証明書のときは自前で作った JWT (`PS256`・`x5t#S256`) を `client_assertion` で送る
+- 宛先は `https://graph.microsoft.com/` だけ (次ページの URL もここで始まるものだけ)。リダイレクトに従わない
+- 401 はトークンを取り直して 1 回だけ送り直す。429 は読み書きとも待ってやり直す (4 回まで・`Retry-After` が 60 秒を超えたら待たずに失敗)。
+  読み出しは 502 / 503 / 504・通信の失敗もやり直す。書き込みの 5xx・応答なしは `WriteResultUnknown` (やり直さない)。つながる前の失敗は書き込みでも `ServiceUnavailable`
+- エラーの文言は Graph の `error.message` + HTTP のステータス + `error.code` + `request-id`。シークレット・トークンを入れない
+
+### 定義のファイル (メタ情報。`SharePointMetadataFile`)
+
+Pleasanter 版と同じ仕組み。ファイル名 `sharepoint.<データソース名>.metadata.json`。デザイナが `UpdateAsync` でプロジェクトのサーバー専用ファイル (本体の `DesignDataFileManager`) に書き、App.zip で配られ、
+Web アプリは `FromDeployedDesign`、デザイナは `FromProject` で読む。ファイルを渡したコネクターは SharePoint に列の定義を取りに行かず、ファイルに無い表は「無い」。
+リストの ID はファイルのものでなく接続文字列の `Lists` のものを使う。資格情報は書かない。
+
+## 設計: Teams の通知 (`TeamsNotifier`)
+
+- `POST users/{オブジェクト ID か UPN}/teamwork/sendActivityNotification` (UPN は URL のパスとしてエンコードする。メールアドレスの形でない・区切りの文字を含む宛先は送らない)。本文は `topic` (`source: text`・`value`・`webUrl`)・`activityType`・`templateParameters`・(あれば) `previewText`・`chainId`
+- `webUrl` は Teams アプリのタブへのリンク `https://teams.microsoft.com/l/entity/{TeamsAppId}/{TabEntityId}?context={"subEntityId":"..."}` (context は URL エンコード)。
+  `TeamsAppId` は配り方で違う (組織のアプリ = 組織のカタログの ID `teamsApp.id`・カスタム アップロード = マニフェストの `id`。REQ-01 の 52)。リンクが 2,048 文字を超えたら送らない (Windows の Teams が開けない。REQ-01 の 53)
+- `templateParameters` の名前 `actor` は Teams の予約 (アプリ専用の呼び出しではアプリの名前が入る。REQ-01 の 51)。例・ひな型は `senderName`
+- `SendAsync` は例外を投げずに結果 (`Sent` / `Failed` / `Unknown`) で返す (ホストのサービスは失敗で例外を投げない)。作るとき (`new`) の設定の誤りと、cancellationToken での取り消し (OperationCanceledException) だけは例外。やり直しの待ち時間は取り消しを見ない
+- やり直すのは 429 だけ。応答なし・5xx は `Unknown`
+- **メンション (Extras の RichText) への結線はしていない。** `M365-Design.md` の 5 章の案 (Extras に通知先の口を足す) は Extras の変更が要り、メンションの機能が未公開なので未着手。
+  いまはホストが自分のコードから呼ぶ部品だけ
+
+## Designer
+
+Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
+
+| 呼ぶもの | 呼ぶ所 | 内容 |
+|---|---|---|
+| `Initialize(DesignerEnvironment)` | `OnStartup` の `base.OnStartup(e)` より前 | `SpecDocs/*.md` を `SpecDocCatalog` に登録する (ai-refresh が `_specs/SharePoint.md` に書き出す) |
+| `Setup(DesignerEnvironment)` | `base.OnStartup(e)` の後 | メニュー Tools > SharePoint のメタ情報を更新 とデザインチェックの案内 (メタ情報が無い・接続文字列の誤り) |
+| `CreateConnectors(dataSources)` | `IDbAccessorFactory` の実装 | 接続ごとの `new SharePointConnector(connection, SharePointMetadataFile.FromProject(プロジェクトのフォルダ))` |
+
+接続文字列が誤っているデータソースは `CreateConnectors` が飛ばす (例外にするとプロジェクトを開いた時点でデザイナが止まる)。
+`SpecDocs/SharePoint.md` には**ライブラリの仕様だけ**を書く (ホストの挙動は書かない)。
+
+## 守ること
+
+- 実物のテナントの接続情報 (テナント・クライアント ID・シークレット・証明書・サイトとリストの ID) は、リポジトリの外 (ユーザー シークレット・環境変数・Git に入らないファイル) に置く。
+  `Live/` のテストを足すときは、設定が無ければ飛ばす (`Assert.Ignore`) 形にして、値の実物をコード・テストの期待値・記録した応答に残さない
+- 実物のテナントで分かったことは、このファイルの「確認済み・未確認・未実装」と `Docs/TODO.md` に反映する (REQ-01 の項目の番号で)。応答を記録するときは ID・名前を伏せる
+- 本体・Extras はそれぞれのリポで変える (このリポから直接編集しない)。足りない口はユーザーに相談
+- ホストに置くべきもの (Controller・DI の要求) をライブラリに持ち込まない
+- 実物のテナントで確かめていないことを「確認済み」と書かない
+- 公開リポジトリ。テナント名・ID・シークレット・証明書・接続文字列・利用者名の実物をコード・テスト・ドキュメント・ログ出力に書かない (例は `contoso` と作り物の GUID)
+- 文書 (README・Docs・CLAUDE.md・コメント) は日本語。会社名の表記は Codeer
+
+## 確認済み・未確認・未実装 (2026-12-07 時点)
+
+### 確かめたこと
+
+- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知)
+- `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer` のビルド (VS の MSBuild)
+
+### 公開資料で前提どおりと分かったこと (`Docs/M365-REQ-01.md`。実測ではない)
+
+- ファセットの綴り (`textType: richText`・`format: dateOnly`・`displayAs: checkBoxes`・`allowMultipleValues`・`allowMultipleSelection`) (2)
+- 行の `id` は文字・`eTag` は外側の二重引用符も値の一部でそのまま `If-Match` に送る (12・13・22)
+- `PATCH items/{id}/fields` は `If-Match` を見て、版が違えば 412 (22)。応答は fieldValueSet で新しい版は分からない (21)。PATCH は部分更新 (29)
+- `$filter=fields/Code eq 'A-1'`・`fields/Area eq 12` の形 (31)。絞り込みに使えるインデックス付きの列は 1 回に 1 つ (36) = いまの「一致 1 つだけ渡す」と合う
+- 次ページは `@odata.nextLink` の URL をそのまま GET (11)
+- 証明書のアサーション (`PS256`・`x5t#S256`・`aud` = トークンのエンドポイントの URL の全体) (43)
+- Teams: 宛先は URL で決まり本文に `recipient` は要らない・成功は 204 (51)。`chainId` (58)。全体の許可 `TeamsActivity.Send` でも宛先の利用者にアプリが入っていることが要る (56)
+
+### 未確認 (実物のテナントに一度もつないでいない)
+
+Microsoft Graph の実際の応答・挙動の全部 (上も実物では見ていない)。調査の回答で「確認できず」「条件による」のまま残ったもののうち、違っていると動きが変わるもの:
+
+- `$expand=fields` だけで全部の列が返るか (名指ししないと返らない列があり得る。10)。いまは返らなかった列を空として読む
+- 行の値の形: 日付のみの列がサイトのタイムゾーンの 0 時で返るか・空の値の表し方・集計値・複数選択 (14・15)
+- 空にする書き方 (`null`)・必須の列の強制・読み取り専用の列を送ったとき (25〜27)
+- 文字の `eq` の照合 (33)。SharePoint が区別して落とす行があれば、メモリの絞り直しでは戻せない
+- 参照の ID での絞り込み (`fields/ParentLookupId eq '3'` が第一候補。35)・日付のリテラル (37)・`$orderby` (39)・5,000 行を超えるリストの全件の読み出し (18)
+- `Sites.Selected`・`Lists.SelectedOperations.Selected` での各要求 (44・45)
+- Teams: 通知が届いてクリックで目的の画面まで進むか (204 は届いたことの確認にならない)・リソース固有の同意の成立の条件 (55)・`actor` を送ったときの応答 (51)
+- デザイナのメニュー・デザインチェック (GUI では動かしていない)
+
+### 未実装
+
+- メンションの通知を Teams に送る結線 (上)
+- Example・DesignerTest・`Live/` のテスト
+- 絞り込み・並びを SharePoint に任せる範囲の拡大 (`Docs/TODO.md` の 2)
+- 複数の参照 / ユーザー・複数選択の書き込み・ハイパーリンク・添付ファイル・ドキュメント ライブラリ

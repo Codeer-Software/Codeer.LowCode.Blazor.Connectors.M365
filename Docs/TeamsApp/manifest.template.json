@@ -1,0 +1,46 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "<Teams アプリのマニフェストの ID (新しく作った GUID)>",
+  "developer": {
+    "name": "<会社名>",
+    "websiteUrl": "https://<アプリのホスト名>/",
+    "privacyUrl": "https://<アプリのホスト名>/privacy",
+    "termsOfUseUrl": "https://<アプリのホスト名>/terms"
+  },
+  "name": { "short": "<アプリの名前>", "full": "<アプリの名前>" },
+  "description": { "short": "<アプリの通知を受け取ります>", "full": "<アプリからの通知を Teams のアクティビティで受け取ります>" },
+  "icons": { "color": "color.png", "outline": "outline.png" },
+  "accentColor": "#FFFFFF",
+  "staticTabs": [
+    {
+      "entityId": "app",
+      "name": "<タブの名前>",
+      "contentUrl": "https://<アプリのホスト名>/<通知から開くページ>",
+      "websiteUrl": "https://<アプリのホスト名>/",
+      "scopes": [ "personal" ]
+    }
+  ],
+  "validDomains": [ "<アプリのホスト名>" ],
+  "webApplicationInfo": {
+    "id": "<アプリの登録のアプリケーション (クライアント) ID。TeamsNotificationSettings.ClientId と同じ値>",
+    "resource": "api://<アプリのホスト名>/<アプリの登録のアプリケーション (クライアント) ID>"
+  },
+  "authorization": {
+    "permissions": {
+      "resourceSpecific": [
+        { "name": "TeamsActivity.Send.User", "type": "Application" }
+      ]
+    }
+  },
+  "activities": {
+    "activityTypes": [
+      {
+        "type": "mentioned",
+        "description": "メンションされたとき",
+        "templateText": "{senderName} さんがあなたをメンションしました"
+      }
+    ]
+  }
+}

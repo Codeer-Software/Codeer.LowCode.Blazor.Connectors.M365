@@ -1,0 +1,176 @@
+namespace Codeer.LowCode.Blazor.Connectors.M365.Server
+{
+    /// <summary>SharePoint から行を読む方法。</summary>
+    abstract record ItemSource;
+    /// <summary>リストの行を全部たどる。</summary>
+    sealed record AllItems : ItemSource;
+    /// <summary>行の ID を指定して 1 行ずつ読む。</summary>
+    sealed record ItemsById(List<long> Ids) : ItemSource;
+    /// <summary>Microsoft Graph の $filter (インデックス付きの列の一致 1 つ) で絞って読む。</summary>
+    sealed record ItemsByFilter(string Filter) : ItemSource;
+
+    /// <summary>
+    /// 条件の構文木 → SharePoint から行を読む方法と、読んだ行のメモリでの評価。
+    /// SharePoint に渡すのは「条件に合う行を必ず含む」広めの絞り込みだけで、読んだ行にはいつも条件の全体をメモリで評価する (3 値の論理)。
+    /// 渡すもの: and でつながる位置にある「行の ID の一致」(1 つ・値のどれか) と「インデックス付きのテキスト / 数値の列の一致」1 つ。
+    /// それ以外 (or・範囲・部分一致・否定・インデックスの無い列・参照 / ユーザーの列の ID) は渡さず、リストを全部たどる。
+    /// </summary>
+    static class SharePointFilter
+    {
+        /// <summary>行の ID を指定して読む数の上限 (超えたらリストを全部たどる)。</summary>
+        internal const int MaxIdLookups = 50;
+
+        //$filter に書く文字の値の長さの上限 (1 行テキストの上限)
+        const int MaxFilterTextLength = 255;
+
+        /// <summary>条件に合う行を必ず含む読み方を決める。filter が null なら全部。</summary>
+        internal static ItemSource Plan(SharePointTableDefinition definition, FilterNode? filter)
+        {
+            if (filter == null) return new AllItems();
+            var conjuncts = filter is AndNode and ? and.Children : new List<FilterNode> { filter };
+            foreach (var conjunct in conjuncts)
+            {
+                if (TryGetIds(conjunct, out var ids)) return new ItemsById(ids);
+            }
+            foreach (var conjunct in conjuncts)
+            {
+                if (TryGetIndexedEqual(definition, conjunct, out var text)) return new ItemsByFilter(text);
+            }
+            return new AllItems();
+        }
+
+        //行の ID の一致 (1 つ・値のどれか)。ID として表せない値 (小数・負の数・数でない文字) はどの行とも一致しないので外す
+        static bool TryGetIds(FilterNode node, out List<long> ids)
+        {
+            ids = new List<long>();
+            IEnumerable<object?> values;
+            switch (node)
+            {
+                case PredicateNode { Column: SharePointTableDefinition.KeyColumn, Operator: PredicateOperator.Equal } predicate:
+                    values = new[] { predicate.Value };
+                    break;
+                case ValuesNode { Column: SharePointTableDefinition.KeyColumn } set:
+                    values = set.Values;
+                    break;
+                case OrNode any when any.Children.Count != 0 && any.Children.All(e => e is PredicateNode { Column: SharePointTableDefinition.KeyColumn, Operator: PredicateOperator.Equal }):
+                    values = any.Children.Cast<PredicateNode>().Select(e => e.Value);
+                    break;
+                default:
+                    return false;
+            }
+            foreach (var value in values)
+            {
+                if (value == null || !SharePointValues.TryConvert(SharePointColumnKind.Number, value, out var converted)) continue;
+                var number = (decimal)converted;
+                if (number != decimal.Truncate(number) || number <= 0 || long.MaxValue < number) continue;
+                if (!ids.Contains((long)number)) ids.Add((long)number);
+            }
+            return ids.Count <= MaxIdLookups;
+        }
+
+        //インデックス付きの列の一致 → $filter。SharePoint の文字の一致は大文字・小文字を区別しないので、区別する一致 (メモリの評価) より広い
+        static bool TryGetIndexedEqual(SharePointTableDefinition definition, FilterNode node, out string filter)
+        {
+            filter = string.Empty;
+            if (node is not PredicateNode { Operator: PredicateOperator.Equal, Value: not null } predicate) return false;
+            var column = definition.FindColumn(predicate.Column);
+            if (column == null || !column.IsIndexed || column.Name == SharePointTableDefinition.KeyColumn || !SharePointTableDefinition.IsSafeName(column.Name)) return false;
+            //参照 / ユーザーの列の ID (〜LookupId) を $filter に書く形は実物で確かめていないので渡さない
+            if (column.Name.EndsWith(SharePointTableDefinition.LookupIdSuffix, StringComparison.Ordinal)) return false;
+            if (!SharePointValues.TryConvert(column.Kind, predicate.Value, out var converted)) return false;
+            switch (column.Kind)
+            {
+                case SharePointColumnKind.String:
+                    {
+                        var text = (string)converted;
+                        if (text.Length == 0 || MaxFilterTextLength < text.Length) return false;
+                        filter = "fields/" + column.Name + " eq '" + text.Replace("'", "''") + "'";
+                        return true;
+                    }
+                case SharePointColumnKind.Number:
+                    filter = "fields/" + column.Name + " eq " + SharePointValues.FormatNumber((decimal)converted);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        // ---------------------------------------------------------------- メモリでの評価
+
+        /// <summary>
+        /// 読んだ行 (<see cref="SharePointValues.ToValues"/> の結果) で条件を評価する。3 値の論理 (空の値との比較は不明)。
+        /// 文字の一致は大文字・小文字を区別し (序数)、部分一致は区別しない。文字の "" は null (読んだ時点で null)。
+        /// </summary>
+        internal static bool? Evaluate(FilterNode node, SharePointTableDefinition definition, Dictionary<string, object?> row)
+        {
+            switch (node)
+            {
+                case ConstNode constant:
+                    return constant.Value;
+                case NotNode not:
+                    return !Evaluate(not.Child, definition, row);
+                case AndNode and:
+                    {
+                        bool? result = true;
+                        foreach (var child in and.Children)
+                        {
+                            var value = Evaluate(child, definition, row);
+                            if (value == false) return false;
+                            if (value == null) result = null;
+                        }
+                        return result;
+                    }
+                case OrNode or:
+                    {
+                        bool? result = false;
+                        foreach (var child in or.Children)
+                        {
+                            var value = Evaluate(child, definition, row);
+                            if (value == true) return true;
+                            if (value == null) result = null;
+                        }
+                        return result;
+                    }
+                case ValuesNode values:
+                    return values.Contains(SharePointValues.ToComparable(row.GetValueOrDefault(values.Column)));
+                case PredicateNode predicate:
+                    return EvaluatePredicate(predicate, definition, row);
+                default:
+                    throw new InvalidOperationException("Unexpected condition node: " + node.GetType().Name);
+            }
+        }
+
+        static bool? EvaluatePredicate(PredicateNode predicate, SharePointTableDefinition definition, Dictionary<string, object?> row)
+        {
+            var column = definition.FindColumn(predicate.Column)!;
+            var value = row.GetValueOrDefault(predicate.Column);
+            switch (predicate.Operator)
+            {
+                case PredicateOperator.IsNull:
+                    return value == null;
+                case PredicateOperator.IsNotNull:
+                    return value != null;
+            }
+            if (value == null || predicate.Value == null) return null;
+            if (predicate.Operator == PredicateOperator.Like)
+            {
+                var text = value as string ?? SharePointValues.KeyText(value);
+                var pattern = predicate.Value as string ?? SharePointValues.KeyText(predicate.Value);
+                return text.Contains(pattern, StringComparison.OrdinalIgnoreCase);
+            }
+            //列の種類で表せない値との比較は不明にする
+            if (!SharePointValues.TryConvert(column.Kind, predicate.Value, out var right)) return null;
+            var compare = SharePointValues.Compare(value, right);
+            return predicate.Operator switch
+            {
+                PredicateOperator.Equal => compare == 0,
+                PredicateOperator.NotEqual => compare != 0,
+                PredicateOperator.LessThan => compare < 0,
+                PredicateOperator.LessThanOrEqual => compare <= 0,
+                PredicateOperator.GreaterThan => compare > 0,
+                PredicateOperator.GreaterThanOrEqual => compare >= 0,
+                _ => null,
+            };
+        }
+    }
+}

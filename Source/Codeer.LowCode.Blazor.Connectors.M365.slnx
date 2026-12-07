@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Codeer.LowCode.Blazor.Connectors.M365.Designer/Codeer.LowCode.Blazor.Connectors.M365.Designer.csproj" />
+  <Project Path="Codeer.LowCode.Blazor.Connectors.M365.Server/Codeer.LowCode.Blazor.Connectors.M365.Server.csproj" />
+  <Project Path="Codeer.LowCode.Blazor.Connectors.M365.Test/Codeer.LowCode.Blazor.Connectors.M365.Test.csproj" />
+</Solution>
