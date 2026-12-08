@@ -15,11 +15,11 @@
 | 手順 | 内容 | 状態 |
 |---|---|---|
 | (この文書) | テナントを作る | 済み (2026-12-07。開発者プログラムのサンドボックス) |
-| 3.1 | リポジトリの状態を確かめる | これから |
-| 3.2 | テナントと利用者 | 利用者がいることは確認済み (2026-12-07)。利用者 A・B を選ぶ・テナントの ID を控える・接続情報のファイルを作る のはこれから |
-| 3.3 | 検証用のサイト | これから |
-| 3.4 | アプリの登録と資格情報 | これから |
-| 3.5 | アクセス許可・管理者の同意・サイトの付与 | これから |
+| 3.1 | リポジトリの状態を確かめる | 済み (2026-12-08。未コミットの変更なし・偽物のテスト 107 件成功) |
+| 3.2 | テナントと利用者 | 済み (2026-12-08。利用者 A・B を選び、テナントの ID と利用者 A の UPN を接続情報のファイルに書いた。利用者 A が Teams と SharePoint に入れることを確認) |
+| 3.3 | 検証用のサイト | 済み (2026-12-08。サイト `ClbTest`・タイムゾーンは東京・利用者 A・B をメンバーに追加) |
+| 3.4 | アプリの登録と資格情報 | 済み (2026-12-08。3 つのアプリを登録し、クライアント ID を接続情報のファイルに書いた。3 つともトークンを取得できた。この時点のトークンの `roles` は 3 つとも空) |
+| 3.5 | アクセス許可・管理者の同意・サイトの付与 | 済み (2026-12-08。実行用に `Sites.Selected`・付与用に `Sites.FullControl.All` を同意。サイトの ID を接続情報のファイルに書き、実行用のアプリに `write` を付与した。付与の前は実行用のアプリのリストの一覧が 403、付与の後は 200) |
 | 3.6 | REQ-01 の実測用のリスト | これから |
 | 3.7 | `Live/` 用のリスト | これから |
 | 3.8 | 接続文字列を仕上げて確かめる | これから |
@@ -68,6 +68,56 @@ Instant sandbox では、管理者のほかに 16 人のサンプルの利用者
 [TestEnvironment.md](../TestEnvironment.md) の 3.2 は利用者 A・B を「作る」としていますが、サンドボックスではこのサンプルの利用者から 2 人を選べば足ります。
 選んだ 2 人に SharePoint Online と Teams のライセンスが割り当てられているか、Teams と SharePoint に入れるかは、3.2 の確かめ方で見ます (まだ見ていません)。
 
+## ブラウザーのプロファイルを分ける
+
+会社のアカウントと検証用のアカウントを同じブラウザーで使うと、サインインが混ざります (管理センターや SharePoint が会社のアカウントで開く、など)。
+検証用のアカウントごとに、ブラウザーのプロファイルを作って分けます (Edge・Chrome のどちらでも。プロファイルごとに Cookie とサインインが独立し、閉じても残ります)。
+
+| プロファイル | 使う人 | 使い道 |
+|---|---|---|
+| 検証 管理者 | テナントの管理者 | 管理センター・Entra・SharePoint・Teams 管理センター |
+| 検証 利用者 A | 利用者 A | Teams (Web 版) でアプリを入れる・通知を見る |
+| (要るときだけ) 利用者 B | 利用者 B | シークレット ウィンドウ / InPrivate でも足ります |
+
+- シークレット ウィンドウ / InPrivate は、閉じるたびにサインインが消え、同時に 1 人分しか分けられないので、たまに使う利用者向けです
+- Teams は、デスクトップ版を会社のアカウントのままにして、検証は Web 版 (`https://teams.microsoft.com`) を各プロファイルで開きます
+
+## SharePoint の画面が英語になる
+
+サンドボックスでは、SharePoint の画面が英語で出ました (2026-12-08)。サイトを日本語で作ると最初は日本語で出ましたが、2 回目からは英語になりました。SharePoint の画面の中に、表示の言語を変える所は見当たりませんでした。
+
+- 画面の言語は、サインインしている利用者の言語の設定で決まる、というのが一般の説明です (実物では確かめていません)。変えるなら、その利用者で `https://myaccount.microsoft.com` の「設定およびプライバシー」→「言語と地域」の表示言語を日本語にします。反映には時間がかかることがあります
+- 英語のままでも検証には支障ありません。コネクターが読むのは列の内部名と値で、画面の言語には依りません。日付だけの列に効くのはサイトの「地域の設定」のタイムゾーンで、これは画面の言語とは別の設定です
+- 英語の画面では、[TestEnvironment.md](../TestEnvironment.md) の日本語の項目名を読み替えます (例: サイトの設定 = Site settings、地域の設定 = Regional settings、リストの設定 = List settings、インデックス付きの列 = Indexed columns)
+
+## PowerShell 7 を入れる
+
+[TestEnvironment.md](../TestEnvironment.md) の 4 章のひな形は PowerShell 7 (`pwsh`) で動きます (`Invoke-WebRequest` の `-SkipHttpErrorCheck` が Windows PowerShell 5.1 に無いため)。
+Windows に最初から入っているのは 5.1 なので、無ければ入れます。
+
+```powershell
+winget install --id Microsoft.PowerShell --source winget
+```
+
+入れた後は、スタート メニューの「PowerShell 7」から開きます (`$PSVersionTable.PSVersion` が 7 以上)。
+
+## Claude Code は CLI で起動する
+
+[TestEnvironment.md](../TestEnvironment.md) の 4 章は、シークレットを入力した PowerShell 7 から Claude Code を起動して、環境変数を受け継がせる前提です。
+これは CLI (`claude` コマンド) の話で、デスクトップ アプリの会話には、その PowerShell の環境変数は渡りません。3.4 の「確かめ方」から先は CLI で進めます。
+
+1. CLI が無ければ入れます (公式の手順: https://code.claude.com/docs/en/setup )。入れた後、新しい PowerShell 7 で `claude --version` が通ることを確かめます
+2. PowerShell 7 で、次の順に実行します
+
+   ```powershell
+   . "$HOME\.clb-m365-test\M365Test.ps1"
+   Set-M365TestEnvironment -Grant
+   cd <このリポジトリのフォルダ>
+   claude
+   ```
+
+3. 最初の依頼は「`Docs/Details/TestTenantSetup.md` の進み具合の表を読んで、`Docs/TestEnvironment.md` の続きから進めて」で通じます
+
 ## この後
 
-[TestEnvironment.md](../TestEnvironment.md) の 3.1 から順に進めます。
+進み具合の表の「これから」「途中」の手順を、[TestEnvironment.md](../TestEnvironment.md) の順に進めます。

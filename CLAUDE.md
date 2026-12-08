@@ -84,7 +84,7 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
 ```
 
 - `Lists`: 表名 (別名・英数字と `_`) → リストの ID (GUID)。ここに無いリストは触らない。表名と ID を分けるのは、環境で ID が違ってもデザインを変えないため
-- `SiteId`: Microsoft Graph のサイトの ID。URL のパスに入れるので使える文字を絞る (`SiteIdPattern`)。サイトの URL からの解決はしない (`Sites.Selected` で通るかが未確認)
+- `SiteId`: Microsoft Graph のサイトの ID。URL のパスに入れるので使える文字を絞る (`SiteIdPattern`)。サイトの URL からの解決はしない (`Sites.Selected` でも付与したサイトなら通ることは実物で確かめた (46)。解決を足すかは未決)
 - 資格情報: `ClientSecret` か `ClientCertificateThumbprint` のどちらか 1 つ。証明書は証明書ストア (`CurrentUser\My` → `LocalMachine\My`) から拇印で探す
 - `TimeZone`: サイトの地域の設定のタイムゾーン。日付だけの列の読み書きに使う。日付だけの列を読み書きするときに無ければ例外 (黙って UTC にしない)
 - 書き方の誤りは例外 (既定値にしない)。文言にシークレットを出さない (`Lists` の誤りは、表名と ID に使える文字だけのときに限って部分を出す)
@@ -206,6 +206,13 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer` のビルド (VS の MSBuild)
 
+### 実物のテナントで確かめたこと (2026-12-08。開発者プログラムのサンドボックス)
+
+- `Sites.Selected` (アプリケーションの許可・管理者の同意済み) の実行用のアプリ: 付与の前はサイトのリストの一覧が 403 (`accessDenied`)、
+  付与用のアプリ (`Sites.FullControl.All`) が `POST sites/{siteId}/permissions` で `write` を付与 (201) した後は 200。付与していないサイト (ルート) は 403 のまま (44・47)
+- `Sites.Selected` の実行用のアプリでも、付与したサイトならパスからの解決 (`GET sites/{ホスト名}:/sites/{名前}`) が 200 で `id` を返した (46)
+- 付与用のアプリ (`Sites.FullControl.All`) で、パスからのサイトの解決と `sites/root` が 200 (46)
+
 ### 公開資料で前提どおりと分かったこと (`Docs/M365-REQ-01.md`。実測ではない)
 
 - ファセットの綴り (`textType: richText`・`format: dateOnly`・`displayAs: checkBoxes`・`allowMultipleValues`・`allowMultipleSelection`) (2)
@@ -225,7 +232,7 @@ Microsoft Graph の実際の応答・挙動の全部 (上も実物では見て�
 - 空にする書き方 (`null`)・必須の列の強制・読み取り専用の列を送ったとき (25〜27)
 - 文字の `eq` の照合 (33)。SharePoint が区別して落とす行があれば、メモリの絞り直しでは戻せない
 - 参照の ID での絞り込み (`fields/ParentLookupId eq '3'` が第一候補。35)・日付のリテラル (37)・`$orderby` (39)・5,000 行を超えるリストの全件の読み出し (18)
-- `Sites.Selected`・`Lists.SelectedOperations.Selected` での各要求 (44・45)
+- `Sites.Selected` での列・行の読み書き (付与の成否とリストの一覧は確認済み)・`Lists.SelectedOperations.Selected` (44・45)
 - Teams: 通知が届いてクリックで目的の画面まで進むか (204 は届いたことの確認にならない)・リソース固有の同意の成立の条件 (55)・`actor` を送ったときの応答 (51)
 - デザイナのメニュー・デザインチェック (GUI では動かしていない)
 
