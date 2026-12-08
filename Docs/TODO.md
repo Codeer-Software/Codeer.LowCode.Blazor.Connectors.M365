@@ -13,8 +13,11 @@
 手順は [TestEnvironment.md](TestEnvironment.md)、テナントの作り方と進み具合は [Details/TestTenantSetup.md](Details/TestTenantSetup.md)。
 用意できたら `M365-REQ-01-検証キット.zip` の `M365-REQ-01.http` の要求を送って確かめ、`Live/` のテスト (実物を相手にしたテスト) を足す。先に確かめるもの:
 
-- `$expand=fields` だけで全部の列が返るか (10)
-- 行の値の形: 日付のみ・空の値・参照の ID (14・15)
+- `$expand=fields` だけで全部の列が返るか (10。`ClbTest` では返った。名指しとの比較 B10b・B10c はまだ)
+- 行の値の形: 日付のみ・空の値・参照の ID (14・15。2026-12-08 に `ClbTest` の行で前提どおりと確認。CLAUDE.md の「実物のテナントで確かめたこと」)
+- システムの参照の列 (`ItemChildCount`・`_ComplianceFlags` など。`readOnly` の `lookup`) をいまの `SharePointTableDefinition.Parse` は `〜LookupId` の列として表に入れるが、
+  実物の行では値が列名のまま返る (`〜LookupId` は無い) ので、いつも空の列になる。`listId` が空・リストの ID でない参照を入れない、などで直す (列の定義 1〜9 を確かめた後)
+- 数値の集計値が桁区切り付きの文字で返る (`"2,469.12"`)。いまは集計値を String で見せるので読めるが、数値として扱うなら変換が要る
 - 空にする書き方 (25)
 - 文字の `eq` の照合 (33)
 - Teams の通知が届いて、クリックで目的の画面まで進むか (51〜55)

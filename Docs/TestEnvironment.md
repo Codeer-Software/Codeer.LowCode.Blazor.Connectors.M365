@@ -149,7 +149,8 @@
 
 [M365-REQ-01.md](M365-REQ-01.md) の「実測の準備と記録方法」2〜4 と、[M365-ResearchRequest.md](M365-ResearchRequest.md) の「実測用のリスト」のとおりに作ります。
 
-- **担当者に聞くこと**: 必須の設定 (Title を必須のままにするか)、入れる行の値 (下の表で足りるか)
+- **担当者に聞くこと**: Title を必須にするか、入れる行の値 (下の表で足りるか)。
+  新しく作った空のリスト (Blank list) の Title は、既定で必須ではありませんでした (2026-12-08。リストの設定の Title の「Require that this column contains information」が No、列の定義の `required` も false)
 - **担当者が画面でやること**:
   1. リスト `ClbTestParent` を作り、行「親A」「親B」を入れる
   2. リスト `ClbTest` を作り、下の表の列を足す。**列は表の英字の名前で作る** (日本語の名前で作ると内部名が `_x62c5__x5f53_` のような形になる。[SharePoint.md](SharePoint.md))。日本語の列だけは表示名「担当部署」で作る
