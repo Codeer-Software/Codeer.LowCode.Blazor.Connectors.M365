@@ -21,7 +21,9 @@ NuGet パッケージ `Codeer.LowCode.Blazor.Connectors.M365.Server` / `Codeer.L
 - **作りの手本**: `Codeer.LowCode.Blazor.Connectors.Pleasanter` (https://github.com/Codeer-Software/Codeer.LowCode.Blazor.Connectors.Pleasanter 。手元に無ければこのリポの隣に clone して読む。同じ構成の先行コネクター。プロジェクトの分け方・csproj・テストのハーネス・Designer の結線はここに揃える。
   `QueryPlanner.cs`・`QueryPlans.cs` と `QueryExecutor.cs` の結合・集計は Pleasanter 版の写し。共通化は先送り (本体の CLAUDE.md の「データソースのコネクター」))
 - **現在地と次にやること**: `Docs/Handover.md` (人が読む引き継ぎ) と `Docs/TODO.md`。このファイルの末尾の「確認済み・未確認・未実装」も
-- **実物のテナントの検証環境**: `Docs/TestEnvironment.md` (テナント・アプリの登録・検証用のサイトとリスト・Teams の準備を、担当者と会話しながら作る手順と接続情報の置き方)
+- **実物のテナントの検証環境**: `Docs/TestEnvironment.md` (テナント・アプリの登録・検証用のサイトとリスト・Teams の準備を、担当者と会話しながら作る手順と接続情報の置き方)。
+  テナントそのものの作り方 (開発者プログラムのサンドボックス) と、どこまで済んだかは `Docs/Details/TestTenantSetup.md`
+- **手順書**: 人が手でやった作業の手順は、やったつど文書に残す (検証環境のことは上の 2 つに書き足す)。本題から外れる細かい手順は `Docs/Details/` に置く
 - **調査資料**: `Docs/M365-API.md` (API 調査) / `Docs/M365-Design.md` (仕様案)。外部の調査者の提案で、このリポの決定ではない (食い違うところはこのファイルが優先)。
   `Docs/M365-ResearchRequest.md` は、実物で確かめたいことを外部の調査者に頼んだ依頼書。回答が `Docs/M365-REQ-01.md` (2026-12-07。**公開資料だけの回答でテナントでの実測は 0 件**。項目の番号は依頼書と同じ)。
   `Docs/M365-REQ-01-検証キット.zip` は、テナントが用意できたときに 1 つずつ送って確かめる要求 (`.http`) とマニフェストの例

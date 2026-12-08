@@ -9,6 +9,8 @@
 公開資料で前提と違うと分かった所 (Teams の `actor`・リンクのアプリの ID・宛先の UPN・リンクの長さ) は直した。
 
 残りは検証用のテナント (SharePoint Online と Teams が使えるもの。管理者 1 人と利用者 2 人以上) が要る。
+テナントは 2026-12-07 に作成済み (開発者プログラムのサンドボックス)。サイト・リスト・アプリの登録・Teams の準備はこれから。
+手順は [TestEnvironment.md](TestEnvironment.md)、テナントの作り方と進み具合は [Details/TestTenantSetup.md](Details/TestTenantSetup.md)。
 用意できたら `M365-REQ-01-検証キット.zip` の `M365-REQ-01.http` の要求を送って確かめ、`Live/` のテスト (実物を相手にしたテスト) を足す。先に確かめるもの:
 
 - `$expand=fields` だけで全部の列が返るか (10)
