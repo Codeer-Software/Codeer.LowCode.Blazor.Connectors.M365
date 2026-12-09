@@ -206,7 +206,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer` のビルド (VS の MSBuild)
 
-### 実物のテナントで確かめたこと (2026-12-08。開発者プログラムのサンドボックス)
+### 実物のテナントで確かめたこと (2026-12-08〜09。開発者プログラムのサンドボックス)
 
 - `Sites.Selected` (アプリケーションの許可・管理者の同意済み) の実行用のアプリ: 付与の前はサイトのリストの一覧が 403 (`accessDenied`)、
   付与用のアプリ (`Sites.FullControl.All`) が `POST sites/{siteId}/permissions` で `write` を付与 (201) した後は 200。付与していないサイト (ルート) は 403 のまま (44・47)
@@ -223,6 +223,15 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
   - システムの参照の列は `〜LookupId` ではなく列名のまま文字で返る (`"ItemChildCount":"0"`・`"_ComplianceFlags":""`)。`AppAuthor`・`AppEditor` は返らない
   - 複数の参照・複数のユーザーは `LookupId`・`LookupValue` (ユーザーは `Email` も) の配列、複数選択は文字の配列、ハイパーリンクは `Description`・`Url` のオブジェクト
 - `$expand=fields` だけで、このリストの列 (ハイパーリンク・複数の参照 / ユーザー・集計値を含む) は値のあるものが全部返った (10。ほかのリスト・列の種類では見ていない)
+- 2026-12-09: `ClbTest` に画面で入れた 15 行の値の表 (`Docs/Details/ClbTestRows.md`) と API で読んだ値が全部一致 (14・15)。
+  数値・通貨は JSON の数値、はい / いいえ は JSON の真偽値、複数行テキストの改行は `\n`、書式つきは外側に `ExternalClass…` の div が付いた HTML、記号 (`'` `&` `#` `%`) と全角・半角はそのまま。
+  ユーザーの列 (1 人) の `〜LookupId` は、複数のユーザーの列の同じ人の `LookupId` と同じ値。はい / いいえ の列は、何も入れない行で `true` (列の既定値)。
+  日本語の表示名で作った列の内部名 (`_x62c5__x5f53_…`) は `_` で始まるので内部名の条件に合う (表に出る)
+- 2026-12-09: 5 つのリスト (`ClbTest`・`ClbTestParent`・Customers・Orders・Many) の `items?$expand=fields` が実行用のアプリで 200 (行の無いリストは空の `value`)
+- Teams (2026-12-09): API の許可を付けていないアプリの登録 + マニフェストの `TeamsActivity.Send.User` (`webApplicationInfo.resource` は `api://<クライアント ID>`) の Teams アプリを組織のアプリとして上げ、
+  利用者が自分で入れた後、その利用者の UPN 宛ての `sendActivityNotification` が 204。通知はすぐアクティビティに出た (51・55)。
+  文面は 3 行: `templateText` に `senderName` を入れたもの・`previewText`・`topic.value`。組織のアプリの `TeamsAppId` (Teams 管理センターのアプリ ID) はマニフェストの `id` と別の値で、
+  その ID のリンクのクリックで Teams アプリが開いた (52。タブは仮のページなので `subEntityId` が渡ったかは見ていない)
 
 ### 公開資料で前提どおりと分かったこと (`Docs/M365-REQ-01.md`。実測ではない)
 
@@ -244,7 +253,8 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 文字の `eq` の照合 (33)。SharePoint が区別して落とす行があれば、メモリの絞り直しでは戻せない
 - 参照の ID での絞り込み (`fields/ParentLookupId eq '3'` が第一候補。35)・日付のリテラル (37)・`$orderby` (39)・5,000 行を超えるリストの全件の読み出し (18)
 - `Sites.Selected` での列・行の読み書き (付与の成否とリストの一覧は確認済み)・`Lists.SelectedOperations.Selected` (44・45)
-- Teams: 通知が届いてクリックで目的の画面まで進むか (204 は届いたことの確認にならない)・リソース固有の同意の成立の条件 (55)・`actor` を送ったときの応答 (51)
+- Teams: クリックでタブのページに `subEntityId` が渡って目的の画面まで進むか (届くこととアプリが開くことは確認済み)・アプリを入れていない利用者への送信 (56)・
+  リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
 - デザイナのメニュー・デザインチェック (GUI では動かしていない)
 
 ### 未実装

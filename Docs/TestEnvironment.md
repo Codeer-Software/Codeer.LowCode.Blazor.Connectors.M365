@@ -286,8 +286,17 @@ Pleasanter 版はリストに当たるサイトもテストが作りますが、
   2. Claude Code が作った zip を、Teams 管理センターから組織のアプリとして上げる (またはカスタム アップロード)
   3. 組織のアプリとして上げたなら、Teams 管理センターのアプリの管理でそのアプリを開き、「アプリ ID」(組織のカタログの ID) を控える。**マニフェストの `id` とは別の値です**
   4. 利用者 A が自分の Teams でそのアプリを入れる (リソース固有の同意は、利用者がアプリを入れるときに付く)。利用者 B は入れない (対照)
+  5. 利用者 A のオブジェクト ID を控える (Entra 管理センターのユーザー。検証キットの `@recipient` に書く)
+
+  画面の場所 (2026-12-09 のサンドボックス):
+  - アプリケーション ID の URI: Entra 管理センターのアプリの登録 > 通知用のアプリ > API の公開
+  - テナントの設定: Teams 管理センターの Teams アプリ > アプリの管理 > 「アクション」の中の「組織全体のアプリ設定」
+  - zip を上げる: 同じ「アプリの管理」の「アクション」> 新しいアプリのアップロード
+  - 利用者が入れる: Teams (Web 版) の アプリ > 「ストア」>「組織向けに開発」
 - **Claude Code がやること**:
   1. [TeamsApp/manifest.template.json](TeamsApp/manifest.template.json) を**リポジトリの外** (`$HOME\.clb-m365-test\TeamsApp\`) に写し、`<...>` を埋める。`id` は新しく作った GUID (`[guid]::NewGuid()`)、`webApplicationInfo.id` は通知用のアプリのクライアント ID (`id` とは別の値)、`staticTabs[].entityId` は `app` のまま、`contentUrl`・`validDomains` は担当者から聞いたホスト。`{actor}` は使わない (Teams の予約。`{senderName}` のまま)
+     - タブのページを置くホストがまだ無いときは、仮のホスト (`example.com`) を `contentUrl`・`validDomains`・`developer` の URL に書き、`webApplicationInfo.resource` はホスト名の入らない `api://<通知用のアプリのクライアント ID>` にする (アプリの登録の「アプリケーション ID の URI」の既定の形。2026-12-09 にこの形で、利用者がアプリを入れた後の送信が 204 になり、通知が届いた)。
+       ページを置いたら、マニフェストのホストを直し、`version` を上げて上げ直す
   2. アイコン 2 つ (`color.png` 192×192・`outline.png` 32×32。単色の画像でよい) を作り、マニフェストと 3 つを zip の直下に入れる
   3. タブのページを置くなら、[Teams.md](Teams.md) の 4 の例をもとに、`page.subPageId` を画面に出すだけのページを作る (置くのは担当者)
   4. `TeamsAppId` (組織のアプリならアプリ ID、カスタム アップロードならマニフェストの `id`)・宛先の利用者 A の UPN を 4 章のファイルに書く
