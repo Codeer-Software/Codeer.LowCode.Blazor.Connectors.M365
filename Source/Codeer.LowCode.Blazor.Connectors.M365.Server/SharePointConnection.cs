@@ -13,7 +13,7 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
     /// </summary>
     public sealed class SharePointConnection
     {
-        //列の定義で読む項目 (hidden は選ばないと返らない)
+        //列の定義で読む項目 (実物では、hidden を選ぶと隠し列の定義も hidden: true で返る。選ばなければ隠し列は返らない)
         const string ColumnSelect = "id,name,displayName,hidden,readOnly,required,indexed,text,number,currency,boolean,dateTime,choice,lookup,personOrGroup,calculated";
 
         //行の ID を指定して読むときに同時に送る要求の数

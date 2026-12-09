@@ -98,7 +98,7 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
 
 ### 表と列 (`SharePointTableDefinition.Parse`)
 
-列の定義は `GET sites/{siteId}/lists/{listId}/columns?$select=...` (`hidden` は選ばないと返らない前提)。種類は、どのファセットのオブジェクトがあるかで決める。
+列の定義は `GET sites/{siteId}/lists/{listId}/columns?$select=...` (`hidden` を選ぶと隠し列の定義も `hidden: true` で返り、それを捨てる。実物では、選ばなければ隠し列は返らなかった)。種類は、どのファセットのオブジェクトがあるかで決める。
 
 | Graph の列 | 列名 | 種類 (`SharePointColumnKind`) | .NET | 書き込み |
 |---|---|---|---|---|
@@ -127,7 +127,7 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
 - SharePoint に渡す読み方は 3 つ (`ItemSource`): 全部たどる (`AllItems`) / 行の ID を指定して 1 行ずつ (`ItemsById`。`GET items/{id}`・50 個まで・同時 4) / `$filter` 1 つ (`ItemsByFilter`)
 - `SharePointFilter.Plan`: 条件の根 (か根の and の子) にある「`id` の一致・値のどれか・`id` の一致だけの or」→ `ItemsById`。
   無ければ「インデックス付き (`indexed`) の String / Number の列の `=`」1 つ → `fields/X eq 'v'` (文字は `'` を重ねる・255 文字まで) / `fields/X eq 12`。どちらも無ければ全部
-- **`〜LookupId` の列は渡さない** (参照の ID を `$filter` に書く形が未確認。親子の一覧は子のリストを全部読むことになる。`Docs/TODO.md` の 2)
+- **`〜LookupId` の列は渡さない** (親子の一覧は子のリストを全部読むことになる。参照の ID を `$filter` に書く形は 2026-12-09 に実物で確かめた (`fields/ParentLookupId eq '1'`・`eq 1` とも通る) が、コードはまだ渡していない。`Docs/TODO.md` の 2)
 - 読んだ行には**いつも条件の全体をメモリで評価する** (`SharePointFilter.Evaluate`。3 値の論理)。だから SharePoint に渡す絞り込みは「合う行を必ず含む」広めのものでよい
   (文字の `eq` は SharePoint が大文字・小文字を区別しない前提で、メモリの評価は区別する)
 - 並び・ページ (Offset / Limit)・件数・結合・exists・集計は全部メモリ。並びは空の値が昇順で後 (本体の `ConnectorColumnOrder` の約束)
@@ -223,6 +223,25 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
   - システムの参照の列は `〜LookupId` ではなく列名のまま文字で返る (`"ItemChildCount":"0"`・`"_ComplianceFlags":""`)。`AppAuthor`・`AppEditor` は返らない
   - 複数の参照・複数のユーザーは `LookupId`・`LookupValue` (ユーザーは `Email` も) の配列、複数選択は文字の配列、ハイパーリンクは `Description`・`Url` のオブジェクト
 - `$expand=fields` だけで、このリストの列 (ハイパーリンク・複数の参照 / ユーザー・集計値を含む) は値のあるものが全部返った (10。ほかのリスト・列の種類では見ていない)
+- 2026-12-09 (検証キットの A01a〜c・A02・B10a〜c。`ClbTest`):
+  - `hidden` と列の数 (1): `$select` なし → 42 列 (全部 `hidden: false`。プロパティは返る)。`hidden` 抜きの `$select` → 同じ 42 列 (`hidden` のプロパティなし)。
+    `hidden` 入りの `$select` (コネクターの要求) → 103 列 (同じ 42 列 + `hidden: true` の 61 列)。**「`hidden` は選ばないと返らない」という元の前提は誤りで、`hidden` を選ぶと隠し列の定義が足される。**
+    42 列の `readOnly`・`required`・`indexed`・ファセットは 3 つの要求で同じ
+  - ファセットの中身 (2): 1 行テキストは `text.textType` が無い (`allowMultipleLines: false`)、複数行は `textType: plain` / `richText`。数値は `number`、通貨は `currency` (`locale`)、
+    日付は `dateTime.format: dateOnly` / `dateTime`、選択肢は `choice.displayAs: dropDownMenu` / `checkBoxes`。集計値は `calculated` (`formula: "=Amount*2"`・`outputType: number`) で `readOnly: true`
+  - ファセットの無い列 (7): ハイパーリンク (`Link`)・`LinkTitle`・`LinkTitleNoMenu`・`ID`・`ContentType`・`Attachments`・`Edit`・`DocIcon`・`_IsRecord`。
+    `hyperlinkOrPicture`・`geolocation`・`term`・`thumbnail` を `$select` に書いても、どの列にも返らなかった (A02)
+  - 隠していない `readOnly` のシステムの列でファセットのあるもの (表に出る): `_ColorTag`・`ComplianceAssetId`・`_UIVersionString` (text)・`Created`・`Modified` (dateTime)・`Author`・`Editor` (personOrGroup)
+  - 列を名指しした `$expand=fields($select=...)` (10): 名指しした列だけが返る。`Parent`・`Owner` と書くと表示の値 (文字) が返り、`ParentLookupId`・`OwnerLookupId` は名指ししないと返らない。
+    `$expand=fields` だけのときは逆 (`〜LookupId` が返り、表示の値は返らない)。両方に共通の列の値は 15 行とも同じ
+  - ID の型 (12): 行の `id`・`fields.id`・`〜LookupId` は文字、複数の参照 / ユーザーの配列の中の `LookupId` は JSON の数値。数値の列は整数でも小数点つき (`10.0`)
+- 2026-12-09 の `$filter` (`ClbTest`・15 行。`items?$filter=...&$expand=fields`。どれも 200):
+  - インデックス付きの文字の列の `eq` (31): `fields/Code eq 'FULL-1'` で 1 行。`'` を重ねた `'コード''&#%'` も 1 行 (`&` `#` `%` は URL エンコードして送った)
+  - 文字の `eq` の照合 (33): **大文字・小文字・全角・半角・ひらがな・カタカナを区別しない。** `'A'`・`'a'`・`'Ａ'` のどれでも `A`・`a`・`Ａ` の 3 行、`'か'`・`'カ'`・`'ｶ'` のどれでも `か`・`カ`・`ｶ` の 3 行が返った。
+    SharePoint の方が広く返すので、メモリの絞り直し (区別する) で落とす行は無い (前提どおり)
+  - インデックス付きの数値の列 (31): `fields/Area eq 10` と `fields/Area eq '10'` のどちらも同じ 2 行
+  - 参照の ID (35): `fields/ParentLookupId eq '1'` と `fields/ParentLookupId eq 1` のどちらも、親が 1 の 3 行 (インデックス付きの参照の列)
+  - インデックスの無い列 (32): `fields/Title eq 'Full'` は 400 `invalidRequest` (`Field 'Title' cannot be referenced in filter or orderby as it is not indexed. Provide the 'Prefer: HonorNonIndexedQueriesWarningMayFailRandomly' header ...`)
 - 2026-12-09: `ClbTest` に画面で入れた 15 行の値の表 (`Docs/Details/ClbTestRows.md`) と API で読んだ値が全部一致 (14・15)。
   数値・通貨は JSON の数値、はい / いいえ は JSON の真偽値、複数行テキストの改行は `\n`、書式つきは外側に `ExternalClass…` の div が付いた HTML、記号 (`'` `&` `#` `%`) と全角・半角はそのまま。
   ユーザーの列 (1 人) の `〜LookupId` は、複数のユーザーの列の同じ人の `LookupId` と同じ値。はい / いいえ の列は、何も入れない行で `true` (列の既定値)。
@@ -247,11 +266,11 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 「実物のテナントで確かめたこと」に無い Microsoft Graph の応答・挙動の全部 (「公開資料で前提どおり」も実物では見ていない)。コネクター (`SharePointConnector`) を実物につないだことはまだ無い。調査の回答で「確認できず」「条件による」のまま残ったもののうち、違っていると動きが変わるもの:
 
-- `$expand=fields` だけで全部の列が返るか (`ClbTest` では返った。ほかの列の種類・名指しとの比較 (B10b・B10c) はまだ。10)。いまは返らなかった列を空として読む
+- `$expand=fields` だけで全部の列が返るか (`ClbTest` では返り、名指し (B10b・B10c) とも値が同じ。ほかの列の種類・列の多いリストはまだ。10)。いまは返らなかった列を空として読む
 - 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン、コネクターを通した読み出し (14・15)
 - 空にする書き方 (`null`)・必須の列の強制・読み取り専用の列を送ったとき (25〜27)
-- 文字の `eq` の照合 (33)。SharePoint が区別して落とす行があれば、メモリの絞り直しでは戻せない
-- 参照の ID での絞り込み (`fields/ParentLookupId eq '3'` が第一候補。35)・日付のリテラル (37)・`$orderby` (39)・5,000 行を超えるリストの全件の読み出し (18)
+- 文字の `eq` の照合のうち、濁点・半濁点・長音・結合文字・末尾の空白など `ClbTest` の 6 行で見ていないもの (33)。SharePoint が区別して落とす行があれば、メモリの絞り直しでは戻せない
+- 日付のリテラル (37)・`$orderby` (39)・5,000 行を超えるリストの全件の読み出し (18)・インデックスの無い参照の列の絞り込み (35)
 - `Sites.Selected` での列・行の読み書き (付与の成否とリストの一覧は確認済み)・`Lists.SelectedOperations.Selected` (44・45)
 - Teams: クリックでタブのページに `subEntityId` が渡って目的の画面まで進むか (届くこととアプリが開くことは確認済み)・アプリを入れていない利用者への送信 (56)・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
