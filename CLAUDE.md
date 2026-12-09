@@ -258,7 +258,31 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
     一方、画面のフィルターは `(Empty)`・`No`・`Yes` の 3 つで値なしと「いいえ」を分け、グループ化も `Yes`・`No`・`Unassigned` の 3 つ。
     画面の並びは昇順 (No to Yes) で 値なし → いいえ → はい (**空の値が昇順で先**。いまは全部メモリで並べるので「空を昇順で後ろ」で約束どおり。`$orderby` を SharePoint に渡すなら、
     渡さない問い合わせのメモリの並びも SharePoint と同じ位置 (空が先) に揃えることになる。API の `$orderby` が画面と同じ順かは未確認。39)
-  - インデックスの無い列 (32): `fields/Title eq 'Full'` は 400 `invalidRequest` (`Field 'Title' cannot be referenced in filter or orderby as it is not indexed. Provide the 'Prefer: HonorNonIndexedQueriesWarningMayFailRandomly' header ...`)
+- 2026-12-09 の版の確かめ (22。使い捨ての行): `If-Match` に読んだ `eTag` (`"<guid>,1"`。外側の二重引用符つき。`@odata.etag`・`fields` の `@odata.etag` と同じ値) をそのまま送ると 200、
+  古い版だと 412 `resourceModified` で値は変わらない。`If-Match: *` は 200。**二重引用符を外した値は、今の版でも 409 `resourceModified`**。`DELETE` も `If-Match` を見る (古い版で 412・行は残る)
+- 2026-12-09 の書けない列・値 (26。使い捨ての行。どれも行は変わらず `eTag` も変わらない):
+  - 読み取り専用の列 (`Created`・`Modified`・`Author`・`AuthorLookupId`・`Calc`・`LinkTitle`・`_UIVersionString`) は 403 `accessDenied` (`Field 'X' is read-only`)。
+    書ける列と一緒に送っても全体が 403 で、書ける列も変わらない
+  - 無い列・`id` は 400 `invalidRequest` (`Field 'X' is not recognized`)。数値の列に数値でない文字 (`"abc"`) は 400 (`Invalid request`)。ハイパーリンクにオブジェクトを送ると 400
+  - Graph では書けたもの (コネクターはいま書き込み不可・対象外): 書式つきの複数行 (`Rich`。HTML の文字を送ると `ExternalClass…` の div で包まれて保存される)・
+    複数選択 (`"Tags@odata.type":"Collection(Edm.String)"` を付けた配列。付けないと 400)・複数の参照 (`"ParentsLookupId@odata.type":"Collection(Edm.Int32)"` と ID の配列)
+  - **確かめずに通るもの**: 選択肢に無い値 (`Rank: "Z"`)・相手の無い参照の ID (`ParentLookupId: 999`。読むと `"999"`) は 200 で保存される
+  - 別の書き方も通る: 数値の列に数値の文字 (`"12.5"`)、日付のみの列に `"2026-12-10"` (サイトのタイムゾーンのその日 = `2026-12-09T15:00:00Z` になる)、日時の列に時差つき (`+09:00`。UTC に直って保存)
+  - アプリが作った行の `AuthorLookupId` は `"1073741822"` (利用者の番号ではない)
+- 2026-12-09 の `$filter` の続き (37 ほか。`ClbTest`・17 行):
+  - 日付・日時のリテラルは**単一引用符で囲んだ文字** (`fields/ContactAt ge '2026-12-31T15:00:00Z'`)。`eq`・`ge`・`lt` が通る。時差つき (`'…+09:00'`) も通る。
+    引用符なしは 400 `invalidRequest`、`datetime'…'` は 400 `BadRequest`。**日付だけ (`'2027-01-01'`) はサイトのタイムゾーンのその日の 0 時**として比べられる (日付のみの列・日時の列とも)
+  - インデックス付きの列: `gt`・`ge … and … lt`・`ne`・`eq null`・`startswith(fields/Code,'CHILD')`・同じ列の `or`・インデックス付きの 2 列の `and` (`Area eq 20 and Code eq '…'`) が 200 で、行の集合は期待どおり。
+    インデックス付きの列とインデックスの無い列の `and` は 400 (インデックスの無い列があるだけで断られる)
+  - **`ne` は値なしの行を含む** (`Area ne 10` に Area の無い行が入る。SQL の 3 値の論理と違う。メモリの評価より広いので絞り直しで落ちる)。`Code ne 'A'` は `A`・`a`・`Ａ` を除く (照合は `eq` と同じ)
+  - インデックスの無い列は、`Prefer: HonorNonIndexedQueriesWarningMayFailRandomly` を付ければ 200 (17 行のリストで。大きいリストでは見ていない)
+- 2026-12-09 の `$orderby` (39。`ClbTest`・17 行):
+  - インデックス付きの列 (`fields/Area`・`fields/Code`・`desc`・2 列) は 200。インデックスの無い列は `$filter` と同じ 400 で、`Prefer` を付ければ 200
+  - **空の値は昇順で先・降順で後** (数値・文字・日時・日付のみ・はい / いいえ のどれも。画面の並びと同じ)。同じ値の中は行の ID の昇順
+  - 文字の並びは `A`・`a`・`Ａ` → `CHILD-…` → `FULL-1` → `か`・`カ`・`ｶ` → `コード…` (大文字・小文字・全角・半角・かなの種類を区別しない順。.NET の序数の並びと違う)
+  - `$orderby` と別の列の `$filter` は一緒に書ける (どちらもインデックス付きの列で 200)
+  - `$orderby=id desc` は 200 だが**効かない** (ID の昇順のまま)。`fields/id desc` は 400 (`A provided field name is not recognized`)
+- インデックスの無い列を `$filter`・`$orderby` に書いたとき (32。`Prefer` なし): `fields/Title eq 'Full'` は 400 `invalidRequest` (`Field 'Title' cannot be referenced in filter or orderby as it is not indexed. Provide the 'Prefer: HonorNonIndexedQueriesWarningMayFailRandomly' header ...`)
 - 2026-12-09: `ClbTest` に画面で入れた 15 行の値の表 (`Docs/Details/ClbTestRows.md`) と API で読んだ値が全部一致 (14・15)。
   数値・通貨は JSON の数値、はい / いいえ は JSON の真偽値、複数行テキストの改行は `\n`、書式つきは外側に `ExternalClass…` の div が付いた HTML、記号 (`'` `&` `#` `%`) と全角・半角はそのまま。
   ユーザーの列 (1 人) の `〜LookupId` は、複数のユーザーの列の同じ人の `LookupId` と同じ値。はい / いいえ の列は、何も入れない行で `true` (列の既定値)。
@@ -285,9 +309,9 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 - `$expand=fields` だけで全部の列が返るか (`ClbTest` では返り、名指し (B10b・B10c) とも値が同じ。ほかの列の種類・列の多いリストはまだ。10)。いまは返らなかった列を空として読む
 - 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン、コネクターを通した読み出し (14・15)
-- 必須の列の強制・読み取り専用の列を送ったとき (26・27)。`If-Match` を付けた更新と、版が違うときの 412 (22)
+- 必須の列の強制・列の検証・一意の値 (27・28)。コネクター (`SharePointConnector`) を通した読み書き
 - 文字の `eq` の照合のうち、濁点・半濁点・長音・結合文字・末尾の空白など `ClbTest` の 6 行で見ていないもの (33)。SharePoint が区別して落とす行があれば、メモリの絞り直しでは戻せない
-- 日付のリテラル (37)・`$orderby` (39)・5,000 行を超えるリストの全件の読み出し (18)・インデックスの無い参照の列の絞り込み (35)
+- 5,000 行を超えるリストの全件の読み出し・絞り込み・並び (18。今日の `$filter`・`$orderby` はどれも 17 行のリストで見たもの)・インデックスの無い参照の列の絞り込み (35)・日時の列にインデックスを付けたときの範囲 (37)
 - `Sites.Selected` で付与が `read` だけのときに書き込みが断られること・`Lists.SelectedOperations.Selected` (44・45。`write` の付与での読み書きは確認済み)
 - Teams: クリックでタブのページに `subEntityId` が渡って目的の画面まで進むか (届くこととアプリが開くことは確認済み)・アプリを入れていない利用者への送信 (56)・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
