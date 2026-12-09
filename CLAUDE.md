@@ -130,7 +130,8 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
 - **`〜LookupId` の列は渡さない** (親子の一覧は子のリストを全部読むことになる。参照の ID を `$filter` に書く形は 2026-12-09 に実物で確かめた (`fields/ParentLookupId eq '1'`・`eq 1` とも通る) が、コードはまだ渡していない。`Docs/TODO.md` の 2)
 - 読んだ行には**いつも条件の全体をメモリで評価する** (`SharePointFilter.Evaluate`。3 値の論理)。だから SharePoint に渡す絞り込みは「合う行を必ず含む」広めのものでよい
   (文字の `eq` は SharePoint が大文字・小文字を区別しない前提で、メモリの評価は区別する)
-- 並び・ページ (Offset / Limit)・件数・結合・exists・集計は全部メモリ。並びは空の値が昇順で後 (本体の `ConnectorColumnOrder` の約束)
+- 並び・ページ (Offset / Limit)・件数・結合・exists・集計は全部メモリ。並びは空の値が昇順で後 (本体の約束: 空の値の位置はデータソースに従う。行を手元で並べるコネクターは空を昇順で後ろに置く。
+  データソースに並べさせる問い合わせと手元で並べる問い合わせが混ざるなら、手元でもデータソースと同じ位置に置く。マニュアルの「並び」)
 - どの読み方でも受け取る行が `MaxRows` を超えたら例外 (切り捨てない)
 - 結合 (LinkField の表示名): 結合先の列が `id` なら ID で読む (50 個ずつ)。それ以外は結合先を 1 回全部読む
 - `SharePointConnection.ForceFullScan` (internal): いつも全部たどる。絞る道と全部たどる道の結果が同じことを確かめるテスト用
@@ -241,6 +242,22 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
     SharePoint の方が広く返すので、メモリの絞り直し (区別する) で落とす行は無い (前提どおり)
   - インデックス付きの数値の列 (31): `fields/Area eq 10` と `fields/Area eq '10'` のどちらも同じ 2 行
   - 参照の ID (35): `fields/ParentLookupId eq '1'` と `fields/ParentLookupId eq 1` のどちらも、親が 1 の 3 行 (インデックス付きの参照の列)
+- 2026-12-09 の書き込み (`ClbTest` に使い捨ての行を 1 つ作って消した。実行用のアプリ = `Sites.Selected` + `write` の付与。44):
+  - 作成 (20): `POST items` に `{"fields":{...}}` で 201。応答の `id` は文字。応答の `fields` に、送った列のほか `Active` (既定値)・`Calc` も入る
+  - 更新 (21・29): `PATCH items/{id}/fields` で 200 (`If-Match` なし)。1 列だけ送るとほかの列は変わらない。行の `eTag` は更新のたびに変わる。
+    文字・数値・通貨・日付のみ・日時 (`Z` の文字)・選択肢・はい / いいえ・`ParentLookupId` (JSON の数値で送り、読むと文字)・`OwnerLookupId` が書けた
+    (**ユーザーの列 (1 人) の `〜LookupId` は Graph では書ける。** コネクターが書き込み不可にしているのは自分の決め)
+  - 空にする (25): **`null` はどの種類でも 200 で、読み直すと `fields` に項目が無くなる** (文字・複数行・数値・通貨・日付のみ・日時・選択肢・参照・ユーザー・はい / いいえ)。コネクターの「null は JSON の null」で合っている。
+    `""` は文字・複数行・選択肢だけ 200 で空になり、数値・通貨・日付・日時・参照・ユーザー・はい / いいえ は 400 `invalidRequest` (`Invalid request`) で値は変わらない。
+    はい / いいえ を `null` にすると、既定値には戻らず項目が無くなる
+  - 削除: `DELETE items/{id}` で 204。その後の `GET items/{id}` は 404 `itemNotFound`
+  - はい / いいえ の列の絞り込み (`Active`。インデックスなしなので `Prefer: HonorNonIndexedQueriesWarningMayFailRandomly` を付けて 200。「はい」15 行・「いいえ」1 行・値なし 1 行で見た):
+    **`true`・`false` のリテラルはどちらも「いいえ」として扱われる** (`eq true` も `eq false` も「いいえ」の 1 行、`ne true` も `ne false` も「いいえ」以外の 16 行)。
+    `eq 1` は「はい」の 15 行、`eq 0` は「いいえ」の 1 行 (値なしの行は入らない)、`eq null` は値なしの 1 行。コネクターは Bool の条件を SharePoint に渡していない (渡すなら `1`・`0` で書く)
+  - はい / いいえ の列の値なし (API で `null` にした行) の画面での見え方: 一覧は空欄、編集の画面はチェックなしで、どちらも「いいえ」の行と見分けが付かない。
+    一方、画面のフィルターは `(Empty)`・`No`・`Yes` の 3 つで値なしと「いいえ」を分け、グループ化も `Yes`・`No`・`Unassigned` の 3 つ。
+    画面の並びは昇順 (No to Yes) で 値なし → いいえ → はい (**空の値が昇順で先**。いまは全部メモリで並べるので「空を昇順で後ろ」で約束どおり。`$orderby` を SharePoint に渡すなら、
+    渡さない問い合わせのメモリの並びも SharePoint と同じ位置 (空が先) に揃えることになる。API の `$orderby` が画面と同じ順かは未確認。39)
   - インデックスの無い列 (32): `fields/Title eq 'Full'` は 400 `invalidRequest` (`Field 'Title' cannot be referenced in filter or orderby as it is not indexed. Provide the 'Prefer: HonorNonIndexedQueriesWarningMayFailRandomly' header ...`)
 - 2026-12-09: `ClbTest` に画面で入れた 15 行の値の表 (`Docs/Details/ClbTestRows.md`) と API で読んだ値が全部一致 (14・15)。
   数値・通貨は JSON の数値、はい / いいえ は JSON の真偽値、複数行テキストの改行は `\n`、書式つきは外側に `ExternalClass…` の div が付いた HTML、記号 (`'` `&` `#` `%`) と全角・半角はそのまま。
@@ -268,10 +285,10 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 - `$expand=fields` だけで全部の列が返るか (`ClbTest` では返り、名指し (B10b・B10c) とも値が同じ。ほかの列の種類・列の多いリストはまだ。10)。いまは返らなかった列を空として読む
 - 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン、コネクターを通した読み出し (14・15)
-- 空にする書き方 (`null`)・必須の列の強制・読み取り専用の列を送ったとき (25〜27)
+- 必須の列の強制・読み取り専用の列を送ったとき (26・27)。`If-Match` を付けた更新と、版が違うときの 412 (22)
 - 文字の `eq` の照合のうち、濁点・半濁点・長音・結合文字・末尾の空白など `ClbTest` の 6 行で見ていないもの (33)。SharePoint が区別して落とす行があれば、メモリの絞り直しでは戻せない
 - 日付のリテラル (37)・`$orderby` (39)・5,000 行を超えるリストの全件の読み出し (18)・インデックスの無い参照の列の絞り込み (35)
-- `Sites.Selected` での列・行の読み書き (付与の成否とリストの一覧は確認済み)・`Lists.SelectedOperations.Selected` (44・45)
+- `Sites.Selected` で付与が `read` だけのときに書き込みが断られること・`Lists.SelectedOperations.Selected` (44・45。`write` の付与での読み書きは確認済み)
 - Teams: クリックでタブのページに `subEntityId` が渡って目的の画面まで進むか (届くこととアプリが開くことは確認済み)・アプリを入れていない利用者への送信 (56)・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
 - デザイナのメニュー・デザインチェック (GUI では動かしていない)
