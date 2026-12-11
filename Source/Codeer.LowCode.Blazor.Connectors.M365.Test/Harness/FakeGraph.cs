@@ -67,7 +67,8 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Harness
     {
         public const string SiteId = "contoso.sharepoint.com,11111111-1111-1111-1111-111111111111,22222222-2222-2222-2222-222222222222";
 
-        static readonly Regex FilterPattern = new(@"^fields/([A-Za-z_][A-Za-z0-9_]*) eq (?:'((?:[^']|'')*)'|(-?[0-9]+(?:\.[0-9]+)?))$", RegexOptions.CultureInvariant);
+        //fields/X <eq|gt|ge|lt|le> <'文字' か 数値> を and でつないだもの (列は 1 つだけ)
+        static readonly Regex FilterPattern = new(@"^fields/([A-Za-z_][A-Za-z0-9_]*) (eq|gt|ge|lt|le) (?:'((?:[^']|'')*)'|(-?[0-9]+(?:\.[0-9]+)?))$", RegexOptions.CultureInvariant);
 
         readonly object _lock = new();
         readonly List<(Func<RecordedRequest, bool> Match, Func<RecordedRequest, HttpResponseMessage> Respond, int Remaining)> _overrides = new();
@@ -214,23 +215,39 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Harness
                 IEnumerable<JsonObject> items = list.Items;
                 if (request.Query.TryGetValue("$filter", out var filter))
                 {
-                    var match = FilterPattern.Match(filter);
-                    if (!match.Success) return Error(HttpStatusCode.BadRequest, "invalidRequest", "Invalid filter clause.");
-                    var column = match.Groups[1].Value;
+                    var clauses = filter.Split(" and ").Select(e => FilterPattern.Match(e)).ToList();
+                    if (clauses.Any(e => !e.Success) || clauses.Select(e => e.Groups[1].Value).Distinct().Count() != 1) return Error(HttpStatusCode.BadRequest, "invalidRequest", "Invalid filter clause.");
+                    var column = clauses[0].Groups[1].Value;
                     //参照の列は「列の内部名 + LookupId」で書く (インデックスは列のもの)
                     var isIndexed = list.Columns.Any(e => e!["indexed"]?.GetValue<bool>() == true
                         && (e["name"]!.GetValue<string>() == column || (e["lookup"] != null && e["name"]!.GetValue<string>() + "LookupId" == column)));
                     if (!isIndexed) return Error(HttpStatusCode.BadRequest, "invalidRequest", $"Field '{column}' cannot be referenced in filter or orderby as it is not indexed.");
-                    if (match.Groups[2].Success)
+                    var isDate = list.Columns.Any(e => e!["name"]!.GetValue<string>() == column && e["dateTime"] != null);
+                    foreach (var match in clauses)
                     {
-                        //文字の一致は大文字・小文字を区別しない
-                        var text = match.Groups[2].Value.Replace("''", "'");
-                        items = items.Where(e => e["fields"]![column] is JsonValue v && v.TryGetValue<string>(out var s) && string.Equals(s, text, StringComparison.OrdinalIgnoreCase));
-                    }
-                    else
-                    {
-                        var number = decimal.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture);
-                        items = items.Where(e => e["fields"]![column] is JsonValue v && decimal.TryParse(v.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && d == number);
+                        var op = match.Groups[2].Value;
+                        static bool Holds(string op, int compare) => op switch { "eq" => compare == 0, "gt" => 0 < compare, "ge" => 0 <= compare, "lt" => compare < 0, _ => compare <= 0 };
+                        if (match.Groups[3].Success && isDate)
+                        {
+                            //日付・日時のリテラルは単一引用符で囲んだ文字 (時刻として比べる)。値の無い行は合わない
+                            if (!DateTimeOffset.TryParse(match.Groups[3].Value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var instant))
+                                return Error(HttpStatusCode.BadRequest, "invalidRequest", "Invalid filter clause.");
+                            items = items.Where(e => e["fields"]![column] is JsonValue v && v.TryGetValue<string>(out var s)
+                                && Holds(op, DateTimeOffset.Parse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal).CompareTo(instant)));
+                        }
+                        else if (match.Groups[3].Success)
+                        {
+                            //文字は一致だけ (大文字・小文字を区別しない)
+                            if (op != "eq") return Error(HttpStatusCode.BadRequest, "invalidRequest", "Invalid filter clause.");
+                            var text = match.Groups[3].Value.Replace("''", "'");
+                            items = items.Where(e => e["fields"]![column] is JsonValue v && v.TryGetValue<string>(out var s) && string.Equals(s, text, StringComparison.OrdinalIgnoreCase));
+                        }
+                        else
+                        {
+                            if (isDate) return Error(HttpStatusCode.BadRequest, "invalidRequest", "Invalid filter clause.");
+                            var number = decimal.Parse(match.Groups[4].Value, CultureInfo.InvariantCulture);
+                            items = items.Where(e => e["fields"]![column] is JsonValue v && decimal.TryParse(v.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && Holds(op, d.CompareTo(number)));
+                        }
                     }
                 }
                 var all = items.ToList();

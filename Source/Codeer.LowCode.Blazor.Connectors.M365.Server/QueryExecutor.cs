@@ -196,11 +196,11 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
 
         /// <summary>
         /// 条件に合う行を全部読む (SharePoint から受け取る行は MaxRows まで)。並びは行の ID の昇順。
-        /// SharePoint には行の ID の指定かインデックス付きの列の一致 1 つだけを渡し、読んだ行に条件の全体をメモリで評価する。
+        /// SharePoint には行の ID の指定か、インデックス付きの列 1 つの一致・範囲だけを渡し、読んだ行に条件の全体をメモリで評価する。
         /// </summary>
         internal static async Task<List<Dictionary<string, object?>>> ReadFilteredAsync(SharePointConnection connection, SharePointTableDefinition definition, FilterNode? filter, int maxRows)
         {
-            var source = connection.ForceFullScan ? new AllItems() : SharePointFilter.Plan(definition, filter);
+            var source = connection.ForceFullScan ? new AllItems() : SharePointFilter.Plan(definition, filter, connection.TimeZone);
             var rows = await connection.ReadRowsAsync(definition, source, maxRows);
             if (filter != null) rows = rows.Where(e => SharePointFilter.Evaluate(filter, definition, e) == true).ToList();
             return rows.OrderBy(e => (decimal)e[SharePointTableDefinition.KeyColumn]!).ToList();

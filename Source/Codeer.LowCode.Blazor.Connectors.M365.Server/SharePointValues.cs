@@ -235,6 +235,18 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
         /// 書く値 → Microsoft Graph の fields に入れる JSON。null は JSON の null (列を空にする)。
         /// 日時は UTC の時刻 (yyyy-MM-ddTHH:mm:ssZ)、日付はサイトのタイムゾーンのその日の 0 時を UTC にした時刻。列の種類で表せない値は M365Exception。
         /// </summary>
+        /// <summary>日付だけの列の値 (暦の日) → SharePoint が持つ時刻 (サイトのタイムゾーンのその日の 0 時を UTC にしたもの)。</summary>
+        internal static DateTime DateToInstant(DateTime date, TimeZoneInfo timeZone)
+        {
+            var midnight = DateTime.SpecifyKind(date.Date, DateTimeKind.Unspecified);
+            //夏時間の切り替えで 0 時が無い日は、その日の最初の時刻
+            if (timeZone.IsInvalidTime(midnight)) midnight = midnight.AddHours(1);
+            return TimeZoneInfo.ConvertTimeToUtc(midnight, timeZone);
+        }
+
+        /// <summary>UTC の時刻 → Microsoft Graph に書く文字 (yyyy-MM-ddTHH:mm:ssZ)。</summary>
+        internal static string FormatInstant(DateTime utc) => utc.ToString(DateTimeFormat, CultureInfo.InvariantCulture);
+
         internal static JsonNode? ToJson(SharePointTableDefinition definition, SharePointColumnDefinition column, object? value, TimeZoneInfo? timeZone)
         {
             if (value == null) return null;
@@ -247,14 +259,11 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
                 case SharePointColumnKind.Bool:
                     return JsonValue.Create((bool)converted);
                 case SharePointColumnKind.DateTime:
-                    return JsonValue.Create(((DateTime)converted).ToString(DateTimeFormat, CultureInfo.InvariantCulture));
+                    return JsonValue.Create(FormatInstant((DateTime)converted));
                 case SharePointColumnKind.Date:
                     {
                         if (timeZone == null) throw TimeZoneRequired(definition.Name, column.Name);
-                        var midnight = DateTime.SpecifyKind(((DateTime)converted).Date, DateTimeKind.Unspecified);
-                        //夏時間の切り替えで 0 時が無い日は、その日の最初の時刻
-                        if (timeZone.IsInvalidTime(midnight)) midnight = midnight.AddHours(1);
-                        return JsonValue.Create(TimeZoneInfo.ConvertTimeToUtc(midnight, timeZone).ToString(DateTimeFormat, CultureInfo.InvariantCulture));
+                        return JsonValue.Create(FormatInstant(DateToInstant((DateTime)converted, timeZone)));
                     }
                 default:
                     return JsonValue.Create((string)converted);

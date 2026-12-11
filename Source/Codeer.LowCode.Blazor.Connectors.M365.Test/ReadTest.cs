@@ -188,10 +188,11 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test
         }
 
         [Test]
-        public async Task orと範囲と否定は渡さない()
+        public async Task orと文字の範囲と否定は渡さない()
         {
             var or = await _h.ListAsync("Customer", MultiMatchCondition.Or(Value("Code.Value", MatchComparison.Equal, "K-001"), Value("Code.Value", MatchComparison.Equal, "K-002")));
-            var range = await _h.ListAsync("Customer", Value("Area.Value", MatchComparison.GreaterThan, 1m));
+            //文字の順は SharePoint とメモリ (序数) で違うので、文字の範囲は渡さない
+            var range = await _h.ListAsync("Customer", Value("Code.Value", MatchComparison.GreaterThan, "K-001"));
             //3 値の論理: Code が空の行は not (= 'K-001') に合わない
             var not = await _h.ListAsync("Customer", Not(Value("Code.Value", MatchComparison.Equal, "K-001")));
 
@@ -199,6 +200,70 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test
             Assert.That(range.Select(Id), Is.EqualTo(new[] { "2" }));
             Assert.That(not.Select(Id), Is.EqualTo(new[] { "2" }));
             Assert.That(CustomerLists.Select(Filter), Is.EqualTo(new string?[] { null, null, null }));
+        }
+
+        void Index(string column)
+            => _h.Fake.Lists[TestDesign.CustomersListId].Columns.Single(e => e!["name"]!.GetValue<string>() == column)!["indexed"] = true;
+
+        [Test]
+        public async Task インデックス付きの数値の範囲はfilterで絞り同じ列の比較はandでつなぐ()
+        {
+            var greater = await _h.ListAsync("Customer", Value("Area.Value", MatchComparison.GreaterThan, 1m));
+            //インデックスの無い列 (Credit) の比較は渡さない
+            var between = await _h.ListAsync("Customer", MultiMatchCondition.And(
+                Value("Area.Value", MatchComparison.GreaterThanOrEqual, 1m), Value("Credit.Value", MatchComparison.LessThan, 10m), Value("Area.Value", MatchComparison.LessThanOrEqual, 1.5m)));
+
+            Assert.That(greater.Select(Id), Is.EqualTo(new[] { "2" }));
+            Assert.That(between.Select(Id), Is.EqualTo(new[] { "3" }));
+            Assert.That(CustomerLists.Select(Filter), Is.EqualTo(new[] { "fields/Area gt 1", "fields/Area ge 1 and fields/Area le 1.5" }));
+        }
+
+        [Test]
+        public async Task インデックス付きの日時の一致と範囲はfilterで絞る()
+        {
+            Index("LastContact");
+            var at = new DateTime(2026, 3, 1, 1, 2, 3, DateTimeKind.Utc);
+
+            var equal = await _h.ListAsync("Customer", Value("LastContact.Value", MatchComparison.Equal, at));
+            var before = await _h.ListAsync("Customer", Value("LastContact.Value", MatchComparison.LessThan, at));
+            //秒未満のある値は渡さない (SharePoint の日時は秒まで)
+            var fraction = await _h.ListAsync("Customer", Value("LastContact.Value", MatchComparison.LessThan, at.AddMilliseconds(500)));
+
+            Assert.That(equal.Select(Id), Is.EqualTo(new[] { "1" }));
+            Assert.That(before, Is.Empty);
+            Assert.That(fraction.Select(Id), Is.EqualTo(new[] { "1" }));
+            Assert.That(CustomerLists.Select(Filter), Is.EqualTo(new[] { "fields/LastContact eq '2026-03-01T01:02:03Z'", "fields/LastContact lt '2026-03-01T01:02:03Z'", null }));
+        }
+
+        [Test]
+        public async Task インデックス付きの日付だけの列は境界を1日広げて渡しメモリで絞り直す()
+        {
+            Index("Since");
+            //行 1 の Since は 2026-01-15 (サイトのタイムゾーン = Asia/Tokyo の 0 時 = 2026-01-14T15:00:00Z)
+            var day = new DateOnly(2026, 1, 15);
+
+            var equal = await _h.ListAsync("Customer", Value("Since.Value", MatchComparison.Equal, day));
+            var after = await _h.ListAsync("Customer", Value("Since.Value", MatchComparison.GreaterThan, day));
+            var until = await _h.ListAsync("Customer", Value("Since.Value", MatchComparison.LessThanOrEqual, day));
+
+            Assert.That(equal.Select(Id), Is.EqualTo(new[] { "1" }));
+            Assert.That(after, Is.Empty);
+            Assert.That(until.Select(Id), Is.EqualTo(new[] { "1" }));
+            Assert.That(CustomerLists.Select(Filter), Is.EqualTo(new[]
+            {
+                "fields/Since ge '2026-01-13T15:00:00Z' and fields/Since le '2026-01-15T15:00:00Z'",
+                "fields/Since ge '2026-01-13T15:00:00Z'",
+                "fields/Since le '2026-01-15T15:00:00Z'",
+            }));
+        }
+
+        [Test]
+        public async Task 一致があれば一致を渡し範囲は渡さない()
+        {
+            var items = await _h.ListAsync("Customer", MultiMatchCondition.And(Value("Area.Value", MatchComparison.GreaterThan, 0m), Value("Code.Value", MatchComparison.Equal, "K-002")));
+
+            Assert.That(items.Select(Id), Is.EqualTo(new[] { "2" }));
+            Assert.That(CustomerLists.Select(Filter), Is.EqualTo(new[] { "fields/Code eq 'K-002'" }));
         }
 
         [Test]

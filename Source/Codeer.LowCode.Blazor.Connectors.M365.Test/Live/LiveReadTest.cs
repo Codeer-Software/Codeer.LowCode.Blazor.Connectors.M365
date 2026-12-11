@@ -49,8 +49,8 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
                 "Rank:String",
                 "Credit:Number",
                 "Area:Number:ix",
-                "Since:Date",
-                "LastContact:DateTime",
+                "Since:Date:ix",
+                "LastContact:DateTime:ix",
                 "Active:Bool",
                 "Memo:String",
                 "Tags:Json:ro",
@@ -195,6 +195,18 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
                 Value("Area.Value", MatchComparison.Equal, 10m),
                 MultiMatchCondition.And(Value("Area.Value", MatchComparison.Equal, 20m), Value("Credit.Value", MatchComparison.LessThan, 10m)),
                 MultiMatchCondition.Or(Value("Id.Value", MatchComparison.Equal, C("c1")), Value("Id.Value", MatchComparison.Equal, C("c2"))),
+                //インデックス付きの数値の範囲 (fields/Area gt 10・ge … and … lt …)。値の無い行は入らない
+                Value("Area.Value", MatchComparison.GreaterThan, 10m),
+                Value("Area.Value", MatchComparison.LessThanOrEqual, 10m),
+                MultiMatchCondition.And(Value("Area.Value", MatchComparison.GreaterThanOrEqual, 10m), Value("Area.Value", MatchComparison.LessThan, 20m)),
+                //日付だけの列・日時の列の一致と範囲 (どちらもインデックス付き。日付だけの列は境界を 1 日広げて渡る)
+                Value("Since.Value", MatchComparison.Equal, new DateOnly(2026, 1, 15)),
+                Value("Since.Value", MatchComparison.GreaterThanOrEqual, new DateOnly(2026, 2, 1)),
+                Value("Since.Value", MatchComparison.LessThan, new DateOnly(2026, 2, 1)),
+                Value("LastContact.Value", MatchComparison.Equal, new DateTime(2026, 11, 1, 9, 30, 15, DateTimeKind.Utc)),
+                Value("LastContact.Value", MatchComparison.GreaterThan, new DateTime(2026, 11, 1, 9, 30, 15, DateTimeKind.Utc)),
+                MultiMatchCondition.And(Value("LastContact.Value", MatchComparison.GreaterThanOrEqual, new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc)),
+                    Value("LastContact.Value", MatchComparison.LessThan, new DateTime(2026, 11, 2, 0, 0, 0, DateTimeKind.Utc))),
             };
             foreach (var condition in conditions)
             {

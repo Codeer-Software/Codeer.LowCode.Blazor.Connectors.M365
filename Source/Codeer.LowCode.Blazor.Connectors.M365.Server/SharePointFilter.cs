@@ -6,14 +6,15 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
     sealed record AllItems : ItemSource;
     /// <summary>行の ID を指定して 1 行ずつ読む。</summary>
     sealed record ItemsById(List<long> Ids) : ItemSource;
-    /// <summary>Microsoft Graph の $filter (インデックス付きの列の一致 1 つ。文字・数値・参照の ID) で絞って読む。</summary>
+    /// <summary>Microsoft Graph の $filter (インデックス付きの列 1 つ。文字・数値・参照の ID の一致か、数値・日付・日時の範囲) で絞って読む。</summary>
     sealed record ItemsByFilter(string Filter) : ItemSource;
 
     /// <summary>
     /// 条件の構文木 → SharePoint から行を読む方法と、読んだ行のメモリでの評価。
     /// SharePoint に渡すのは「条件に合う行を必ず含む」広めの絞り込みだけで、読んだ行にはいつも条件の全体をメモリで評価する (3 値の論理)。
     /// 渡すもの: and でつながる位置にある「行の ID の一致」(1 つ・値のどれか) と「インデックス付きのテキスト / 数値の列・参照の列の ID (〜LookupId) の一致」1 つ。
-    /// それ以外 (or・範囲・部分一致・否定・インデックスの無い列・ユーザーの列の ID) は渡さず、リストを全部たどる。
+    /// 一致が無ければ、「インデックス付きの数値 / 日付 / 日時の列 1 つの比較」(同じ列の比較は and でつなぐ。日付・日時は一致も)。
+    /// それ以外 (or・文字の範囲・部分一致・否定・インデックスの無い列・ユーザーの列の ID) は渡さず、リストを全部たどる。
     /// </summary>
     static class SharePointFilter
     {
@@ -24,7 +25,7 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
         const int MaxFilterTextLength = 255;
 
         /// <summary>条件に合う行を必ず含む読み方を決める。filter が null なら全部。</summary>
-        internal static ItemSource Plan(SharePointTableDefinition definition, FilterNode? filter)
+        internal static ItemSource Plan(SharePointTableDefinition definition, FilterNode? filter, TimeZoneInfo? timeZone = null)
         {
             if (filter == null) return new AllItems();
             var conjuncts = filter is AndNode and ? and.Children : new List<FilterNode> { filter };
@@ -36,8 +37,78 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
             {
                 if (TryGetIndexedEqual(definition, conjunct, out var text)) return new ItemsByFilter(text);
             }
+            if (TryGetIndexedRange(definition, conjuncts, timeZone, out var range)) return new ItemsByFilter(range);
             return new AllItems();
         }
+
+        //インデックス付きの数値・日付・日時の列 1 つの比較 → $filter (最初に見つかった列。同じ列の比較は and でつなぐ: fields/X ge 1 and fields/X lt 5)。
+        //文字の範囲は渡さない (SharePoint の文字の順は大文字・小文字・全角・半角を区別せず、メモリの比較 (序数) と違うので、合う行を落とすことがある)
+        static bool TryGetIndexedRange(SharePointTableDefinition definition, List<FilterNode> conjuncts, TimeZoneInfo? timeZone, out string filter)
+        {
+            filter = string.Empty;
+            string? target = null;
+            var parts = new List<string>();
+            foreach (var conjunct in conjuncts)
+            {
+                if (conjunct is not PredicateNode { Value: not null } predicate) continue;
+                if (target != null && predicate.Column != target) continue;
+                var column = definition.FindColumn(predicate.Column);
+                if (column == null || !column.IsIndexed || column.Name == SharePointTableDefinition.KeyColumn || !SharePointTableDefinition.IsSafeName(column.Name)) continue;
+                if (column.Name.EndsWith(SharePointTableDefinition.LookupIdSuffix, StringComparison.Ordinal)) continue;
+                if (!SharePointValues.TryConvert(column.Kind, predicate.Value, out var converted)) continue;
+                var before = parts.Count;
+                switch (column.Kind)
+                {
+                    case SharePointColumnKind.Number:
+                        if (Operator(predicate.Operator) is { } op && predicate.Operator != PredicateOperator.Equal)
+                            parts.Add("fields/" + column.Name + " " + op + " " + SharePointValues.FormatNumber((decimal)converted));
+                        break;
+                    case SharePointColumnKind.DateTime:
+                        {
+                            //SharePoint の日時は秒まで。秒未満のある値は渡さない (切り捨てると、合う行を落とすことがある)
+                            var instant = (DateTime)converted;
+                            if (instant.Ticks % TimeSpan.TicksPerSecond != 0) break;
+                            if (Operator(predicate.Operator) is { } o) parts.Add("fields/" + column.Name + " " + o + " '" + SharePointValues.FormatInstant(instant) + "'");
+                            break;
+                        }
+                    case SharePointColumnKind.Date:
+                        {
+                            //日付だけの列は、サイトのタイムゾーンのその日の 0 時の時刻で持たれている。時刻のある値は渡さない。
+                            //サイトのタイムゾーンの設定と TimeZone のずれ・夏時間の切り替えの日で合う行を落とさないように、境界を 1 日ずつ広げる (読んだ行はメモリで絞り直す)
+                            var date = (DateTime)converted;
+                            if (timeZone == null || date.TimeOfDay != TimeSpan.Zero || date < DateRangeMin || DateRangeMax < date) break;
+                            var instant = SharePointValues.DateToInstant(date, timeZone);
+                            var lower = "fields/" + column.Name + " ge '" + SharePointValues.FormatInstant(instant.AddDays(-1)) + "'";
+                            var upper = "fields/" + column.Name + " le '" + SharePointValues.FormatInstant(instant.AddDays(1)) + "'";
+                            switch (predicate.Operator)
+                            {
+                                case PredicateOperator.Equal: parts.Add(lower); parts.Add(upper); break;
+                                case PredicateOperator.GreaterThan or PredicateOperator.GreaterThanOrEqual: parts.Add(lower); break;
+                                case PredicateOperator.LessThan or PredicateOperator.LessThanOrEqual: parts.Add(upper); break;
+                            }
+                            break;
+                        }
+                }
+                if (before != parts.Count) target = predicate.Column;
+            }
+            if (parts.Count == 0) return false;
+            filter = string.Join(" and ", parts);
+            return true;
+        }
+
+        //日付だけの列の境界を 1 日広げても DateTime の範囲に収まる値だけを渡す
+        static readonly DateTime DateRangeMin = new(1900, 1, 1);
+        static readonly DateTime DateRangeMax = new(8900, 12, 31);
+
+        static string? Operator(PredicateOperator op) => op switch
+        {
+            PredicateOperator.Equal => "eq",
+            PredicateOperator.LessThan => "lt",
+            PredicateOperator.LessThanOrEqual => "le",
+            PredicateOperator.GreaterThan => "gt",
+            PredicateOperator.GreaterThanOrEqual => "ge",
+            _ => null,
+        };
 
         //行の ID の一致 (1 つ・値のどれか)。ID として表せない値 (小数・負の数・数でない文字) はどの行とも一致しないので外す
         static bool TryGetIds(FilterNode node, out List<long> ids)
