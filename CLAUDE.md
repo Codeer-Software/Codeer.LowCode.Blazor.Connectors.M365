@@ -49,10 +49,13 @@ Source/
 ├── Codeer.LowCode.Blazor.Connectors.M365.Designer/ # デザイナ用 (WPF)。SpecDocs の登録・メタ情報の更新メニュー・デザイナ用のコネクター
 │   ├── SharePointDesignerInitializer.cs # Initialize(env) / Setup(env) / CreateConnectors(dataSources)。Pleasanter 版と同じ形
 │   └── SpecDocs/SharePoint.md           # AI が SharePoint のモジュールを設計するための仕様 (デザイン側のことだけを書く。Teams の通知はデザインに現れないので書かない)
-└── Codeer.LowCode.Blazor.Connectors.M365.Test/     # NUnit。HTTP の偽物 (Harness/FakeGraph) のテストと、実物を相手にしたテスト (Live/。接続情報が無ければ飛ばす)
+├── Codeer.LowCode.Blazor.Connectors.M365.Test/     # NUnit。HTTP の偽物 (Harness/FakeGraph) のテストと、実物を相手にしたテスト (Live/。接続情報が無ければ飛ばす)
+├── Codeer.LowCode.Blazor.Connectors.M365.DesignerTest/ # デザイナ (Example/LowCodeApp.Designer) を起動して Friendly で操作する GUI テスト (NUnit)。SharePoint は使わない
+└── Example/                                        # コネクターを組み込んだサンプル (Web アプリ・デザイナ・デザイン・見本のリストを作るスクリプト)。Docs/Example.md
 ```
 
-画面のフィールドのパッケージ (クライアント用) は無い。Example・DesignerTest はまだ無い (実物のテナントで動かせるようになってから。`Docs/TODO.md`)。
+画面のフィールドのパッケージ (クライアント用) は無い。`Source/Example` は、コネクターを組み込んだサンプル (Starter の Cookie 認証のホスト + デザイナ + サンプルのデザイン + 見本のリストを作るスクリプト。動かし方は `Docs/Example.md`)。
+Example のデザインのメタ情報 (`Design/ServerFiles/sharepoint.*.metadata.json`) は実物のリストの ID が入るので Git に入れない。
 csproj は `GeneratePackageOnBuild` なので、ビルドすると bin に nupkg ができる。
 
 ## ビルド・テスト
@@ -64,7 +67,8 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
 ```
 
 - `.Designer` は WPF なので dotnet CLI ではなく VS の MSBuild でビルドする
-  (`"C:/Program Files/Microsoft Visual Studio/2022/<エディション>/MSBuild/Current/Bin/MSBuild.exe" <csproj> -restore -m:1 -v:m -p:UseSharedCompilation=false -nodeReuse:false`)
+  (`"C:/Program Files/Microsoft Visual Studio/<版 (2022・18 など)>/<エディション>/MSBuild/Current/Bin/MSBuild.exe" <csproj> -restore -m:1 -v:m -p:UseSharedCompilation=false -nodeReuse:false`)
+- `.DesignerTest` も WPF なので VS の MSBuild でビルドし、`dotnet test <bin の DesignerTest.dll>` で流す (5 件・30 秒ほど。デザイナの画面が実際に立ち上がる。一時フォルダの空のプロジェクトを開き、ID は作り物で、Microsoft Graph には送らない)
 - dotnet CLI は `MSBUILDDISABLENODEREUSE=1` と `-m:1` を付け、終わったら `dotnet build-server shutdown` (残ったプロセスが dll をつかんで次のビルドが失敗する)
 - ソース (`.cs`・`.csproj`) の改行は CRLF
 - 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 107 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
@@ -210,7 +214,9 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 - 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。107 件)
 - 実物のテナントを相手にした自動テスト (`Live/`。25 件。2026-12-11 に全部成功。下の「コネクターを実物につないだ」)
-- `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer` のビルド (VS の MSBuild)
+- `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer`・Example・`.DesignerTest` のビルド (VS の MSBuild)
+- デザイナの GUI テスト (`.DesignerTest`。5 件。2026-12-11 に全部成功): メタ情報が無いときのデザインチェックの案内と行のダブルクリック・メタ情報があるときは案内なし・`Lists` が空なら案内なし・
+  接続文字列が誤りでもプロジェクトを開けて、デザインチェックに誤りが 1 件 (シークレットは出ない)・メニューの更新はエラーの表示
 
 ### 実物のテナントで確かめたこと (2026-12-08〜11。開発者プログラムのサンドボックス)
 
@@ -312,6 +318,12 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
   - `TeamsNotifier.SendAsync` が `Sent` (利用者 A の UPN 宛て。通知は利用者 A の Teams に届いた)
 - 2026-12-11 の `$batch` (41): `POST $batch` に `GET items/{id}?$expand=fields` を入れると 200 で、要求ごとの `status` (200・404 `itemNotFound`) と `body` が返る (実行用のアプリ)。応答の並びは要求の順と限らない (`id` で対応させる)。
   `Live/` の準備は `POST items`・`DELETE items/{id}` を 20 個ずつ `$batch` で送っている
+- 2026-12-11: 実行用のアプリ (`Sites.Selected` + `write` の付与) では、リストを作れない (`POST sites/{siteId}/lists` が 403 `accessDenied`)。行の読み書きはできる (44)
+- 2026-12-11 の Example: 付与用のアプリ (`Sites.FullControl.All`) で `POST sites/{siteId}/lists` (列つき)・参照の列の追加 (`POST lists/{id}/columns`。`lookup.listId`・`indexed: true`)・行の作成ができた (`Example/Data/setup-sharepoint.ps1`。担当者が実行)。
+  その 2 つのリストに実行用のアプリでつなぎ、メタ情報の更新 (`Tools/UpdateMetadata`)・デザイナの CLI の `sql`・`deploy`・Web アプリの起動・ログイン・取引先と案件の一覧の API (案件は取引先の名前の結合つき) が 200 で、見本の行が返った。
+  ブラウザの画面 (取引先・案件の一覧と詳細・編集の保存・新規作成・削除・取引先別の案件金額・案件の自由集計) は担当者が確認。「確認済」に触らずに作った行は、列の既定値 (いいえ) で保存された
+- 2026-12-11 の はい / いいえ の列の既定値: 画面で作った列は `defaultValue: {"value":"1"}` (はい) か `{"value":"0"}` (いいえ) を持つ。Graph で `boolean: {}` だけで作った列は `defaultValue` が null で、値を送らずに作った行は値なしになる (既定値がある列なら既定値が入る)。
+  既にある列に `PATCH columns/{id}` で `defaultValue: {"value":"0"}` を送っても、エラーにならずに付かなかった (付与用のアプリ)。画面の列の設定は、既定値が無い列を「はい」と表示する。作成のときに `defaultValue` を送った場合は未確認
 
 ### 公開資料で前提どおりと分かったこと (`Docs/M365-REQ-01.md`。実測ではない)
 
@@ -335,11 +347,10 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - `Sites.Selected` で付与が `read` だけのときに書き込みが断られること・`Lists.SelectedOperations.Selected` (44・45。`write` の付与での読み書きは確認済み)
 - Teams: タブのページからアプリの目的の画面まで進むか (ページに `subEntityId` が渡る所までは確認済み。Example を作ってから)・デスクトップ版 / モバイル版の Teams でのクリック・アプリを入れていない利用者への送信 (56)・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
-- デザイナのメニュー・デザインチェック (GUI では動かしていない)
+- デザイナのメニュー「SharePoint のメタ情報を更新」が実物から取って成功する道 (GUI では、接続文字列が誤りで止まる道だけ。実物からの取得は `Tools/UpdateMetadata` で `SharePointMetadataFile.UpdateAsync` を確認)
 
 ### 未実装
 
 - メンションの通知を Teams に送る結線 (上)
-- Example・DesignerTest
 - 絞り込み・並びを SharePoint に任せる範囲の拡大 (`Docs/TODO.md` の 2)
 - 複数の参照 / ユーザー・複数選択の書き込み・ハイパーリンク・添付ファイル・ドキュメント ライブラリ

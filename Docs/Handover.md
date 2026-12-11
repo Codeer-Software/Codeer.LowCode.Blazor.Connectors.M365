@@ -24,7 +24,8 @@ Codeer.LowCode.Blazor (CLB) を Microsoft 365 につなぐパッケージです�
 | `.Designer` (メニュー「Tools > SharePoint のメタ情報を更新」・デザインチェック・AI 用の仕様) | 実装済み。ビルドは通る。デザイナの画面では動かしていない |
 | `.Test` | 107 件成功。相手は偽物の Microsoft Graph (応答の形は公開資料から作ったもの) |
 | 実物のテナントでの確認 | Microsoft Graph の挙動の実測 (CLAUDE.md の「実物のテナントで確かめたこと」) と、実物を相手にしたテスト (`Live/`) 25 件が成功 |
-| Example (組み込みのサンプル)・デザイナの GUI テスト | 未作成 |
+| Example (組み込みのサンプル) | 作成済み (`Docs/Example.md`)。ブラウザの画面での読み書き・集計まで確認 |
+| デザイナの GUI テスト (`.DesignerTest`) | 作成済み (5 件が成功) |
 | NuGet への公開 | していない |
 
 偽物のテストが確かめているのは「送る要求の形」と「エラーの扱い」です。実物の SharePoint・Teams がその要求にどう答えるかは、`Live/` のテスト (接続情報の環境変数が無い環境では飛ばされます。[TestEnvironment.md](TestEnvironment.md) の 4 章) で確かめます。
