@@ -195,6 +195,9 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
                 Value("Area.Value", MatchComparison.Equal, 10m),
                 MultiMatchCondition.And(Value("Area.Value", MatchComparison.Equal, 20m), Value("Credit.Value", MatchComparison.LessThan, 10m)),
                 MultiMatchCondition.Or(Value("Id.Value", MatchComparison.Equal, C("c1")), Value("Id.Value", MatchComparison.Equal, C("c2"))),
+                //同じ列の値のどれか (fields/X eq … or fields/X eq …)。文字は大文字・小文字の違う行をメモリで落とす
+                MultiMatchCondition.Or(Value("Code.Value", MatchComparison.Equal, "K-001"), Value("Code.Value", MatchComparison.Equal, "O'K&#%"), Value("Code.Value", MatchComparison.Equal, "none")),
+                MultiMatchCondition.Or(Value("Area.Value", MatchComparison.Equal, 10m), Value("Area.Value", MatchComparison.Equal, 30m)),
                 //インデックス付きの数値の範囲 (fields/Area gt 10・ge … and … lt …)。値の無い行は入らない
                 Value("Area.Value", MatchComparison.GreaterThan, 10m),
                 Value("Area.Value", MatchComparison.LessThanOrEqual, 10m),
@@ -223,16 +226,19 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
         public async Task インデックス付きの参照の列のIDの一致は条件を渡す道と全部たどる道で結果が同じ()
         {
             //親の行に属する子の行 (fields/CustomerLookupId eq '<ID>')。相手の無い ID (o6) も、参照が空の行 (o5) を含まない
-            var expected = new (string Id, string[] Keys)[]
+            MatchConditionBase Any(params string[] ids) => MultiMatchCondition.Or(ids.Select(e => (MatchConditionBase)Value("Customer.Value", MatchComparison.Equal, e)).ToArray());
+            var expected = new (MatchConditionBase Condition, string[] Keys)[]
             {
-                (C("c1"), new[] { "o1", "o2" }),
-                (C("c6"), new[] { "o7", "o8" }),
-                ("999999", new[] { "o6" }),
-                (C("c4"), Array.Empty<string>()),
+                (Value("Customer.Value", MatchComparison.Equal, C("c1")), new[] { "o1", "o2" }),
+                (Value("Customer.Value", MatchComparison.Equal, C("c6")), new[] { "o7", "o8" }),
+                (Value("Customer.Value", MatchComparison.Equal, "999999"), new[] { "o6" }),
+                (Value("Customer.Value", MatchComparison.Equal, C("c4")), Array.Empty<string>()),
+                //複数の親 (fields/CustomerLookupId eq '…' or …)
+                (Any(C("c1"), C("c4"), C("c6"), "999999"), new[] { "o1", "o2", "o6", "o7", "o8" }),
+                (Any(C("c2"), C("c8")), new[] { "o3", "o9" }),
             };
-            foreach (var (id, keys) in expected)
+            foreach (var (condition, keys) in expected)
             {
-                var condition = Value("Customer.Value", MatchComparison.Equal, id);
                 _h.Connection.ForceFullScan = false;
                 var narrowed = await OrderKeysAsync(condition, new SortCondition { Variable = "Id.Value" });
                 _h.Connection.ForceFullScan = true;

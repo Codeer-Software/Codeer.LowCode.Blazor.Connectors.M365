@@ -6,13 +6,14 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
     sealed record AllItems : ItemSource;
     /// <summary>行の ID を指定して 1 行ずつ読む。</summary>
     sealed record ItemsById(List<long> Ids) : ItemSource;
-    /// <summary>Microsoft Graph の $filter (インデックス付きの列 1 つ。文字・数値・参照の ID の一致か、数値・日付・日時の範囲) で絞って読む。</summary>
+    /// <summary>Microsoft Graph の $filter (インデックス付きの列 1 つ。文字・数値・参照の ID の一致 (値のどれかは or でつなぐ) か、数値・日付・日時の範囲) で絞って読む。</summary>
     sealed record ItemsByFilter(string Filter) : ItemSource;
 
     /// <summary>
     /// 条件の構文木 → SharePoint から行を読む方法と、読んだ行のメモリでの評価。
     /// SharePoint に渡すのは「条件に合う行を必ず含む」広めの絞り込みだけで、読んだ行にはいつも条件の全体をメモリで評価する (3 値の論理)。
     /// 渡すもの: and でつながる位置にある「行の ID の一致」(1 つ・値のどれか) と「インデックス付きのテキスト / 数値の列・参照の列の ID (〜LookupId) の一致」1 つ。
+    /// 次に、同じ列の「値のどれか」(20 個まで。fields/X eq 'a' or fields/X eq 'b')。
     /// 一致が無ければ、「インデックス付きの数値 / 日付 / 日時の列 1 つの比較」(同じ列の比較は and でつなぐ。日付・日時は一致も)。
     /// それ以外 (or・文字の範囲・部分一致・否定・インデックスの無い列・ユーザーの列の ID) は渡さず、リストを全部たどる。
     /// </summary>
@@ -37,8 +38,47 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
             {
                 if (TryGetIndexedEqual(definition, conjunct, out var text)) return new ItemsByFilter(text);
             }
+            foreach (var conjunct in conjuncts)
+            {
+                if (TryGetIndexedValues(definition, conjunct, out var text)) return new ItemsByFilter(text);
+            }
             if (TryGetIndexedRange(definition, conjuncts, timeZone, out var range)) return new ItemsByFilter(range);
             return new AllItems();
+        }
+
+        /// <summary>$filter に or でつなぐ一致の数の上限 (超えたらリストを全部たどる)。</summary>
+        internal const int MaxFilterValues = 20;
+
+        //インデックス付きの列の「値のどれか」(複数の親に属する子の行など) → 同じ列の一致を or でつなぐ。1 つでも $filter に書けない値があれば渡さない
+        static bool TryGetIndexedValues(SharePointTableDefinition definition, FilterNode node, out string filter)
+        {
+            filter = string.Empty;
+            string columnName;
+            IEnumerable<object?> values;
+            switch (node)
+            {
+                case ValuesNode set:
+                    columnName = set.Column;
+                    values = set.Values;
+                    break;
+                case OrNode any when 1 < any.Children.Count && any.Children.All(e => e is PredicateNode { Operator: PredicateOperator.Equal })
+                    && any.Children.Cast<PredicateNode>().Select(e => e.Column).Distinct(StringComparer.Ordinal).Count() == 1:
+                    columnName = ((PredicateNode)any.Children[0]).Column;
+                    values = any.Children.Cast<PredicateNode>().Select(e => e.Value);
+                    break;
+                default:
+                    return false;
+            }
+            var clauses = new List<string>();
+            foreach (var value in values)
+            {
+                if (!TryFormatIndexedEqual(definition, columnName, value, out var clause)) return false;
+                if (!clauses.Contains(clause)) clauses.Add(clause);
+                if (MaxFilterValues < clauses.Count) return false;
+            }
+            if (clauses.Count == 0) return false;
+            filter = string.Join(" or ", clauses);
+            return true;
         }
 
         //インデックス付きの数値・日付・日時の列 1 つの比較 → $filter (最初に見つかった列。同じ列の比較は and でつなぐ: fields/X ge 1 and fields/X lt 5)。
@@ -144,9 +184,16 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
         {
             filter = string.Empty;
             if (node is not PredicateNode { Operator: PredicateOperator.Equal, Value: not null } predicate) return false;
-            var column = definition.FindColumn(predicate.Column);
+            return TryFormatIndexedEqual(definition, predicate.Column, predicate.Value, out filter);
+        }
+
+        static bool TryFormatIndexedEqual(SharePointTableDefinition definition, string columnName, object? value, out string filter)
+        {
+            filter = string.Empty;
+            if (value == null) return false;
+            var column = definition.FindColumn(columnName);
             if (column == null || !column.IsIndexed || column.Name == SharePointTableDefinition.KeyColumn || !SharePointTableDefinition.IsSafeName(column.Name)) return false;
-            if (!SharePointValues.TryConvert(column.Kind, predicate.Value, out var converted)) return false;
+            if (!SharePointValues.TryConvert(column.Kind, value, out var converted)) return false;
             if (column.Name.EndsWith(SharePointTableDefinition.LookupIdSuffix, StringComparison.Ordinal))
             {
                 //参照の列の ID (親の行に属する子の行): fields/XLookupId eq '3' (実物で確かめた形。ID は文字で書く)。

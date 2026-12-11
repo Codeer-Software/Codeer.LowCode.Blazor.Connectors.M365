@@ -215,16 +215,22 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Harness
                 IEnumerable<JsonObject> items = list.Items;
                 if (request.Query.TryGetValue("$filter", out var filter))
                 {
-                    var clauses = filter.Split(" and ").Select(e => FilterPattern.Match(e)).ToList();
+                    //同じ列の一致を or でつないだもの (値のどれか) か、同じ列の比較を and でつないだもの
+                    var isAny = filter.Contains(" or ", StringComparison.Ordinal);
+                    var clauses = filter.Split(isAny ? " or " : " and ").Select(e => FilterPattern.Match(e)).ToList();
                     if (clauses.Any(e => !e.Success) || clauses.Select(e => e.Groups[1].Value).Distinct().Count() != 1) return Error(HttpStatusCode.BadRequest, "invalidRequest", "Invalid filter clause.");
+                    if (isAny && clauses.Any(e => e.Groups[2].Value != "eq")) return Error(HttpStatusCode.BadRequest, "invalidRequest", "Invalid filter clause.");
                     var column = clauses[0].Groups[1].Value;
                     //参照の列は「列の内部名 + LookupId」で書く (インデックスは列のもの)
                     var isIndexed = list.Columns.Any(e => e!["indexed"]?.GetValue<bool>() == true
                         && (e["name"]!.GetValue<string>() == column || (e["lookup"] != null && e["name"]!.GetValue<string>() + "LookupId" == column)));
                     if (!isIndexed) return Error(HttpStatusCode.BadRequest, "invalidRequest", $"Field '{column}' cannot be referenced in filter or orderby as it is not indexed.");
                     var isDate = list.Columns.Any(e => e!["name"]!.GetValue<string>() == column && e["dateTime"] != null);
+                    var source = items.ToList();
+                    var union = new List<JsonObject>();
                     foreach (var match in clauses)
                     {
+                        if (isAny) items = source;
                         var op = match.Groups[2].Value;
                         static bool Holds(string op, int compare) => op switch { "eq" => compare == 0, "gt" => 0 < compare, "ge" => 0 <= compare, "lt" => compare < 0, _ => compare <= 0 };
                         if (match.Groups[3].Success && isDate)
@@ -248,7 +254,9 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Harness
                             var number = decimal.Parse(match.Groups[4].Value, CultureInfo.InvariantCulture);
                             items = items.Where(e => e["fields"]![column] is JsonValue v && decimal.TryParse(v.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && Holds(op, d.CompareTo(number)));
                         }
+                        if (isAny) union.AddRange(items.Where(e => !union.Contains(e)).ToList());
                     }
+                    if (isAny) items = source.Where(union.Contains);
                 }
                 var all = items.ToList();
                 var skip = request.Query.TryGetValue("$skiptoken", out var token) ? int.Parse(token, CultureInfo.InvariantCulture) : 0;

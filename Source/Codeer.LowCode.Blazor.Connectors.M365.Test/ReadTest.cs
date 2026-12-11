@@ -188,9 +188,9 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test
         }
 
         [Test]
-        public async Task orと文字の範囲と否定は渡さない()
+        public async Task 別の列のorと文字の範囲と否定は渡さない()
         {
-            var or = await _h.ListAsync("Customer", MultiMatchCondition.Or(Value("Code.Value", MatchComparison.Equal, "K-001"), Value("Code.Value", MatchComparison.Equal, "K-002")));
+            var or = await _h.ListAsync("Customer", MultiMatchCondition.Or(Value("Code.Value", MatchComparison.Equal, "K-001"), Value("Area.Value", MatchComparison.Equal, 2m)));
             //文字の順は SharePoint とメモリ (序数) で違うので、文字の範囲は渡さない
             var range = await _h.ListAsync("Customer", Value("Code.Value", MatchComparison.GreaterThan, "K-001"));
             //3 値の論理: Code が空の行は not (= 'K-001') に合わない
@@ -200,6 +200,31 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test
             Assert.That(range.Select(Id), Is.EqualTo(new[] { "2" }));
             Assert.That(not.Select(Id), Is.EqualTo(new[] { "2" }));
             Assert.That(CustomerLists.Select(Filter), Is.EqualTo(new string?[] { null, null, null }));
+        }
+
+        [Test]
+        public async Task 同じ列の値のどれかはorでつないで渡す()
+        {
+            var codes = await _h.ListAsync("Customer", MultiMatchCondition.Or(Value("Code.Value", MatchComparison.Equal, "K-001"), Value("Code.Value", MatchComparison.Equal, "k-002"), Value("Code.Value", MatchComparison.Equal, "K-001")));
+            //複数の親に属する子の行
+            var orders = await _h.ListAsync("Order", MultiMatchCondition.Or(Value("Customer.Value", MatchComparison.Equal, "2"), Value("Customer.Value", MatchComparison.Equal, "9"), Value("Customer.Value", MatchComparison.Equal, "1")), new SortCondition { Variable = "Id.Value" });
+
+            //文字の一致はメモリで大文字・小文字を区別する (SharePoint は区別せずに広く返す)
+            Assert.That(codes.Select(Id), Is.EqualTo(new[] { "1" }));
+            Assert.That(orders.Select(Id), Is.EqualTo(new[] { "1", "2", "3" }));
+            Assert.That(CustomerLists.Select(Filter), Is.EqualTo(new[] { "fields/Code eq 'K-001' or fields/Code eq 'k-002'" }));
+            Assert.That(_h.Fake.ListRequests(TestDesign.OrdersListId).Select(Filter), Is.EqualTo(new[] { "fields/CustomerLookupId eq '2' or fields/CustomerLookupId eq '9' or fields/CustomerLookupId eq '1'" }));
+        }
+
+        [Test]
+        public async Task 値のどれかが20を超えるか書けない値があれば渡さない()
+        {
+            var many = await _h.ListAsync("Order", MultiMatchCondition.Or(Enumerable.Range(1, 21).Select(e => (MatchConditionBase)Value("Customer.Value", MatchComparison.Equal, e.ToString())).ToArray()));
+            var invalid = await _h.ListAsync("Order", MultiMatchCondition.Or(Value("Customer.Value", MatchComparison.Equal, "1"), Value("Customer.Value", MatchComparison.Equal, "1.5")));
+
+            Assert.That(many.Select(Id), Is.EquivalentTo(new[] { "1", "2", "3" }));
+            Assert.That(invalid.Select(Id), Is.EquivalentTo(new[] { "1", "2" }));
+            Assert.That(_h.Fake.ListRequests(TestDesign.OrdersListId).Select(Filter), Is.EqualTo(new string?[] { null, null }));
         }
 
         void Index(string column)

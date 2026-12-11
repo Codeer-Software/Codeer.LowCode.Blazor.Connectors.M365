@@ -71,7 +71,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
 - `.DesignerTest` も WPF なので VS の MSBuild でビルドし、`dotnet test <bin の DesignerTest.dll>` で流す (5 件・30 秒ほど。デザイナの画面が実際に立ち上がる。一時フォルダの空のプロジェクトを開き、ID は作り物で、Microsoft Graph には送らない)
 - dotnet CLI は `MSBUILDDISABLENODEREUSE=1` と `-m:1` を付け、終わったら `dotnet build-server shutdown` (残ったプロセスが dll をつかんで次のビルドが失敗する)
 - ソース (`.cs`・`.csproj`) の改行は CRLF
-- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 116 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
+- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 118 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
   `Harness/TestDesign`: リストの列の定義 (Customers / Orders / Many) とモジュールのデザイン。データソース名は `SP`
@@ -138,6 +138,8 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
   無ければ「インデックス付き (`indexed`) の String / Number の列の `=`」1 つ → `fields/X eq 'v'` (文字は `'` を重ねる・255 文字まで) / `fields/X eq 12`。どちらも無ければ全部
 - インデックス付きの**参照の列の ID** (`〜LookupId`。相手がリストの参照 = `LookupListId` のある列) の `=` も渡す → `fields/XLookupId eq '3'` (ID は文字で書く。親の行に属する子の行)。
   行の ID として表せない値 (小数・0 以下) は渡さずメモリの評価に任せる。ユーザーの列の `〜LookupId` は実物で確かめていないので渡さない
+- 次に、同じ列の**値のどれか** (`ValuesNode` か、同じ列の `=` だけの or。`TryGetIndexedValues`) → 一致を `or` でつなぐ (`fields/X eq 'a' or fields/X eq 'b'`。複数の親に属する子の行・結合・一覧をまたぐ条件で集めた値)。
+  20 個まで (`MaxFilterValues`)。超えるか、`$filter` に書けない値が 1 つでもあれば渡さない
 - 一致が無ければ、インデックス付きの **Number / Date / DateTime の列 1 つの比較** (`TryGetIndexedRange`。and の子の中で最初に見つかった列。同じ列の比較は `and` でつなぐ) → `fields/Area ge 1 and fields/Area lt 5`。
   日時は `fields/X ge '2026-12-31T15:00:00Z'` (一致も。秒未満のある値は渡さない)。日付だけの列は、サイトのタイムゾーンのその日の 0 時の時刻にし、**境界を 1 日ずつ広げて**渡す
   (`=` は `ge 前日 and le 翌日`。サイトの設定と `TimeZone` のずれ・夏時間で合う行を落とさないため。メモリで絞り直す)。文字の範囲は渡さない (SharePoint の文字の順がメモリの序数の比較と違う)。
@@ -218,7 +220,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 ### 確かめたこと
 
-- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。116 件)
+- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。118 件)
 - 実物のテナントを相手にした自動テスト (`Live/`。27 件。2026-12-11 に全部成功。下の「コネクターを実物につないだ」)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer`・Example・`.DesignerTest` のビルド (VS の MSBuild)
 - デザイナの GUI テスト (`.DesignerTest`。5 件。2026-12-11 に全部成功): メタ情報が無いときのデザインチェックの案内と行のダブルクリック・メタ情報があるときは案内なし・`Lists` が空なら案内なし・
@@ -325,6 +327,8 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 2026-12-11: コネクターが参照の列の ID の一致を `$filter` (`fields/CustomerLookupId eq '<ID>'`) で渡すようにし、`Live/` で、渡す道と全部たどる道の結果が同じことを確認 (Orders。相手のある ID・相手の無い ID・子の無い親。参照が空の行は入らない。35)
 - 2026-12-11: コネクターがインデックス付きの数値の列の範囲を `$filter` で渡すようにし、`Live/` で、渡す道と全部たどる道の結果が同じことを確認 (Customers の `Area`。`gt`・`le`・`ge … and … lt`。値の無い行は入らない。37)。
   同じ日に、Customers の `Since` (日付のみ)・`LastContact` (日時) に画面でインデックスを付け、日付・日時の一致と範囲 (日付のみの列は境界を 1 日広げた `ge … and … le …`、日時は `eq`・`gt`・`ge … and … lt …`) でも同じことを確認
+- 2026-12-11: コネクターが同じ列の「値のどれか」を `or` でつないで渡すようにし、`Live/` で、渡す道と全部たどる道の結果が同じことを確認
+  (Orders の参照の ID 4 つ (子の無い親・相手の無い ID を含む)・Customers の文字 3 つ (`'` `&` `#` `%` を含む値・無い値)・数値 2 つ)
 - 2026-12-11: 実行用のアプリ (`Sites.Selected` + `write`) では、列の定義を変えられない (`PATCH lists/{id}/columns/{id}` に `{"indexed":true}` で 403 `accessDenied`)
 - 2026-12-11 の `$batch` (41): `POST $batch` に `GET items/{id}?$expand=fields` を入れると 200 で、要求ごとの `status` (200・404 `itemNotFound`) と `body` が返る (実行用のアプリ)。応答の並びは要求の順と限らない (`id` で対応させる)。
   `Live/` の準備は `POST items`・`DELETE items/{id}` を 20 個ずつ `$batch` で送っている。
