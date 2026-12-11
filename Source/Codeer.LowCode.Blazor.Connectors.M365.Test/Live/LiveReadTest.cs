@@ -207,6 +207,30 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
             }
         }
 
+        [Test]
+        public async Task インデックス付きの参照の列のIDの一致は条件を渡す道と全部たどる道で結果が同じ()
+        {
+            //親の行に属する子の行 (fields/CustomerLookupId eq '<ID>')。相手の無い ID (o6) も、参照が空の行 (o5) を含まない
+            var expected = new (string Id, string[] Keys)[]
+            {
+                (C("c1"), new[] { "o1", "o2" }),
+                (C("c6"), new[] { "o7", "o8" }),
+                ("999999", new[] { "o6" }),
+                (C("c4"), Array.Empty<string>()),
+            };
+            foreach (var (id, keys) in expected)
+            {
+                var condition = Value("Customer.Value", MatchComparison.Equal, id);
+                _h.Connection.ForceFullScan = false;
+                var narrowed = await OrderKeysAsync(condition, new SortCondition { Variable = "Id.Value" });
+                _h.Connection.ForceFullScan = true;
+                var scanned = await OrderKeysAsync(condition, new SortCondition { Variable = "Id.Value" });
+                Assert.That(narrowed, Is.EqualTo(keys));
+                Assert.That(scanned, Is.EqualTo(keys));
+            }
+            _h.Connection.ForceFullScan = false;
+        }
+
         // ---------------------------------------------------------------- 並び・ページ・件数
 
         [Test]

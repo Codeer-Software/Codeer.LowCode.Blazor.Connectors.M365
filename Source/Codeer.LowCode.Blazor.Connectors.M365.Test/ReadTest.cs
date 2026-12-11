@@ -208,12 +208,25 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test
         }
 
         [Test]
-        public async Task 参照の列の一致は渡さずメモリで絞る()
+        public async Task インデックス付きの参照の列のIDの一致はfilterで絞る()
         {
             var items = await _h.ListAsync("Order", Value("Customer.Value", MatchComparison.Equal, "1"));
 
             Assert.That(items.Select(Id), Is.EquivalentTo(new[] { "1", "2" }));
-            Assert.That(_h.Fake.ListRequests(TestDesign.OrdersListId).Select(Filter), Is.EqualTo(new string?[] { null }));
+            Assert.That(_h.Fake.ListRequests(TestDesign.OrdersListId).Select(Filter), Is.EqualTo(new[] { "fields/CustomerLookupId eq '1'" }));
+        }
+
+        [Test]
+        public async Task 行のIDとして表せない参照のIDは渡さずメモリで絞る()
+        {
+            foreach (var value in new[] { "1.5", "0", "-1" })
+            {
+                _h.Fake.Requests.Clear();
+                var items = await _h.ListAsync("Order", Value("Customer.Value", MatchComparison.Equal, value));
+
+                Assert.That(items, Is.Empty);
+                Assert.That(_h.Fake.ListRequests(TestDesign.OrdersListId).Select(Filter), Is.EqualTo(new string?[] { null }));
+            }
         }
 
         [Test]

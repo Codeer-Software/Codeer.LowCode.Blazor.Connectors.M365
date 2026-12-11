@@ -58,7 +58,7 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Harness
 
     /// <summary>
     /// Microsoft Graph (とトークンの発行元) の偽物 (HttpMessageHandler)。実物の代わりではなく、送った要求の形とエラーの扱いを確かめるためのもの
-    /// (実物の挙動は実物のテナントで確かめる)。要求を記録し、列の定義・行の一覧 (ページ分け・インデックス付きの列の一致の $filter)・行 1 つ・作成・更新 (If-Match)・削除・Teams の通知に応答する。
+    /// (実物の挙動は実物のテナントで確かめる)。要求を記録し、列の定義・行の一覧 (ページ分け・インデックス付きの列の一致と参照の ID の一致の $filter)・行 1 つ・作成・更新 (If-Match)・削除・Teams の通知に応答する。
     /// インデックスの無い列の $filter は 400 にする (コネクターが送らないことを確かめる)。
     /// </summary>
     public class FakeGraph : HttpMessageHandler
@@ -185,7 +185,9 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Harness
                     var match = FilterPattern.Match(filter);
                     if (!match.Success) return Error(HttpStatusCode.BadRequest, "invalidRequest", "Invalid filter clause.");
                     var column = match.Groups[1].Value;
-                    var isIndexed = list.Columns.Any(e => e!["name"]!.GetValue<string>() == column && e["indexed"]?.GetValue<bool>() == true);
+                    //参照の列は「列の内部名 + LookupId」で書く (インデックスは列のもの)
+                    var isIndexed = list.Columns.Any(e => e!["indexed"]?.GetValue<bool>() == true
+                        && (e["name"]!.GetValue<string>() == column || (e["lookup"] != null && e["name"]!.GetValue<string>() + "LookupId" == column)));
                     if (!isIndexed) return Error(HttpStatusCode.BadRequest, "invalidRequest", $"Field '{column}' cannot be referenced in filter or orderby as it is not indexed.");
                     if (match.Groups[2].Success)
                     {
