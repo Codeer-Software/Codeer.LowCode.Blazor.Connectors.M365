@@ -3,7 +3,7 @@
 `Source/Example` は、コネクターを組み込んだ Web アプリ (Starter の Cookie 認証のテンプレート) とデザイナ、サンプルのデザインです。
 SharePoint のサイトに作った見本のリスト (取引先・案件) につないで、一覧・検索・詳細・保存・集計を試せます。
 
-**2026-12-11 時点: この手順のとおりに、見本のリストの作成 (スクリプト)・メタ情報の更新 (画面なし)・DB の作成・デプロイ (デザイナの CLI)・起動まで行い、ブラウザの画面で一覧・詳細・保存・新規作成・削除・集計を確かめました。デザイナの画面でメニューからメタ情報を更新する確認はまだです (デザインチェックの案内は GUI テストで確認)。**
+**2026-12-11 時点: この手順のとおりに、見本のリストの作成 (スクリプト)・メタ情報の更新 (画面なし)・DB の作成・デプロイ (デザイナの CLI)・起動まで行い、ブラウザの画面で一覧・検索・詳細・保存・新規作成・削除・集計と、保存の失敗の文言 (ほかの人が先に更新・行が削除済み・SharePoint が断った) を確かめました。デザイナの画面で、メニューからのメタ情報の更新とデザインチェックも確かめました。**
 
 | フォルダ | 内容 |
 |---|---|
@@ -113,6 +113,9 @@ pwsh Source/Example/Data/start-example.ps1
 
 - SharePoint の接続文字列は `appsettings` に書かず、環境変数 `ConnectionStrings__SharePoint` で渡します。スクリプトは、デザイナの設定があればその接続文字列を環境変数に入れます (無ければ、既にある環境変数を使います)
 - データの読み書きは、接続文字列のアプリの登録の権限で行います。利用者ごとの読み書きの制限は CLB のモジュールの権限で決めます
+- 編集中にほかの人 (SharePoint の画面を含む) が同じ行を更新していると、保存は「他のユーザーが更新しています。再読み込みしてからやり直してください」で止まり、相手の更新は上書きされません。行が消されていたときは「更新に失敗しました」です
+- SharePoint が保存を断ったとき (1 行テキストに 255 文字を超える値など) は、「SharePointが保存を受け付けませんでした。入力した値 (文字数・形式) を確かめてください。」と出ます (Microsoft Graph はどの列が原因かを言いません)。
+  その後ろに、開発の環境では Microsoft Graph の文言 (`SharePoint: Invalid request (HTTP 400, …)`)、本番の環境では「サーバーでエラーが発生しました。(Id: …)」が続き、原文はログに出ます
 - SharePoint への書き込みはトランザクションに入りません。保存が途中で失敗すると、書き込み済みの行は残ります (画面のエラーの文言に、残った行が出ます)
 - DB とデザインの置き場所は `LowCodeApp.Server/appsettings.Development.json` (`ConnectionStrings:Main`・`DesignFileDirectory`) です
 
@@ -123,7 +126,7 @@ Web アプリとデザイナは、Starter (https://github.com/Codeer-Software/Co
 | ファイル | 違い |
 |---|---|
 | `LowCodeApp.Server/Infrastructure/DataService.cs` | `DbAccessor` の `Connectors` に `SharePointConnector` を渡す (表の定義は、配られたデザインのメタ情報のファイル) |
-| `LowCodeApp.Server/Infrastructure/ExceptionHandlerUtils.cs` | 保存の失敗で SharePoint に残った行と、書き込みの結果が分からないとき (`M365ErrorKind.WriteResultUnknown`) の文言 |
+| `LowCodeApp.Server/Infrastructure/ExceptionHandlerUtils.cs` | 保存の失敗で SharePoint に残った行・書き込みの結果が分からないとき (`M365ErrorKind.WriteResultUnknown`)・SharePoint が保存を断ったとき (400) の文言 |
 | `LowCodeApp.Server/LowCodeApp.Server.csproj` | `.Server` の参照 (利用者のアプリでは `PackageReference`) |
 | `LowCodeApp.Server/appsettings*.json` | データソース (Main = SQLite・SharePoint = Connector) |
 | `LowCodeApp.Designer/App.xaml.cs`・`DbAccessorFactory.cs`・csproj | `SharePointDesignerInitializer` の 3 つの呼び出しと `.Designer` の参照 |

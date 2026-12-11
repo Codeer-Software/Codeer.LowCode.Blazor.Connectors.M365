@@ -224,6 +224,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。119 件)
 - 実物のテナントを相手にした自動テスト (`Live/`。27 件。2026-12-11 に全部成功。下の「コネクターを実物につないだ」)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer`・Example・`.DesignerTest` のビルド (VS の MSBuild)
+- デザイナの画面で、メニュー「SharePoint のメタ情報を更新」が実物から取って成功し、その後のデザインチェックに SharePoint 関係の指摘が出ないこと (2026-12-11。Example のデザインで担当者が確認)
 - デザイナの GUI テスト (`.DesignerTest`。5 件。2026-12-11 に全部成功): メタ情報が無いときのデザインチェックの案内と行のダブルクリック・メタ情報があるときは案内なし・`Lists` が空なら案内なし・
   接続文字列が誤りでもプロジェクトを開けて、デザインチェックに誤りが 1 件 (シークレットは出ない)・メニューの更新はエラーの表示
 
@@ -346,7 +347,9 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 2026-12-11: 実行用のアプリ (`Sites.Selected` + `write` の付与) では、リストを作れない (`POST sites/{siteId}/lists` が 403 `accessDenied`)。行の読み書きはできる (44)
 - 2026-12-11 の Example: 付与用のアプリ (`Sites.FullControl.All`) で `POST sites/{siteId}/lists` (列つき)・参照の列の追加 (`POST lists/{id}/columns`。`lookup.listId`・`indexed: true`)・行の作成ができた (`Example/Data/setup-sharepoint.ps1`。担当者が実行)。
   その 2 つのリストに実行用のアプリでつなぎ、メタ情報の更新 (`Tools/UpdateMetadata`)・デザイナの CLI の `sql`・`deploy`・Web アプリの起動・ログイン・取引先と案件の一覧の API (案件は取引先の名前の結合つき) が 200 で、見本の行が返った。
-  ブラウザの画面 (取引先・案件の一覧と詳細・編集の保存・新規作成・削除・取引先別の案件金額・案件の自由集計) は担当者が確認。「確認済」に触らずに作った行は、列の既定値 (いいえ) で保存された
+  ブラウザの画面 (取引先・案件の一覧と詳細・編集の保存・新規作成・削除・取引先別の案件金額・案件の自由集計) は担当者が確認。「確認済」に触らずに作った行は、列の既定値 (いいえ) で保存された。
+  同じ日に、絞り込みを広げた後の Example の画面 (一覧・検索・集計) と、保存の失敗の見え方を担当者が確認: 編集中に SharePoint の画面で同じ行を更新 →「他のユーザーが更新しています…」で止まり上書きされない (`__spETag` の楽観ロック)・
+  行を削除 →「更新に失敗しました」・1 行テキストに 300 文字 → Microsoft Graph が 400 `invalidRequest` (`Invalid request`。どの列かは言わない) で保存されない
 - 2026-12-11 の はい / いいえ の列の既定値: 画面で作った列は `defaultValue: {"value":"1"}` (はい) か `{"value":"0"}` (いいえ) を持つ。Graph で `boolean: {}` だけで作った列は `defaultValue` が null で、値を送らずに作った行は値なしになる (既定値がある列なら既定値が入る)。
   既にある列に `PATCH columns/{id}` で `defaultValue: {"value":"0"}` を送っても、エラーにならずに付かなかった (付与用のアプリ)。画面の列の設定は、既定値が無い列を「はい」と表示する。作成のときに `defaultValue` を送った場合は未確認
 
@@ -372,7 +375,6 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - `Sites.Selected` で付与が `read` だけのときに書き込みが断られること・`Lists.SelectedOperations.Selected` (44・45。`write` の付与での読み書きは確認済み)
 - Teams: タブのページからアプリの目的の画面まで進むか (ページに `subEntityId` が渡る所までは確認済み。Example を作ってから)・デスクトップ版 / モバイル版の Teams でのクリック・アプリを入れていない利用者への送信 (56)・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
-- デザイナのメニュー「SharePoint のメタ情報を更新」が実物から取って成功する道 (GUI では、接続文字列が誤りで止まる道だけ。実物からの取得は `Tools/UpdateMetadata` で `SharePointMetadataFile.UpdateAsync` を確認)
 
 ### 未実装
 

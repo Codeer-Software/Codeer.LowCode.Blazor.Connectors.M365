@@ -45,6 +45,8 @@ namespace LowCodeApp.Server.Infrastructure
             foreach (var result in results.Where(e => e.Exception != null))
             {
                 result.ExceptionMessage = ToClientMessage(result.Exception!, context);
+                //SharePoint が保存を断った (400)。Microsoft Graph はどの列が原因かを言わないので、入力を見直すように伝える (本番の文言は「サーバーでエラー」で、入力の問題だと分からない)
+                if (IsRejectedBySharePoint(result.Exception)) result.ExceptionMessage = RejectedBySharePointText + " " + result.ExceptionMessage;
             }
             foreach (var result in results.Where(e => e.UnrevertedRecords.Count != 0 && !string.IsNullOrEmpty(e.ExceptionMessage)))
             {
@@ -93,6 +95,17 @@ namespace LowCodeApp.Server.Infrastructure
         //SharePointに書き込みを送ったが応答を受け取れなかった (書けたかどうか分からない)。
         //そのまま保存し直すと二重に作ることがあるので、本番でも固定の文言に丸めずに伝える (原文はログ)
         const string WriteResultUnknownText = "SharePointへの書き込みの結果を確認できませんでした。書き込まれているかをSharePointで確かめてから、操作し直してください。";
+
+        const string RejectedBySharePointText = "SharePointが保存を受け付けませんでした。入力した値 (文字数・形式) を確かめてください。";
+
+        static bool IsRejectedBySharePoint(Exception? ex)
+        {
+            for (; ex != null; ex = ex.InnerException)
+            {
+                if (ex is M365Exception { Kind: M365ErrorKind.InvalidRequest, StatusCode: System.Net.HttpStatusCode.BadRequest }) return true;
+            }
+            return false;
+        }
 
         static bool IsWriteResultUnknown(Exception? ex)
         {
