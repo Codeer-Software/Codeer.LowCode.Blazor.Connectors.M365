@@ -309,6 +309,19 @@ Pleasanter 版はリストに当たるサイトもテストが作りますが、
   **204 は Microsoft Graph が受け付けたことで、届いたことの確認ではありません。** 続けて担当者に、利用者 A の Teams のアクティビティに通知が出たか、クリックでタブが開き `env-check-1` が渡ったかを見てもらいます (REQ-01 の「実測の準備」7 の 4 段階のうち 3 段階目まで。4 段階目「目的の行を権限内で表示」は Example を作ってから)。
   タブのページがまだ無ければ、アクティビティに出たところまでを確かめて、クリックは後回しにします
 
+#### タブのページを GitHub Pages に置く (2026-12-11 に準備。置いた後の確認はまだ)
+
+クリックで `subEntityId` が渡るかを見るための、値を画面に出すだけのページ ([TeamsApp/TabCheck/index.html](TeamsApp/TabCheck/index.html)) を、このリポジトリの GitHub Pages に置きます。
+`Docs` フォルダは Pages の公開元に選べない (選べるのはブランチの直下か `/docs`) ので、ページだけを入れた `gh-pages` ブランチを公開元にします。
+
+1. Claude Code: `gh-pages` ブランチ (履歴を持たないブランチ。`index.html` と `.nojekyll` だけ) を手元に作る。ページを直したら、`Docs/TeamsApp/TabCheck/index.html` と `gh-pages` の `index.html` の両方を直す
+2. 担当者: `git push origin gh-pages` で上げ、GitHub のリポジトリの Settings > Pages で、Source を「Deploy from a branch」、Branch を `gh-pages` の `/ (root)` にする。
+   数分後に `https://<組織名 (小文字)>.github.io/<リポジトリ名>/` がブラウザで開けることを確かめる (Teams の外なので「Teams の中で開かれていません」と出る)
+3. Claude Code: リポジトリの外のマニフェストの `contentUrl`・`websiteUrl`・`developer` の URL をそのページの URL に、`validDomains` を `<組織名>.github.io` にし、`version` を上げて zip を作り直す
+   (`webApplicationInfo.resource` は `api://<クライアント ID>` のまま変えない)
+4. 担当者: Teams 管理センターの Teams アプリ > アプリの管理 でそのアプリを開き、新しい zip で更新する (画面の項目名は見えているものに合わせる)。利用者 A の Teams に新しい版が出るまで待つ
+5. Claude Code: 3.9 の確かめ方の通知を送る。担当者: 利用者 A がクリックして、ページの「subEntityId」に `env-check-1` が出るかを見る
+
 ### 3.10 後で足すもの (任意)
 
 REQ-01 の試験で要るときに足します。どれも構築の完了には要りません。

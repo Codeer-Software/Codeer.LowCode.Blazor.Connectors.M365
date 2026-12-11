@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CLB M365 Test</title>
+  <style>
+    body { font-family: "Segoe UI", "Yu Gothic UI", sans-serif; margin: 24px; line-height: 1.6; }
+    dt { color: #666; font-size: 12px; margin-top: 12px; }
+    dd { margin: 0; font-size: 18px; word-break: break-all; }
+    #status { color: #666; }
+  </style>
+</head>
+<body>
+  <!-- Teams の通知のクリックで開くタブの確認用のページ。通知の SubEntityId (page.subPageId) を画面に出すだけ (Docs/TestEnvironment.md の 3.9) -->
+  <h1>CLB M365 Test</h1>
+  <p id="status">Teams から値を受け取っています…</p>
+  <dl>
+    <dt>subEntityId (context.page.subPageId)</dt>
+    <dd id="subPageId">-</dd>
+    <dt>entityId (context.page.id)</dt>
+    <dd id="pageId">-</dd>
+    <dt>開いた時刻</dt>
+    <dd id="openedAt">-</dd>
+  </dl>
+  <script src="https://res.cdn.office.net/teams-js/2.31.1/js/MicrosoftTeams.min.js"></script>
+  <script>
+    (async () => {
+      const set = (id, text) => { document.getElementById(id).textContent = text; };
+      set('openedAt', new Date().toLocaleString());
+      try {
+        await microsoftTeams.app.initialize();
+        const context = await microsoftTeams.app.getContext();
+        //受け取った値は文字として出すだけ (URL・HTML として使わない)
+        set('subPageId', context.page.subPageId ? context.page.subPageId : '(なし)');
+        set('pageId', context.page.id ? context.page.id : '(なし)');
+        set('status', 'Teams から値を受け取りました。');
+        microsoftTeams.app.notifySuccess();
+      } catch (e) {
+        set('status', 'Teams の中で開かれていません (' + e + ')');
+      }
+    })();
+  </script>
+</body>
+</html>
