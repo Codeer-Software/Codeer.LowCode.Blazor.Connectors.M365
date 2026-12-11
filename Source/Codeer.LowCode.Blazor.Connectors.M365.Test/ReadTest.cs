@@ -327,6 +327,24 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test
             Assert.That(result.TotalCount, Is.EqualTo(450));
             var requests = _h.Fake.ListRequests(TestDesign.ManyListId);
             Assert.That(requests.Select(e => e.Query.GetValueOrDefault("$skiptoken")), Is.EqualTo(new[] { null, "200", "400" }));
+            //1 回で受け取る行数を既定 (200) より多く頼む (偽物は 200 行ずつしか返さない)
+            Assert.That(requests[0].Query["$top"], Is.EqualTo("2000"));
+        }
+
+        [Test]
+        public async Task 一覧は2000行ずつ読む()
+        {
+            _h.Fake.PageSize = 5000;
+            for (var i = 0; i < 4100; i++) _h.Many.Add(new JsonObject { ["Title"] = "M" + i });
+
+            var result = await _h.Connector.SelectAsync(new ConnectorSelectQuery
+            {
+                Source = new ConnectorRowSource { TableName = "Many" },
+                Columns = { new ConnectorColumnRef { Name = "id" } },
+            });
+
+            Assert.That(result.Rows, Has.Count.EqualTo(4100));
+            Assert.That(_h.Fake.ListRequests(TestDesign.ManyListId).Select(e => e.Query.GetValueOrDefault("$skiptoken")), Is.EqualTo(new[] { null, "2000", "4000" }));
         }
 
         [Test]
@@ -343,6 +361,8 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test
             }))!;
             Assert.That(e.Kind, Is.EqualTo(M365ErrorKind.InvalidRequest));
             Assert.That(e.Message, Does.Contain("MaxRows"));
+            //MaxRows を超えたと分かる行数までしか頼まない
+            Assert.That(h.Fake.ListRequests(TestDesign.ManyListId).Single().Query["$top"], Is.EqualTo("101"));
         }
 
         [Test]

@@ -79,7 +79,7 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Harness
         /// <summary>リストの ID → リスト。</summary>
         public Dictionary<string, FakeList> Lists { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>1 回の要求で返す行数。</summary>
+        /// <summary>1 回の要求で返す行数の上限 ($top がこれより小さければ $top)。</summary>
         public int PageSize { get; set; } = 200;
 
         /// <summary>トークンの要求を除いた要求。</summary>
@@ -260,10 +260,11 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Harness
                 }
                 var all = items.ToList();
                 var skip = request.Query.TryGetValue("$skiptoken", out var token) ? int.Parse(token, CultureInfo.InvariantCulture) : 0;
-                var response = new JsonObject { ["value"] = new JsonArray(all.Skip(skip).Take(PageSize).Select(e => e.DeepClone()).ToArray()) };
-                if (skip + PageSize < all.Count)
+                var pageSize = request.Query.TryGetValue("$top", out var top) ? Math.Min(PageSize, int.Parse(top, CultureInfo.InvariantCulture)) : PageSize;
+                var response = new JsonObject { ["value"] = new JsonArray(all.Skip(skip).Take(pageSize).Select(e => e.DeepClone()).ToArray()) };
+                if (skip + pageSize < all.Count)
                 {
-                    var next = "https://graph.microsoft.com/v1.0/" + ItemsPath(listId) + "?$expand=fields&$skiptoken=" + (skip + PageSize).ToString(CultureInfo.InvariantCulture);
+                    var next = "https://graph.microsoft.com/v1.0/" + ItemsPath(listId) + "?$expand=fields&$top=" + pageSize.ToString(CultureInfo.InvariantCulture) + "&$skiptoken=" + (skip + pageSize).ToString(CultureInfo.InvariantCulture);
                     if (filter != null) next += "&$filter=" + Uri.EscapeDataString(filter);
                     response["@odata.nextLink"] = next;
                 }

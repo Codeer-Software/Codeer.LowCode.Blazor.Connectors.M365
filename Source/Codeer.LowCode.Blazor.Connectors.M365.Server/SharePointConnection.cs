@@ -16,6 +16,12 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
         //列の定義で読む項目 (実物では、hidden を選ぶと隠し列の定義も hidden: true で返る。選ばなければ隠し列は返らない)
         const string ColumnSelect = "id,name,displayName,hidden,readOnly,required,indexed,text,number,currency,boolean,dateTime,choice,lookup,personOrGroup,calculated";
 
+        //行の一覧を読むときに 1 回で受け取る行数 ($top)。既定 (200 行) より多くすると、行の多いリストの読み出しが速い (5,100 行で 17 秒 → 8 秒。実物で確認)
+        internal const int DefaultPageRows = 2000;
+
+        /// <summary>行の一覧を 1 回で受け取る行数。少ない行のリストで次ページをたどる道を確かめるテスト用に変えられる。</summary>
+        internal int PageRows { get; set; } = DefaultPageRows;
+
         //行の ID を指定して読むときに、$batch 1 つに入れる要求の数 (Microsoft Graph の上限)
         const int BatchSize = 20;
 
@@ -183,7 +189,8 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
                 return rows;
             }
 
-            string? url = ListUrl(definition.ListId) + "/items?$expand=fields";
+            //MaxRows を超えたことが分かる行数 (MaxRows + 1) より多くは 1 回で受け取らない
+            string? url = ListUrl(definition.ListId) + "/items?$expand=fields&$top=" + Math.Min(PageRows, (long)maxRows + 1).ToString(CultureInfo.InvariantCulture);
             if (source is ItemsByFilter byFilter) url += "&$filter=" + Uri.EscapeDataString(byFilter.Filter);
             while (url != null)
             {

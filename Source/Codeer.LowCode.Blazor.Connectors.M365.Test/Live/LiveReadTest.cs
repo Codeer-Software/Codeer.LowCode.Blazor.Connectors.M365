@@ -281,8 +281,14 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
             var no = new SortCondition { Variable = "No.Value" };
             var search = new SearchCondition("Many") { LimitCount = 300 };
             search.SortConditions.Add(no);
+            //1 回に 60 行ずつ頼む ($top=60)。205 行を全部読むには次ページ (@odata.nextLink) を 3 回たどることになる
+            _h.Connection.PageRows = 60;
             var all = await _h.IO.GetListAsync(search, 0);
+            _h.Connection.PageRows = SharePointConnection.DefaultPageRows;
             Assert.That(all.Items.Select(e => Field<NumberFieldData>(e, "No")!.Value), Is.EqualTo(Enumerable.Range(0, LiveFixture.ManyCount).Select(e => (decimal?)e)));
+            //既定 ($top=2000) なら 1 回で全部
+            var once = await _h.IO.GetListAsync(search, 0);
+            Assert.That(once.Items.Select(e => Field<NumberFieldData>(e, "No")!.Value), Is.EqualTo(Enumerable.Range(0, LiveFixture.ManyCount).Select(e => (decimal?)e)));
             Assert.That(all.Items.Select(e => Field<TextFieldData>(e, "Title")!.Value).Take(2), Is.EqualTo(new[] { "m000", "m001" }));
 
             var paged = new SearchCondition("Many") { LimitCount = 50, Condition = Value("No.Value", MatchComparison.NotEqual, 100m) };

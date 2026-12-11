@@ -71,7 +71,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
 - `.DesignerTest` も WPF なので VS の MSBuild でビルドし、`dotnet test <bin の DesignerTest.dll>` で流す (5 件・30 秒ほど。デザイナの画面が実際に立ち上がる。一時フォルダの空のプロジェクトを開き、ID は作り物で、Microsoft Graph には送らない)
 - dotnet CLI は `MSBUILDDISABLENODEREUSE=1` と `-m:1` を付け、終わったら `dotnet build-server shutdown` (残ったプロセスが dll をつかんで次のビルドが失敗する)
 - ソース (`.cs`・`.csproj`) の改行は CRLF
-- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 118 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
+- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 119 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
   `Harness/TestDesign`: リストの列の定義 (Customers / Orders / Many) とモジュールのデザイン。データソース名は `SP`
@@ -144,6 +144,7 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
   日時は `fields/X ge '2026-12-31T15:00:00Z'` (一致も。秒未満のある値は渡さない)。日付だけの列は、サイトのタイムゾーンのその日の 0 時の時刻にし、**境界を 1 日ずつ広げて**渡す
   (`=` は `ge 前日 and le 翌日`。サイトの設定と `TimeZone` のずれ・夏時間で合う行を落とさないため。メモリで絞り直す)。文字の範囲は渡さない (SharePoint の文字の順がメモリの序数の比較と違う)。
   数値・日付・日時とも、実物で「渡す道と全部たどる道の結果が同じ」ことを確認済み (2026-12-11。東京のタイムゾーンのサイトで)
+- 行の一覧 (全部たどる・`$filter`) は `$top=2000` で読む (`SharePointConnection.PageRows`。既定の 200 行ずつより速い: 5,100 行で 17 秒 → 8 秒)。`MaxRows + 1` より多くは頼まない。次ページは `@odata.nextLink` をそのまま GET
 - 読んだ行には**いつも条件の全体をメモリで評価する** (`SharePointFilter.Evaluate`。3 値の論理)。だから SharePoint に渡す絞り込みは「合う行を必ず含む」広めのものでよい
   (文字の `eq` は SharePoint が大文字・小文字を区別しない前提で、メモリの評価は区別する)
 - 並び・ページ (Offset / Limit)・件数・結合・exists・集計は全部メモリ。並びは空の値が昇順で後 (本体の約束: 空の値の位置はデータソースに従う。行を手元で並べるコネクターは空を昇順で後ろに置く。
@@ -220,7 +221,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 ### 確かめたこと
 
-- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。118 件)
+- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。119 件)
 - 実物のテナントを相手にした自動テスト (`Live/`。27 件。2026-12-11 に全部成功。下の「コネクターを実物につないだ」)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer`・Example・`.DesignerTest` のビルド (VS の MSBuild)
 - デザイナの GUI テスト (`.DesignerTest`。5 件。2026-12-11 に全部成功): メタ情報が無いときのデザインチェックの案内と行のダブルクリック・メタ情報があるときは案内なし・`Lists` が空なら案内なし・
@@ -337,6 +338,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
     インデックス付きの列の一致 + インデックスの無い列の比較 (`Prefer` あり) も 200
   - `$orderby`: インデックス付きの列は昇順・降順とも 200 (3 ページまで見た)。インデックス付きの列の `$filter` と一緒でも 200。**インデックスの無い列の `$orderby` は、`Prefer` を付けても 422 `notSupported` (リスト ビューのしきい値を超えている)**
   - 5,100 行の作成は `$batch` (20 個ずつ) で 397 秒。待ち (429 など) は 2 回、`$batch` の中で受け付けられず 1 つずつ送り直した要求は 12 件
+- 2026-12-11: コネクターが行の一覧を `$top=2000` で読むようにした。`Live/` で、`$top=60` にして 205 行を次ページ 3 回で全部読めること・既定で 1 回で読めることを確認 (11)
 - 2026-12-11: 実行用のアプリ (`Sites.Selected` + `write`) では、列の定義を変えられない (`PATCH lists/{id}/columns/{id}` に `{"indexed":true}` で 403 `accessDenied`)
 - 2026-12-11 の `$batch` (41): `POST $batch` に `GET items/{id}?$expand=fields` を入れると 200 で、要求ごとの `status` (200・404 `itemNotFound`) と `body` が返る (実行用のアプリ)。応答の並びは要求の順と限らない (`id` で対応させる)。
   `Live/` の準備は `POST items`・`DELETE items/{id}` を 20 個ずつ `$batch` で送っている。
