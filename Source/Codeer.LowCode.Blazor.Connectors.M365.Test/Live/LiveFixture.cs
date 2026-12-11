@@ -31,7 +31,10 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
 
         static string _connectionString = string.Empty;
         static string _token = string.Empty;
+        //ConnectAsync で作り、Disconnect か TearDownAsync で破棄する (LiveBig からも使うので、作る所が OneTimeSetUp の外にある)
+#pragma warning disable NUnit1032
         static HttpClient? _http;
+#pragma warning restore NUnit1032
         static bool _seeded;
 
         /// <summary>入れた顧客 (キー c1..c8 → 行の ID)。</summary>
@@ -41,8 +44,11 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
 
         public const int ManyCount = 205;
 
-        [OneTimeSetUp]
-        public async Task SetUpAsync()
+        /// <summary>
+        /// 接続文字列を環境変数から読み、準備用のトークンを取る (行は入れない)。環境変数が無ければ Ignore。
+        /// LiveFixture の準備 (行を入れる) を通らないテスト (LiveBig) も、これを呼べばこのクラスの部品を使える。
+        /// </summary>
+        internal static async Task ConnectAsync()
         {
             _connectionString = Environment.GetEnvironmentVariable(ConnectionStringVariable) ?? string.Empty;
             if (string.IsNullOrWhiteSpace(_connectionString)) Assert.Ignore($"{ConnectionStringVariable} is not set. The tests against a real SharePoint are skipped.");
@@ -53,8 +59,24 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
             if (missing.Count != 0) throw new InvalidOperationException($"{ConnectionStringVariable}: Lists must contain {string.Join(", ", missing)} (Docs/TestEnvironment.md 3.7).");
             if (string.IsNullOrEmpty(settings.ClientSecret)) throw new InvalidOperationException("The live tests prepare rows with a client secret. A connection string with a certificate is not supported here.");
 
+            _http?.Dispose();
             _http = new HttpClient { Timeout = TimeSpan.FromSeconds(100) };
             _token = await GetTokenAsync(settings);
+        }
+
+        internal static void Disconnect()
+        {
+            _http?.Dispose();
+            _http = null;
+        }
+
+        /// <summary>$batch の中で受け付けられず 1 つずつ送り直した要求の、$batch の中での status → 件数 (応答に無かったものは 0)。</summary>
+        internal static Dictionary<int, int> BatchRejections { get; } = new();
+
+        [OneTimeSetUp]
+        public async Task SetUpAsync()
+        {
+            await ConnectAsync();
 
             var clear = Environment.GetEnvironmentVariable(ClearListsVariable) == "1";
             foreach (var table in Tables)
@@ -125,7 +147,7 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
             return JsonNode.Parse(await response.Content.ReadAsStringAsync())!["access_token"]!.GetValue<string>();
         }
 
-        static string ItemsPath(string table)
+        internal static string ItemsPath(string table)
         {
             var settings = CreateSettings();
             return $"sites/{settings.SiteId}/lists/{settings.Lists[table]}/items";
@@ -180,7 +202,7 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
             return long.Parse(json!["id"]!.GetValue<string>(), CultureInfo.InvariantCulture);
         }
 
-        static async Task<List<string>> GetItemIdsAsync(string table)
+        internal static async Task<List<string>> GetItemIdsAsync(string table)
         {
             var ids = new List<string>();
             var url = ItemsPath(table) + "?$select=id&$top=500";
@@ -194,14 +216,14 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
             return ids;
         }
 
-        static async Task DeleteItemsAsync(string table, List<string> ids)
+        internal static async Task DeleteItemsAsync(string table, List<string> ids)
         {
             var path = "/" + ItemsPath(table);
             await BatchAsync(ids.Select(id => new JsonObject { ["method"] = "DELETE", ["url"] = $"{path}/{id}" }).ToList(), 204, 404);
         }
 
         /// <summary>要求を 20 個ずつ $batch で送る。受け付けられなかったものは 1 つずつ送り直す。</summary>
-        static async Task BatchAsync(List<JsonObject> requests, params int[] expected)
+        internal static async Task BatchAsync(List<JsonObject> requests, params int[] expected)
         {
             foreach (var chunk in requests.Chunk(20))
             {
@@ -215,12 +237,14 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
                 }
                 var (status, json) = await SendAsync(HttpMethod.Post, "$batch", new JsonObject { ["requests"] = batch });
                 if (status != 200) throw Failed("POST $batch", status, json);
-                var done = json!["responses"]!.AsArray()
-                    .Where(e => expected.Contains(e!["status"]!.GetValue<int>()))
-                    .Select(e => int.Parse(e!["id"]!.GetValue<string>(), CultureInfo.InvariantCulture)).ToHashSet();
+                var statuses = json!["responses"]!.AsArray()
+                    .ToDictionary(e => int.Parse(e!["id"]!.GetValue<string>(), CultureInfo.InvariantCulture), e => e!["status"]!.GetValue<int>());
+                var done = statuses.Where(e => expected.Contains(e.Value)).Select(e => e.Key).ToHashSet();
                 for (var i = 0; i < chunk.Length; i++)
                 {
                     if (done.Contains(i)) continue;
+                    var rejected = statuses.GetValueOrDefault(i);
+                    BatchRejections[rejected] = BatchRejections.GetValueOrDefault(rejected) + 1;
                     var method = new HttpMethod(chunk[i]["method"]!.GetValue<string>());
                     var (single, error) = await SendAsync(method, chunk[i]["url"]!.GetValue<string>().TrimStart('/'), chunk[i]["body"]?.DeepClone());
                     if (!expected.Contains(single)) throw Failed($"{method} (after $batch)", single, error);

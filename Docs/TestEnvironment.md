@@ -365,6 +365,19 @@ dotnet build-server shutdown
 - Teams のテストは、流すたびに利用者 A へ通知を 1 つ送ります (文面は「Live テスト」)
 - 接続は実行用のアプリです (`-Grant` は要りません)
 
+### 5,000 行を超えるリストのテスト (`LiveBig/`) を流す
+
+SharePoint のリスト ビューのしきい値 (5,000 行) を超えるリストを、コネクターで読めるかを確かめるテストです。普段の実行 (上のコマンドや、フィルターなしの `dotnet test`) には混ざりません。名指しで流します。
+
+```powershell
+dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build --filter "FullyQualifiedName~.LiveBig"
+```
+
+- Customers に 5,100 行を入れ (7 分ほど)、読み出しと絞り込みを確かめて、最後に全部消します。全体で 14 分ほどかかります
+- **流している間は `Live/` のテストを流せません** (Customers が空でないと失敗するため)
+- Customers に最初から行があると、消さずに失敗します。途中で止まって行が残ったときは、`M365Test__ClearLists=1` を付けて `Live/` のテストを流すと消えます
+- 行の出し入れは `$batch` (20 個ずつ) で送ります。`$batch` の中の要求が 429 で断られることがあり (2026-12-11 は作成で 21 件・削除で 56 件)、テストが 1 つずつ送り直します。件数は出力に出ます
+
 ## 4. 接続情報の置き方
 
 接続情報は**リポジトリの外**の PowerShell のファイル 1 つ (`$HOME\.clb-m365-test\M365Test.ps1`) と、その PowerShell のセッションの環境変数に置きます。
