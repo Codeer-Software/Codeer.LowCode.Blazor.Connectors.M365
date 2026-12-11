@@ -231,6 +231,18 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
             _h.Connection.ForceFullScan = false;
         }
 
+        [Test]
+        public async Task 複数の行のIDはbatchで読め1つずつの送り直しにならない()
+        {
+            //無い行 (404) が混ざっても、$batch の中の応答だけで決まる
+            var condition = MultiMatchCondition.Or(new[] { C("c1"), "999999", C("c5"), C("c8") }
+                .Select(e => (MatchConditionBase)Value("Id.Value", MatchComparison.Equal, e)).ToArray());
+            var before = _h.Connection.BatchFallbackCount;
+
+            Assert.That(await CustomerKeysAsync(condition, new SortCondition { Variable = "Id.Value" }), Is.EqualTo(new[] { "c1", "c5", "c8" }));
+            Assert.That(_h.Connection.BatchFallbackCount, Is.EqualTo(before));
+        }
+
         // ---------------------------------------------------------------- 並び・ページ・件数
 
         [Test]

@@ -16,8 +16,8 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
         //列の定義で読む項目 (実物では、hidden を選ぶと隠し列の定義も hidden: true で返る。選ばなければ隠し列は返らない)
         const string ColumnSelect = "id,name,displayName,hidden,readOnly,required,indexed,text,number,currency,boolean,dateTime,choice,lookup,personOrGroup,calculated";
 
-        //行の ID を指定して読むときに同時に送る要求の数
-        const int IdReadConcurrency = 4;
+        //行の ID を指定して読むときに、$batch 1 つに入れる要求の数 (Microsoft Graph の上限)
+        const int BatchSize = 20;
 
         static readonly ConcurrentDictionary<string, Lazy<SharePointConnection>> _shared = new();
 
@@ -173,10 +173,9 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
             if (source is ItemsById byId)
             {
                 if (maxRows < byId.Ids.Count) throw TooManyRows(maxRows);
-                for (var start = 0; start < byId.Ids.Count; start += IdReadConcurrency)
+                foreach (var chunk in byId.Ids.Chunk(BatchSize))
                 {
-                    var items = await Task.WhenAll(byId.Ids.Skip(start).Take(IdReadConcurrency).Select(id => ReadItemAsync(definition, id)));
-                    foreach (var item in items)
+                    foreach (var item in await ReadItemsAsync(definition, chunk))
                     {
                         if (item != null) Add(item.Value);
                     }
@@ -200,6 +199,64 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
                 url = GetNextLink(json.RootElement);
             }
             return rows;
+        }
+
+        int _batchFallbackCount;
+        /// <summary>$batch の中で受け付けられず、1 つずつ送り直した要求の数 (実物でも $batch で読めていることを確かめるテスト用)。</summary>
+        internal int BatchFallbackCount => Volatile.Read(ref _batchFallbackCount);
+
+        //行の ID を指定して読む (20 個まで。並びは ids の順。無い行は null)。2 つ以上なら $batch 1 つにまとめて送る。
+        //$batch の中で 200・404 以外になった要求 (429 など) と、応答に入っていなかった要求は、1 つずつ送り直す (やり直しとエラーの分類は 1 つずつの道に任せる)
+        async Task<JsonElement?[]> ReadItemsAsync(SharePointTableDefinition definition, long[] ids)
+        {
+            var result = new JsonElement?[ids.Length];
+            if (ids.Length == 1)
+            {
+                result[0] = await ReadItemAsync(definition, ids[0]);
+                return result;
+            }
+
+            var requests = new JsonArray();
+            for (var i = 0; i < ids.Length; i++)
+            {
+                requests.Add(new JsonObject
+                {
+                    ["id"] = i.ToString(CultureInfo.InvariantCulture),
+                    ["method"] = "GET",
+                    ["url"] = "/" + ItemUrl(definition, ids[i]) + "?$expand=fields",
+                });
+            }
+            //読み出しだけの $batch なので、読み出しとしてやり直せる
+            using var json = await _graph.SendAsync(HttpMethod.Post, "$batch", new JsonObject { ["requests"] = requests }, true)
+                ?? throw new M365Exception($"SharePoint: the response of $batch for list '{definition.Name}' is not a JSON object.", M365ErrorKind.Unknown);
+            if (!json.RootElement.TryGetProperty("responses", out var responses) || responses.ValueKind != JsonValueKind.Array)
+                throw new M365Exception($"SharePoint: the response of $batch for list '{definition.Name}' has no responses.", M365ErrorKind.Unknown);
+
+            //応答の並びは要求の順と限らない (id で対応させる)
+            var done = new bool[ids.Length];
+            foreach (var response in responses.EnumerateArray())
+            {
+                if (response.ValueKind != JsonValueKind.Object) continue;
+                if (!response.TryGetProperty("id", out var idElement) || idElement.ValueKind != JsonValueKind.String) continue;
+                if (!int.TryParse(idElement.GetString(), NumberStyles.None, CultureInfo.InvariantCulture, out var index) || index < 0 || ids.Length <= index || done[index]) continue;
+                if (!response.TryGetProperty("status", out var status) || status.ValueKind != JsonValueKind.Number || !status.TryGetInt32(out var code)) continue;
+                if (code == (int)HttpStatusCode.NotFound)
+                {
+                    done[index] = true;
+                }
+                else if (code == (int)HttpStatusCode.OK && response.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.Object)
+                {
+                    result[index] = body.Clone();
+                    done[index] = true;
+                }
+            }
+            for (var i = 0; i < ids.Length; i++)
+            {
+                if (done[i]) continue;
+                Interlocked.Increment(ref _batchFallbackCount);
+                result[i] = await ReadItemAsync(definition, ids[i]);
+            }
+            return result;
         }
 
         //行 1 つ (無ければ null)

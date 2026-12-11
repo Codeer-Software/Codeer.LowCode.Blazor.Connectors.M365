@@ -17,6 +17,8 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Harness
         public Dictionary<string, string> Query { get; } = new(StringComparer.Ordinal);
         public Dictionary<string, string> Headers { get; } = new(StringComparer.OrdinalIgnoreCase);
         public string Body { get; init; } = string.Empty;
+        /// <summary>$batch の中の要求。</summary>
+        public bool IsBatched { get; init; }
 
         public bool IsToken => Host == "login.microsoftonline.com";
         public JsonObject Json => string.IsNullOrEmpty(Body) ? new JsonObject() : JsonNode.Parse(Body)!.AsObject();
@@ -96,7 +98,12 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Harness
         /// <summary>リストの行 1 つの要求 (items/{id})。</summary>
         public List<RecordedRequest> ItemRequests(string listId) => GraphRequests.Where(e => e.Method == "GET" && e.Path.StartsWith(ItemsPath(listId) + "/", StringComparison.Ordinal)).ToList();
 
-        public List<RecordedRequest> WriteRequests => GraphRequests.Where(e => e.Method != "GET").ToList();
+        /// <summary>$batch の要求 (外側)。中の要求は、1 つずつ送った要求と同じ形で記録する (IsBatched)。</summary>
+        public List<RecordedRequest> BatchRequests => GraphRequests.Where(e => e.Path == BatchPath).ToList();
+
+        public List<RecordedRequest> WriteRequests => GraphRequests.Where(e => e.Method != "GET" && e.Path != BatchPath).ToList();
+
+        const string BatchPath = "$batch";
 
         public static string ItemsPath(string listId) => "sites/" + SiteId + "/lists/" + listId + "/items";
 
@@ -127,7 +134,7 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Harness
             var path = uri.Host == "graph.microsoft.com" && uri.AbsolutePath.StartsWith("/v1.0/", StringComparison.Ordinal)
                 ? Uri.UnescapeDataString(uri.AbsolutePath["/v1.0/".Length..])
                 : uri.AbsolutePath;
-            var recorded = new RecordedRequest { Method = request.Method.Method, Url = uri.AbsoluteUri, Host = uri.Host, Path = path, Body = body };
+            var recorded = new RecordedRequest { Method = request.Method.Method, Url = uri.AbsoluteUri, Host = uri.Host, Path = path, Body = body, IsBatched = request.Options.TryGetValue(BatchedKey, out var batched) && batched };
             foreach (var part in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))
             {
                 var pair = part.Split('=', 2);
@@ -151,8 +158,33 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Harness
                 }
             }
             if (respond != null) return respond(recorded);
+            if (recorded.Path == BatchPath && recorded.Method == "POST" && recorded.Header("Authorization")?.StartsWith("Bearer token-", StringComparison.Ordinal) == true)
+                return await BatchAsync(recorded, cancellationToken);
             lock (_lock) return Default(recorded);
         }
+
+        //$batch: 中の要求を 1 つずつ送ったのと同じように記録して応答し (Override も効く)、要求ごとの status と body にまとめる。応答の並びは要求の逆順にする (実物は要求の順と限らない)
+        async Task<HttpResponseMessage> BatchAsync(RecordedRequest batch, CancellationToken cancellationToken)
+        {
+            var requests = batch.Json["requests"]!.AsArray();
+            if (20 < requests.Count) return Error(HttpStatusCode.BadRequest, "BadRequest", "Maximum number of requests in a batch is 20.");
+            var responses = new JsonArray();
+            foreach (var request in requests.Reverse())
+            {
+                var url = request!["url"]!.GetValue<string>();
+                var message = new HttpRequestMessage(new HttpMethod(request["method"]!.GetValue<string>()), "https://graph.microsoft.com/v1.0" + url);
+                message.Headers.TryAddWithoutValidation("Authorization", batch.Header("Authorization"));
+                message.Options.Set(BatchedKey, true);
+                using var response = await SendAsync(message, cancellationToken);
+                var text = await response.Content.ReadAsStringAsync(cancellationToken);
+                var item = new JsonObject { ["id"] = request["id"]!.GetValue<string>(), ["status"] = (int)response.StatusCode };
+                if (text.Length != 0) item["body"] = JsonNode.Parse(text);
+                responses.Add(item);
+            }
+            return Json(HttpStatusCode.OK, new JsonObject { ["responses"] = responses });
+        }
+
+        static readonly HttpRequestOptionsKey<bool> BatchedKey = new("batched");
 
         static HttpResponseMessage NotFound() => Error(HttpStatusCode.NotFound, "itemNotFound", "The specified item was not found.");
 

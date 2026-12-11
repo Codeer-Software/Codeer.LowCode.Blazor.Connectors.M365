@@ -5,6 +5,7 @@ using Codeer.LowCode.Blazor.DataIO;
 using Codeer.LowCode.Blazor.DataIO.Connectors;
 using Codeer.LowCode.Blazor.Repository.Data;
 using Codeer.LowCode.Blazor.Repository.Match;
+using System.Net;
 using System.Text.Json.Nodes;
 using static Codeer.LowCode.Blazor.Connectors.M365.Test.Harness.TestUtil;
 
@@ -66,6 +67,63 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test
             Assert.That(CustomerLists, Is.Empty);
             Assert.That(CustomerItems.Select(e => e.Path), Is.EqualTo(new[] { FakeGraph.ItemsPath(TestDesign.CustomersListId) + "/2" }));
             Assert.That(CustomerItems[0].Query["$expand"], Is.EqualTo("fields"));
+        }
+
+        static MatchConditionBase IdAny(params int[] ids)
+            => MultiMatchCondition.Or(ids.Select(e => (MatchConditionBase)Value("Id.Value", MatchComparison.Equal, e.ToString())).ToArray());
+
+        [Test]
+        public async Task 複数の行のIDはbatchの1つの要求で読み無い行は読み直さない()
+        {
+            var items = await _h.ListAsync("Customer", IdAny(3, 99, 1), new SortCondition { Variable = "Id.Value" });
+
+            Assert.That(items.Select(Id), Is.EqualTo(new[] { "1", "3" }));
+            Assert.That(CustomerLists, Is.Empty);
+            var batch = _h.Fake.BatchRequests.Single();
+            Assert.That(batch.Method, Is.EqualTo("POST"));
+            var requests = batch.Json["requests"]!.AsArray();
+            Assert.That(requests.Select(e => e!["method"]!.GetValue<string>()), Is.All.EqualTo("GET"));
+            Assert.That(requests.Select(e => e!["id"]!.GetValue<string>()), Is.EqualTo(new[] { "0", "1", "2" }));
+            var items_ = "/" + FakeGraph.ItemsPath(TestDesign.CustomersListId) + "/";
+            Assert.That(requests.Select(e => e!["url"]!.GetValue<string>()), Is.EqualTo(new[] { items_ + "3?$expand=fields", items_ + "99?$expand=fields", items_ + "1?$expand=fields" }));
+            //1 つずつの要求は送らない (無い行 = 404 も)
+            Assert.That(CustomerItems.Where(e => !e.IsBatched), Is.Empty);
+        }
+
+        [Test]
+        public async Task 行のIDが20を超えたらbatchを分ける()
+        {
+            for (var i = 0; i < 30; i++) _h.Customers.Add(new JsonObject { ["Title"] = "追加" + i });
+
+            var items = await _h.ListAsync("Customer", IdAny(Enumerable.Range(1, 25).ToArray()), new SortCondition { Variable = "Id.Value" });
+
+            Assert.That(items.Select(Id), Is.EqualTo(Enumerable.Range(1, 25).Select(e => e.ToString())));
+            Assert.That(_h.Fake.BatchRequests.Select(e => e.Json["requests"]!.AsArray().Count), Is.EqualTo(new[] { 20, 5 }));
+            Assert.That(CustomerItems.Where(e => !e.IsBatched), Is.Empty);
+        }
+
+        [Test]
+        public async Task batchの中で受け付けられなかった要求は1つずつ送り直す()
+        {
+            var path = FakeGraph.ItemsPath(TestDesign.CustomersListId) + "/2";
+            _h.Fake.Override(e => e.IsBatched && e.Path == path, _ => FakeGraph.Error((HttpStatusCode)429, "activityLimitReached", "throttled"));
+
+            var items = await _h.ListAsync("Customer", IdAny(1, 2, 3), new SortCondition { Variable = "Id.Value" });
+
+            Assert.That(items.Select(Id), Is.EqualTo(new[] { "1", "2", "3" }));
+            Assert.That(_h.Fake.BatchRequests, Has.Count.EqualTo(1));
+            Assert.That(CustomerItems.Where(e => !e.IsBatched).Select(e => e.Path), Is.EqualTo(new[] { path }));
+            Assert.That(_h.Connection.BatchFallbackCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void batchの中の要求が1つずつ送り直しても失敗すれば例外()
+        {
+            var path = FakeGraph.ItemsPath(TestDesign.CustomersListId) + "/2";
+            _h.Fake.Override(e => e.Path == path, _ => FakeGraph.Error(HttpStatusCode.Forbidden, "accessDenied", "Access denied"), 2);
+
+            var e = Assert.ThrowsAsync<M365Exception>(() => _h.ListAsync("Customer", IdAny(1, 2, 3)))!;
+            Assert.That(e.Kind, Is.EqualTo(M365ErrorKind.Forbidden));
         }
 
         [Test]

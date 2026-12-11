@@ -22,8 +22,8 @@ Codeer.LowCode.Blazor (CLB) を Microsoft 365 につなぐパッケージです�
 |---|---|
 | `.Server` (SharePoint のコネクター・Teams の通知) | 実装済み |
 | `.Designer` (メニュー「Tools > SharePoint のメタ情報を更新」・デザインチェック・AI 用の仕様) | 実装済み。ビルドは通る。デザイナの画面では動かしていない |
-| `.Test` | 108 件成功。相手は偽物の Microsoft Graph (応答の形は公開資料から作ったもの) |
-| 実物のテナントでの確認 | Microsoft Graph の挙動の実測 (CLAUDE.md の「実物のテナントで確かめたこと」) と、実物を相手にしたテスト (`Live/`) 26 件が成功 |
+| `.Test` | 112 件成功。相手は偽物の Microsoft Graph (応答の形は公開資料から作ったもの) |
+| 実物のテナントでの確認 | Microsoft Graph の挙動の実測 (CLAUDE.md の「実物のテナントで確かめたこと」) と、実物を相手にしたテスト (`Live/`) 27 件が成功 |
 | Example (組み込みのサンプル) | 作成済み (`Docs/Example.md`)。ブラウザの画面での読み書き・集計まで確認 |
 | デザイナの GUI テスト (`.DesignerTest`) | 作成済み (5 件が成功) |
 | NuGet への公開 | していない |

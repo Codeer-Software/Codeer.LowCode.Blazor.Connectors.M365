@@ -71,11 +71,11 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
 - `.DesignerTest` も WPF なので VS の MSBuild でビルドし、`dotnet test <bin の DesignerTest.dll>` で流す (5 件・30 秒ほど。デザイナの画面が実際に立ち上がる。一時フォルダの空のプロジェクトを開き、ID は作り物で、Microsoft Graph には送らない)
 - dotnet CLI は `MSBUILDDISABLENODEREUSE=1` と `-m:1` を付け、終わったら `dotnet build-server shutdown` (残ったプロセスが dll をつかんで次のビルドが失敗する)
 - ソース (`.cs`・`.csproj`) の改行は CRLF
-- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 108 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
+- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 112 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
   `Harness/TestDesign`: リストの列の定義 (Customers / Orders / Many) とモジュールのデザイン。データソース名は `SP`
-- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (26 件・1 分強)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
+- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (27 件・1 分強)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
   `Live/LiveFixture` が検証用のサイトのリスト Customers / Orders / Many (画面で作っておく。3.7) に行を入れ、最後に消す。準備と結果の確かめは Microsoft Graph を直接呼ぶ (コネクターを通さない)。
   3 つのリストに最初から行があれば、消さずに失敗する (前の実行の残りを消すときだけ `M365Test__ClearLists=1`)。`LiveTeamsTest` は流すたびに宛先の利用者へ通知を 1 つ送る。
   `LiveHarness` = 実物 + 本物のコネクター + 本体の `ModuleDataIO` (モジュールのデザインは偽物のテストと同じ `TestDesign`)
@@ -132,7 +132,8 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
 
 **SharePoint に任せる範囲を最小にしてある。** (実物の `$filter` / `$orderby` を確かめる前の作り。2026-12-09 に実物で確かめたが、広げるのはこれから。`Docs/TODO.md` の 2)
 
-- SharePoint に渡す読み方は 3 つ (`ItemSource`): 全部たどる (`AllItems`) / 行の ID を指定して 1 行ずつ (`ItemsById`。`GET items/{id}`・50 個まで・同時 4) / `$filter` 1 つ (`ItemsByFilter`)
+- SharePoint に渡す読み方は 3 つ (`ItemSource`): 全部たどる (`AllItems`) / 行の ID を指定して読む (`ItemsById`。50 個まで。1 つなら `GET items/{id}`、2 つ以上なら `POST $batch` に `GET items/{id}?$expand=fields` を 20 個ずつ。
+  `$batch` の中で 200・404 以外になった要求と応答に無かった要求は、1 つずつ送り直す) / `$filter` 1 つ (`ItemsByFilter`)
 - `SharePointFilter.Plan`: 条件の根 (か根の and の子) にある「`id` の一致・値のどれか・`id` の一致だけの or」→ `ItemsById`。
   無ければ「インデックス付き (`indexed`) の String / Number の列の `=`」1 つ → `fields/X eq 'v'` (文字は `'` を重ねる・255 文字まで) / `fields/X eq 12`。どちらも無ければ全部
 - インデックス付きの**参照の列の ID** (`〜LookupId`。相手がリストの参照 = `LookupListId` のある列) の `=` も渡す → `fields/XLookupId eq '3'` (ID は文字で書く。親の行に属する子の行)。
@@ -213,8 +214,8 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 ### 確かめたこと
 
-- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。108 件)
-- 実物のテナントを相手にした自動テスト (`Live/`。26 件。2026-12-11 に全部成功。下の「コネクターを実物につないだ」)
+- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。112 件)
+- 実物のテナントを相手にした自動テスト (`Live/`。27 件。2026-12-11 に全部成功。下の「コネクターを実物につないだ」)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer`・Example・`.DesignerTest` のビルド (VS の MSBuild)
 - デザイナの GUI テスト (`.DesignerTest`。5 件。2026-12-11 に全部成功): メタ情報が無いときのデザインチェックの案内と行のダブルクリック・メタ情報があるときは案内なし・`Lists` が空なら案内なし・
   接続文字列が誤りでもプロジェクトを開けて、デザインチェックに誤りが 1 件 (シークレットは出ない)・メニューの更新はエラーの表示
@@ -319,7 +320,8 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
   - `TeamsNotifier.SendAsync` が `Sent` (利用者 A の UPN 宛て。通知は利用者 A の Teams に届いた)
 - 2026-12-11: コネクターが参照の列の ID の一致を `$filter` (`fields/CustomerLookupId eq '<ID>'`) で渡すようにし、`Live/` で、渡す道と全部たどる道の結果が同じことを確認 (Orders。相手のある ID・相手の無い ID・子の無い親。参照が空の行は入らない。35)
 - 2026-12-11 の `$batch` (41): `POST $batch` に `GET items/{id}?$expand=fields` を入れると 200 で、要求ごとの `status` (200・404 `itemNotFound`) と `body` が返る (実行用のアプリ)。応答の並びは要求の順と限らない (`id` で対応させる)。
-  `Live/` の準備は `POST items`・`DELETE items/{id}` を 20 個ずつ `$batch` で送っている
+  `Live/` の準備は `POST items`・`DELETE items/{id}` を 20 個ずつ `$batch` で送っている。
+  同じ日に、コネクターが複数の行の ID を `$batch` で読むようにした。`Live/` で、無い行 (404) が混ざっても `$batch` の応答だけで読めて、1 つずつの送り直しが起きないことを確認 (`BatchFallbackCount`)
 - 2026-12-11: 実行用のアプリ (`Sites.Selected` + `write` の付与) では、リストを作れない (`POST sites/{siteId}/lists` が 403 `accessDenied`)。行の読み書きはできる (44)
 - 2026-12-11 の Example: 付与用のアプリ (`Sites.FullControl.All`) で `POST sites/{siteId}/lists` (列つき)・参照の列の追加 (`POST lists/{id}/columns`。`lookup.listId`・`indexed: true`)・行の作成ができた (`Example/Data/setup-sharepoint.ps1`。担当者が実行)。
   その 2 つのリストに実行用のアプリでつなぎ、メタ情報の更新 (`Tools/UpdateMetadata`)・デザイナの CLI の `sql`・`deploy`・Web アプリの起動・ログイン・取引先と案件の一覧の API (案件は取引先の名前の結合つき) が 200 で、見本の行が返った。
