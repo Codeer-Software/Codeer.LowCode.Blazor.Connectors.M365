@@ -118,6 +118,29 @@ winget install --id Microsoft.PowerShell --source winget
 
 3. 最初の依頼は「`Docs/Details/TestTenantSetup.md` の進み具合の表を読んで、`Docs/TestEnvironment.md` の続きから進めて」で通じます
 
+入れた後に `claude` が「認識されません」になるときは、実行ファイルのあるフォルダ (`%USERPROFILE%\.local\bin`) がユーザーの `Path` に入っていません (2026-12-08 にそうなりました)。
+次で足し、開いているターミナルを閉じて、新しい PowerShell 7 で確かめます。
+
+```powershell
+[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User').TrimEnd(';') + ";$env:USERPROFILE\.local\bin", 'User')
+```
+
+### CLI が要る作業・要らない作業
+
+CLI が要るのは、**シークレットを使って実物のテナントに要求を送る作業**だけです。ほかはデスクトップ アプリの会話でもできます。
+
+| 作業 | デスクトップ アプリ | CLI |
+|---|---|---|
+| コードの変更・偽物のテスト・ビルド・文書・コミット | できる | できる |
+| `Live/` のテストのコードを書く | できる | できる |
+| `Live/` のテストを実物を相手に動かす | 飛ばされる (環境変数が無いため。失敗にはならない) | できる |
+| `Invoke-M365Graph` での実測 | できない | できる |
+
+CLI の Claude Code を使わずに実物で動かすには、担当者がシークレットを入力した PowerShell 7 で自分で `dotnet test` などを実行します (デスクトップ アプリのターミナルのタブで流せば、Claude Code は結果を読めます)。
+
+シークレットを Windows のユーザー環境変数に入れれば、デスクトップ アプリの会話にも渡ります (アプリの起動し直しが要る)。
+ただし、シークレットが平文で PC に残り、どのプログラムからも読めるようになるので、していません ([TestEnvironment.md](../TestEnvironment.md) の 4 章は「セッションの環境変数にだけ置く」決め)。
+
 ## この後
 
 進み具合の表の「これから」「途中」の手順を、[TestEnvironment.md](../TestEnvironment.md) の順に進めます。
