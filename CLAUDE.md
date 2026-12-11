@@ -49,7 +49,7 @@ Source/
 ├── Codeer.LowCode.Blazor.Connectors.M365.Designer/ # デザイナ用 (WPF)。SpecDocs の登録・メタ情報の更新メニュー・デザイナ用のコネクター
 │   ├── SharePointDesignerInitializer.cs # Initialize(env) / Setup(env) / CreateConnectors(dataSources)。Pleasanter 版と同じ形
 │   └── SpecDocs/SharePoint.md           # AI が SharePoint のモジュールを設計するための仕様 (デザイン側のことだけを書く。Teams の通知はデザインに現れないので書かない)
-└── Codeer.LowCode.Blazor.Connectors.M365.Test/     # NUnit。HTTP の偽物 (Harness/FakeGraph) のテスト。実物を相手にしたテスト (Live/) はまだ無い
+└── Codeer.LowCode.Blazor.Connectors.M365.Test/     # NUnit。HTTP の偽物 (Harness/FakeGraph) のテストと、実物を相手にしたテスト (Live/。接続情報が無ければ飛ばす)
 ```
 
 画面のフィールドのパッケージ (クライアント用) は無い。Example・DesignerTest はまだ無い (実物のテナントで動かせるようになってから。`Docs/TODO.md`)。
@@ -67,10 +67,14 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
   (`"C:/Program Files/Microsoft Visual Studio/2022/<エディション>/MSBuild/Current/Bin/MSBuild.exe" <csproj> -restore -m:1 -v:m -p:UseSharedCompilation=false -nodeReuse:false`)
 - dotnet CLI は `MSBUILDDISABLENODEREUSE=1` と `-m:1` を付け、終わったら `dotnet build-server shutdown` (残ったプロセスが dll をつかんで次のビルドが失敗する)
 - ソース (`.cs`・`.csproj`) の改行は CRLF
-- テストは偽物 (`Harness/FakeGraph` = HttpMessageHandler) だけで、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
+- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 107 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
   `Harness/TestDesign`: リストの列の定義 (Customers / Orders / Many) とモジュールのデザイン。データソース名は `SP`
+- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (25 件・1 分強)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
+  `Live/LiveFixture` が検証用のサイトのリスト Customers / Orders / Many (画面で作っておく。3.7) に行を入れ、最後に消す。準備と結果の確かめは Microsoft Graph を直接呼ぶ (コネクターを通さない)。
+  3 つのリストに最初から行があれば、消さずに失敗する (前の実行の残りを消すときだけ `M365Test__ClearLists=1`)。`LiveTeamsTest` は流すたびに宛先の利用者へ通知を 1 つ送る。
+  `LiveHarness` = 実物 + 本物のコネクター + 本体の `ModuleDataIO` (モジュールのデザインは偽物のテストと同じ `TestDesign`)
 - 製品のアセンブリへの InternalsVisibleTo は出さない (`.Server` の internal を見せるのはテストだけ)
 
 ## 設計: SharePoint リスト
@@ -115,14 +119,14 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
 | `calculated` | 内部名 | String | string | 不可 |
 | (行の版) | `__spETag` | String | string | 不可 |
 
-- 入れない列: `hidden`・複数の参照 / ユーザー・ファセットの分からない列 (ハイパーリンクなど)・内部名が `^[A-Za-z_][A-Za-z0-9_]*$` に合わない列・`LinkTitle` / `LinkTitleNoMenu` / `ID`
+- 入れない列: `hidden`・複数の参照 / ユーザー・相手がリストでない参照 (`lookup.listId` が GUID でない。`ItemChildCount`・`_ComplianceFlags`・`AppAuthor` などのシステムの列。行の値が `〜LookupId` で返らない)・ファセットの分からない列 (ハイパーリンクなど)・内部名が `^[A-Za-z_][A-Za-z0-9_]*$` に合わない列・`LinkTitle` / `LinkTitleNoMenu` / `ID`
 - `readOnly` の列は書き込み不可。必須 (`required`) は定義に持つだけ (本体には全列 `IsNullable = true` で見せ、必須かどうかは SharePoint が保存のときに確かめる)
 - リストに `id`・`__spETag` という名前の列があればそのリストは使えない (例外)
 - 列の定義は表ごとに最初の 1 回だけ読んで接続が持つ (メタ情報のファイルを渡したコネクターは読まない)
 
 ### 読み出し (`QueryPlanner` → `SharePointFilter` → `QueryExecutor`)
 
-**実物の `$filter` / `$orderby` を確かめていないので、SharePoint に任せる範囲を最小にしてある。**
+**SharePoint に任せる範囲を最小にしてある。** (実物の `$filter` / `$orderby` を確かめる前の作り。2026-12-09 に実物で確かめたが、広げるのはこれから。`Docs/TODO.md` の 2)
 
 - SharePoint に渡す読み方は 3 つ (`ItemSource`): 全部たどる (`AllItems`) / 行の ID を指定して 1 行ずつ (`ItemsById`。`GET items/{id}`・50 個まで・同時 4) / `$filter` 1 つ (`ItemsByFilter`)
 - `SharePointFilter.Plan`: 条件の根 (か根の and の子) にある「`id` の一致・値のどれか・`id` の一致だけの or」→ `ItemsById`。
@@ -200,14 +204,15 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 公開リポジトリ。テナント名・ID・シークレット・証明書・接続文字列・利用者名の実物をコード・テスト・ドキュメント・ログ出力に書かない (例は `contoso` と作り物の GUID)
 - 文書 (README・Docs・CLAUDE.md・コメント) は日本語。会社名の表記は Codeer
 
-## 確認済み・未確認・未実装 (2026-12-08 時点)
+## 確認済み・未確認・未実装 (2026-12-11 時点)
 
 ### 確かめたこと
 
-- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知)
+- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。107 件)
+- 実物のテナントを相手にした自動テスト (`Live/`。25 件。2026-12-11 に全部成功。下の「コネクターを実物につないだ」)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer` のビルド (VS の MSBuild)
 
-### 実物のテナントで確かめたこと (2026-12-08〜09。開発者プログラムのサンドボックス)
+### 実物のテナントで確かめたこと (2026-12-08〜11。開発者プログラムのサンドボックス)
 
 - `Sites.Selected` (アプリケーションの許可・管理者の同意済み) の実行用のアプリ: 付与の前はサイトのリストの一覧が 403 (`accessDenied`)、
   付与用のアプリ (`Sites.FullControl.All`) が `POST sites/{siteId}/permissions` で `write` を付与 (201) した後は 200。付与していないサイト (ルート) は 403 のまま (44・47)
@@ -292,6 +297,17 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
   利用者が自分で入れた後、その利用者の UPN 宛ての `sendActivityNotification` が 204。通知はすぐアクティビティに出た (51・55)。
   文面は 3 行: `templateText` に `senderName` を入れたもの・`previewText`・`topic.value`。組織のアプリの `TeamsAppId` (Teams 管理センターのアプリ ID) はマニフェストの `id` と別の値で、
   その ID のリンクのクリックで Teams アプリが開いた (52。タブは仮のページなので `subEntityId` が渡ったかは見ていない)
+- 2026-12-11: **コネクター (`SharePointConnector`) を実物につないだ** (`Live/` のテスト 25 件が成功。リスト Customers / Orders / Many。接続は実行用のアプリ = `Sites.Selected` + `write`・シークレット):
+  - 列の定義 → 表の定義 (種類・読み取り専用・インデックス・選択肢・参照の相手の表名)。システムの参照の列を入れない修正の後、列名の重複なし
+  - 読み出し: 値の型と空の値・行の ID の指定 (無い行は 0 行)・インデックス付きの文字 / 数値の一致 (`'` `&` `#` `%` を含む値も。大文字・小文字の違う行はメモリの絞り直しで落ちる)・
+    メモリでの比較 (部分一致・空・数値・日付のみ・日時・はい / いいえ)・並び・205 行のリストの次ページ (`@odata.nextLink`。11)・ページ・`MaxRows` の例外・結合 (相手の無い参照は空)・一覧をまたぐ条件・集計。
+    条件を渡す道と全部たどる道 (`ForceFullScan`) の結果が同じ
+  - 書き込み: 作成 (Graph で直接読み直した値と一致。日付のみ = サイトのタイムゾーンの 0 時・日時 = UTC・参照の ID)・部分更新・`null` で空にする (どの種類も `fields` から項目が消える)・
+    読み取り専用の列を送らない / 更新で例外・削除 (その後の GET は 404)・無い行の更新は false・`__spETag` の楽観ロック (古い版・別の経路の更新の後は失敗して値は変わらない)
+  - メタ情報のファイル: 実物の定義を保存して読み戻すと同じ。ファイルを渡したコネクターで読み出せる。資格情報・テナントの ID は書かれない
+  - `TeamsNotifier.SendAsync` が `Sent` (利用者 A の UPN 宛て。通知は利用者 A の Teams に届いた)
+- 2026-12-11 の `$batch` (41): `POST $batch` に `GET items/{id}?$expand=fields` を入れると 200 で、要求ごとの `status` (200・404 `itemNotFound`) と `body` が返る (実行用のアプリ)。応答の並びは要求の順と限らない (`id` で対応させる)。
+  `Live/` の準備は `POST items`・`DELETE items/{id}` を 20 個ずつ `$batch` で送っている
 
 ### 公開資料で前提どおりと分かったこと (`Docs/M365-REQ-01.md`。実測ではない)
 
@@ -305,11 +321,11 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 ### 未確認 (実物のテナントでまだ見ていない)
 
-「実物のテナントで確かめたこと」に無い Microsoft Graph の応答・挙動の全部 (「公開資料で前提どおり」も実物では見ていない)。コネクター (`SharePointConnector`) を実物につないだことはまだ無い。調査の回答で「確認できず」「条件による」のまま残ったもののうち、違っていると動きが変わるもの:
+「実物のテナントで確かめたこと」に無い Microsoft Graph の応答・挙動の全部 (「公開資料で前提どおり」も実物では見ていない)。調査の回答で「確認できず」「条件による」のまま残ったもののうち、違っていると動きが変わるもの:
 
 - `$expand=fields` だけで全部の列が返るか (`ClbTest` では返り、名指し (B10b・B10c) とも値が同じ。ほかの列の種類・列の多いリストはまだ。10)。いまは返らなかった列を空として読む
-- 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン、コネクターを通した読み出し (14・15)
-- 必須の列の強制・列の検証・一意の値 (27・28)。コネクター (`SharePointConnector`) を通した読み書き
+- 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン (14・15)
+- 必須の列の強制・列の検証・一意の値 (27・28)。証明書での接続 (43)。コネクターが 429・5xx を実物から受けたときの動き
 - 文字の `eq` の照合のうち、濁点・半濁点・長音・結合文字・末尾の空白など `ClbTest` の 6 行で見ていないもの (33)。SharePoint が区別して落とす行があれば、メモリの絞り直しでは戻せない
 - 5,000 行を超えるリストの全件の読み出し・絞り込み・並び (18。今日の `$filter`・`$orderby` はどれも 17 行のリストで見たもの)・インデックスの無い参照の列の絞り込み (35)・日時の列にインデックスを付けたときの範囲 (37)
 - `Sites.Selected` で付与が `read` だけのときに書き込みが断られること・`Lists.SelectedOperations.Selected` (44・45。`write` の付与での読み書きは確認済み)
@@ -320,6 +336,6 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 ### 未実装
 
 - メンションの通知を Teams に送る結線 (上)
-- Example・DesignerTest・`Live/` のテスト
+- Example・DesignerTest
 - 絞り込み・並びを SharePoint に任せる範囲の拡大 (`Docs/TODO.md` の 2)
 - 複数の参照 / ユーザー・複数選択の書き込み・ハイパーリンク・添付ファイル・ドキュメント ライブラリ

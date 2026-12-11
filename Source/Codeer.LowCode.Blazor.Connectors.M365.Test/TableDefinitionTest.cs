@@ -34,6 +34,8 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test
                 "Calc:String:ro",
                 "__spETag:String:ro",
             }));
+            //相手がリストでない参照 (システムの列) は入れない
+            Assert.That(definition.Columns.Select(e => e.Name), Has.None.StartsWith("ItemChildCount").And.None.StartsWith("AppAuthor"));
             Assert.That(definition.FindColumn("Rank")!.Choices, Is.EqualTo(new[] { "A", "B", "C" }));
             Assert.That(definition.FindColumn("Title")!.DisplayName, Is.EqualTo("名前"));
         }

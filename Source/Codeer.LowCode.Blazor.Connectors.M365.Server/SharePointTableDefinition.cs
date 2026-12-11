@@ -109,7 +109,7 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
         /// <summary>
         /// Microsoft Graph の列の定義 (columnDefinition の並び) から表の定義を作る。
         /// 入れる列: テキスト・数値・通貨・はい / いいえ・日付と時刻・選択肢・参照 (1 つ)・ユーザー (1 人)・集計値。
-        /// 入れない列: 隠し列・複数の参照 / ユーザー・ハイパーリンク・画像・場所・管理されたメタデータなど。
+        /// 入れない列: 隠し列・複数の参照 / ユーザー・相手がリストでない参照 (システムの列)・ハイパーリンク・画像・場所・管理されたメタデータなど。
         /// </summary>
         /// <param name="findTableName">リストの ID → 表名 (接続の Lists にあれば)。</param>
         internal static SharePointTableDefinition Parse(string table, string listId, IEnumerable<JsonElement> columns, Func<string, string?> findTableName)
@@ -177,8 +177,10 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
             if (TryGetFacet(column, "lookup", out var lookup))
             {
                 if (GetBool(lookup, "allowMultipleValues")) return null;
-                var lookupListId = GetString(lookup, "listId");
-                return Create(name + LookupIdSuffix, SharePointColumnKind.Number, readOnly, null, Guid.TryParse(lookupListId, out var guid) ? guid.ToString("D") : null);
+                //相手がリストでない参照 (listId が空・"AppPrincipals"。ItemChildCount・_ComplianceFlags・AppAuthor などのシステムの列) は入れない。
+                //行の値が「列名 + LookupId」ではなく列名のまま返るか、返らないので、入れるといつも空の列になる
+                if (!Guid.TryParse(GetString(lookup, "listId"), out var guid)) return null;
+                return Create(name + LookupIdSuffix, SharePointColumnKind.Number, readOnly, null, guid.ToString("D"));
             }
             if (TryGetFacet(column, "personOrGroup", out var person))
             {

@@ -1,7 +1,7 @@
 # テスト環境 (実物の Microsoft 365) の作り方
 
 実物の Microsoft 365 のテナントに、このコネクターを確かめるための環境を一から作る手順です。
-範囲は「検証用のテナント・アプリの登録・検証用のサイトとリスト・Teams の準備を作り、[M365-REQ-01.md](M365-REQ-01.md) の実測と、これから足す実物を相手にしたテスト (`Live/`) の相手にできる状態にする」までです。
+範囲は「検証用のテナント・アプリの登録・検証用のサイトとリスト・Teams の準備を作り、[M365-REQ-01.md](M365-REQ-01.md) の実測と、実物を相手にしたテスト (`Live/`) の相手にできる状態にする」までです。
 実測そのものの進め方は [M365-REQ-01.md](M365-REQ-01.md) の「実測の準備と記録方法」と検証キット (`M365-REQ-01-検証キット.zip`) にあります。
 
 この文書は Claude Code が読んで、担当者と会話しながら進めるためのものです。人が読んで手で進めることもできます。
@@ -21,7 +21,7 @@
 | できること | 内容 | いつ |
 |---|---|---|
 | REQ-01 の実測 | 検証キットの `M365-REQ-01.http` の要求を 1 つずつ送り、公開資料だけで答えた項目 (「確認できず」「条件による」) を実物で確かめる | この環境ができたらすぐ |
-| 実物を相手にしたテスト (`Live/`) | これから足す。環境変数 (4 章) が無い環境では飛ばす形にする (Pleasanter 版の `Live/` が手本) | 実測で前提を直した後 |
+| 実物を相手にしたテスト (`Live/`) | 環境変数 (4 章) があれば、検証用のリスト (3.7) に行を入れて読み書きを確かめ、最後に消す。無い環境では飛ばされる。流し方は「ここまで済んだら」 | この環境ができたらすぐ (2026-12-11 に 25 件成功) |
 | Example の実物接続 | サンプルのアプリに組み込み、デザイナのメニュー Tools > SharePoint のメタ情報を更新 からモジュールを作って動かす | `Live/` の後 |
 
 環境が無くても動くもの: 偽物の Microsoft Graph (`Harness/FakeGraph`) を相手にした自動テスト 107 件と、ビルド。
@@ -330,6 +330,24 @@ REQ-01 の試験で要るときに足します。どれも構築の完了には�
 - 実行用のアプリで、5 つのリスト (`ClbTest`・`ClbTestParent`・`Customers`・`Orders`・`Many`) の列の定義と行が読める (3.6〜3.8)
 - 利用者 A に通知が届く (3.9。クリックは置いたページがあれば)
 
+### 実物を相手にしたテスト (`Live/`) を流す
+
+担当者が `Set-M365TestEnvironment` を実行した PowerShell (か、そこから起動した Claude Code) で流します。1 分強かかります。
+
+```powershell
+cd Source
+$env:MSBUILDDISABLENODEREUSE = '1'; dotnet build Codeer.LowCode.Blazor.Connectors.M365.Test -m:1
+dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build --filter "FullyQualifiedName~.Live"
+dotnet build-server shutdown
+```
+
+- 環境変数 `ConnectionStrings__SharePoint` が無ければ、失敗ではなく「スキップ」になります (Teams のテストは `M365Teams__*`)
+- テストは Customers・Orders・Many に行を入れ (Many は 205 行)、終わったら 3 つのリストの行を全部消します。`ClbTest`・`ClbTestParent` には触りません
+- **3 つのリストに最初から行があると、消さずに失敗します** (検証用でないリストの行を消さないため)。前の実行が途中で止まって行が残ったときは、その 1 回だけ `$env:M365Test__ClearLists = '1'` を付けて流します (先に 3 つのリストの行を全部消す)。
+  3 つのリストに手で行を入れて残しておくことはできません
+- Teams のテストは、流すたびに利用者 A へ通知を 1 つ送ります (文面は「Live テスト」)
+- 接続は実行用のアプリです (`-Grant` は要りません)
+
 ## 4. 接続情報の置き方
 
 接続情報は**リポジトリの外**の PowerShell のファイル 1 つ (`$HOME\.clb-m365-test\M365Test.ps1`) と、その PowerShell のセッションの環境変数に置きます。
@@ -350,7 +368,7 @@ REQ-01 の試験で要るときに足します。どれも構築の完了には�
 | `M365Teams__RecipientUserId`・`M365Teams__TabEntityId` | 通知のテストの宛先 (利用者 A の UPN) とタブ | |
 | `CLB_GRAPH_TOKEN`・`CLB_GRANT_TOKEN`・`CLB_TEAMS_TOKEN`・`CLB_TEST_SECRET_FORM_ENCODED` | 検証キットの `.http` が `{{$processEnv ...}}` で読む (5 章) | ○ |
 
-`ConnectionStrings__SharePoint` と `M365Teams__*` の名前は、これから足す `Live/` のテストが読む名前としてここで決めます (ほかのコネクターの `Live/` が `ConnectionStrings__<名前>` を読むのに合わせた)。値が無ければ `Live/` のテストは飛ばします ([CLAUDE.md](../CLAUDE.md) の「守ること」)。
+`ConnectionStrings__SharePoint` と `M365Teams__*` の名前は、`Live/` のテストが読む名前です (ほかのコネクターの `Live/` が `ConnectionStrings__<名前>` を読むのに合わせた)。値が無ければ `Live/` のテストは飛ばします ([CLAUDE.md](../CLAUDE.md) の「守ること」)。
 
 ### ひな形 (`$HOME\.clb-m365-test\M365Test.ps1`)
 

@@ -58,6 +58,9 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Harness
             Column("Members", "担当", "personOrGroup", new JsonObject { ["allowMultipleSelection"] = true }),
             Column("Modified", "更新日時", "dateTime", new JsonObject { ["format"] = "dateTime" }, e => e["readOnly"] = true),
             Column("Calc", "計算", "calculated", new JsonObject { ["formula"] = "=1", ["outputType"] = "number" }),
+            //システムの列 (相手がリストでない参照。実物の列の定義の形)
+            Column("ItemChildCount", "Item Child Count", "lookup", new JsonObject { ["allowMultipleValues"] = false, ["allowUnlimitedLength"] = false, ["columnName"] = "ItemChildCount", ["listId"] = "", ["primaryLookupColumnId"] = "ID" }, e => e["readOnly"] = true),
+            Column("AppAuthor", "App Created By", "lookup", new JsonObject { ["allowMultipleValues"] = false, ["allowUnlimitedLength"] = false, ["columnName"] = "Title", ["listId"] = "AppPrincipals" }, e => e["readOnly"] = true),
             Column("Secret", "隠し", "text", null, e => e["hidden"] = true),
             Column("Site", "リンク", "hyperlinkOrPicture"));
 
