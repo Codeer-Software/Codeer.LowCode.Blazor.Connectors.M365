@@ -366,7 +366,9 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
   同じ日に、絞り込みを広げた後の Example の画面 (一覧・検索・集計) と、保存の失敗の見え方を担当者が確認: 編集中に SharePoint の画面で同じ行を更新 →「他のユーザーが更新しています…」で止まり上書きされない (`__spETag` の楽観ロック)・
   行を削除 →「更新に失敗しました」・1 行テキストに 300 文字 → Microsoft Graph が 400 `invalidRequest` (`Invalid request`。どの列かは言わない) で保存されない
 - 2026-12-11 の はい / いいえ の列の既定値: 画面で作った列は `defaultValue: {"value":"1"}` (はい) か `{"value":"0"}` (いいえ) を持つ。Graph で `boolean: {}` だけで作った列は `defaultValue` が null で、値を送らずに作った行は値なしになる (既定値がある列なら既定値が入る)。
-  既にある列に `PATCH columns/{id}` で `defaultValue: {"value":"0"}` を送っても、エラーにならずに付かなかった (付与用のアプリ)。画面の列の設定は、既定値が無い列を「はい」と表示する。作成のときに `defaultValue` を送った場合は未確認
+  既にある列に `PATCH columns/{id}` で `defaultValue: {"value":"0"}` を送っても、エラーにならずに付かなかった (付与用のアプリ)。画面の列の設定は、既定値が無い列を「はい」と表示する。
+  **列の作成 (`POST lists/{id}/columns`) に `defaultValue` を付けても、201 で列はできるが既定値は付かない** (使い捨てのリストで、はい / いいえ (`"1"`・`"0"`)・テキスト・数値・選択肢・日付のみ (固定の日と `formula: "=[Today]"`) の 8 列。
+  応答にも読み直した定義にも `defaultValue` が無く、値を送らずに作った行はどの列も項目なし)。既定値は SharePoint の画面で付ける。リストの作成 (`POST lists`) の `columns` に書いた場合は見ていない
 
 ### 公開資料で前提どおりと分かったこと (`Docs/M365-REQ-01.md`。実測ではない)
 

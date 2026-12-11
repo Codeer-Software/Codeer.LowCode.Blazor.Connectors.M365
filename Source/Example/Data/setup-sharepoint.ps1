@@ -149,15 +149,15 @@ $projectsListId = New-SampleList "${NamePrefix}Projects" @(
     @{ name = 'Status'; displayName = '状況'; choice = (Choice @('見込み', '提案中', '受注', '失注')) }
     @{ name = 'Amount'; displayName = '金額'; number = @{ decimalPlaces = 'none' } }
     @{ name = 'OrderDate'; displayName = '受注日'; dateTime = @{ format = 'dateOnly' } }
-    # 既定値を付ける (画面で作った はい / いいえ の列には必ず既定値がある。無いと、値を入れずに作った行が「値なし」になる)
+    # 既定値 (いいえ) を送るが、Microsoft Graph は列の作成の defaultValue を黙って捨てる (下の警告で、画面で付けてもらう)
     @{ name = 'Confirmed'; displayName = '確認済'; boolean = @{}; defaultValue = @{ value = '0' } }
     @{ name = 'Memo'; displayName = 'メモ'; text = @{ allowMultipleLines = $true; textType = 'plain' } }
 )
 
 # 取引先への参照の列 (相手のリストの ID が要るので、リストを作った後に足す)
 $projectColumns = (Invoke-Graph GET "sites/$SiteId/lists/$projectsListId/columns?`$select=id,name,defaultValue" $null).value
-# 確認済の列に既定値が付いたかを確かめる。Graph の PATCH で defaultValue を送っても、エラーにならずに付かなかった (2026-12-11 に実物で確認)。
-# 作成のときの defaultValue が効くかは未確認なので、付いていなければ画面で付けてもらう
+# 確認済の列に既定値が付いたかを確かめる。Microsoft Graph では既定値を付けられなかった (2026-12-11 に実物で確認。PATCH columns/{id} でも、
+# POST columns の作成でも、defaultValue はエラーにならずに捨てられる)。付いていなければ画面で付けてもらう
 $confirmed = $projectColumns | Where-Object { $_.name -eq 'Confirmed' } | Select-Object -First 1
 if ($confirmed -and -not $confirmed['defaultValue']) {
     Write-Warning "${NamePrefix}Projects の「確認済」の列に既定値がありません。SharePoint の画面で、列の設定 > 編集 から既定値を「いいえ」にして保存してください (無いと、値を入れずに作った行が「値なし」になります)。"
