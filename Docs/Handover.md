@@ -98,7 +98,7 @@ CLB のメンション (Extras の機能) が起きたら自動で Teams に送�
 1. **検証用のテナントを用意する**。SharePoint Online と Teams が使えるもの (管理者 1 人・利用者 2 人以上)。業務のデータのあるサイトは使いません。
    Microsoft 365 開発者プログラムのサンドボックスは資格のある会員だけなので、無ければ検証用の契約を使います。
    アプリの登録・サイトとリスト・Teams の準備までの手順は [TestEnvironment.md](TestEnvironment.md) (Claude Code に読ませて一緒に進められます)。
-   テナントの作り方 (開発者プログラムのサンドボックス) と進み具合は [Details/TestTenantSetup.md](Details/TestTenantSetup.md) (テナントは 2026-12-07 に作成済み。環境の構築は 2026-12-09 までに済み。Teams の通知のクリックで開くページだけ未着手)
+   テナントの作り方 (開発者プログラムのサンドボックス) と進み具合は [Details/TestTenantSetup.md](Details/TestTenantSetup.md) (テナントは 2026-12-07 に作成済み。環境の構築は 2026-12-11 までに済み)
 2. **実物で確かめる**。`M365-REQ-01-検証キット.zip` の `M365-REQ-01.http` (VS Code の REST Client で開く) に、項目の番号つきの要求が入っています。
    リストの作り方は [M365-REQ-01.md](M365-REQ-01.md) の「実測の準備と記録方法」。先に確かめる項目は [TODO.md](TODO.md) の 1
 3. **前提と違った所を直す**。コード・偽物のテストの応答の形・文書 (CLAUDE.md の「未確認」を「確かめたこと」へ)

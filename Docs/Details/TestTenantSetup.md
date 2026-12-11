@@ -25,8 +25,9 @@
 | 3.8 | 接続文字列を仕上げて確かめる | 済み (2026-12-09。環境変数の接続文字列の `SiteId`・`Lists`・`TimeZone` が接続情報のファイルと一致。実行用のアプリで `items?$expand=fields` が 5 つのリストとも 200。`ClbTest` は 15 行・`ClbTestParent` は 2 行・Customers / Orders / Many は 0 行。次ページなし) |
 | 3.9 | Teams の通知の準備 | 済み (クリックで開くページを除く。2026-12-09。配り方は組織のアプリ。タブのページを置くホストはまだ無いので、マニフェストには仮のホスト `example.com` を書き、クリックの確認は後回し。`webApplicationInfo.resource` は `api://<通知用のアプリのクライアント ID>`。マニフェスト・アイコン・zip を `$HOME\.clb-m365-test\TeamsApp\` に作り、検証キットの写しの `@manifestId` を埋めた。アプリケーション ID の URI を設定し、zip を組織のアプリとして上げ、利用者 A が入れた。`TeamsAppId` (Teams 管理センターのアプリ ID。マニフェストの `id` とは別の値だった) と検証キットの `@recipient`・`@catalogId` を埋めた。通知用のアプリ (API の許可なし) で利用者 A の UPN に通知を 1 つ送り、204。通知は利用者 A の Teams のアクティビティにすぐ出て、文面は「検証 さんがあなたをメンションしました」・「環境の確認の通知」・「環境の確認」の 3 行。クリックすると題が `CLB M365 Test` の画面 (仮のページ) が開いた。残り: タブのページを置いて、`subEntityId` が渡るかを見る) |
 | ([TestEnvironment.md](../TestEnvironment.md) の「ここまで済んだら」) | 実物を相手にしたテスト (`Live/`) | 済み (2026-12-11。3.4〜3.8 の「確かめ方」を流し直して通ることを見た後、テストを足して 25 件成功。終わった後、Customers・Orders・Many は 0 行・`ClbTest` は 17 行のまま) |
+| 3.9 の残り | タブのページ | 済み (2026-12-11。確認用のページを `gh-pages` ブランチから GitHub Pages に置き、マニフェストを版 1.0.1 (`$HOME\.clb-m365-test\TeamsApp\ClbM365Test-1.0.1.zip`) にして Teams 管理センターでアプリを更新。利用者 A の Teams に反映された後、通知のクリックでページが開き、`subEntityId` (`env-check-2`) と `entityId` (`app`) が出た。更新の前に送った通知から開いても同じページが開いて値が渡った) |
 
-構築の残りは、3.9 のタブのページと 3.10 の任意のものです。タブのページは GitHub Pages に置くことにし、2026-12-11 にページ・`gh-pages` ブランチ (手元)・版 1.0.1 のマニフェストと zip (`$HOME\.clb-m365-test\TeamsApp\ClbM365Test-1.0.1.zip`) まで用意した ([TestEnvironment.md](../TestEnvironment.md) の 3.9 の「タブのページを GitHub Pages に置く」の 1・3 が済み。2・4・5 がこれから)。次の作業は [TODO.md](../TODO.md) の 4 (Example・デザイナでの確認)。
+構築の残りは、3.10 の任意のものだけです。次の作業は [TODO.md](../TODO.md) の 4 (Example・デザイナでの確認)。
 
 ## 考え方
 

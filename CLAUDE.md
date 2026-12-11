@@ -296,7 +296,11 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - Teams (2026-12-09): API の許可を付けていないアプリの登録 + マニフェストの `TeamsActivity.Send.User` (`webApplicationInfo.resource` は `api://<クライアント ID>`) の Teams アプリを組織のアプリとして上げ、
   利用者が自分で入れた後、その利用者の UPN 宛ての `sendActivityNotification` が 204。通知はすぐアクティビティに出た (51・55)。
   文面は 3 行: `templateText` に `senderName` を入れたもの・`previewText`・`topic.value`。組織のアプリの `TeamsAppId` (Teams 管理センターのアプリ ID) はマニフェストの `id` と別の値で、
-  その ID のリンクのクリックで Teams アプリが開いた (52。タブは仮のページなので `subEntityId` が渡ったかは見ていない)
+  その ID のリンクのクリックで Teams アプリが開いた (52。このときのタブは仮のページ)
+- Teams のタブ (2026-12-11。52・53): 確認用のページ (`Docs/TeamsApp/TabCheck/index.html`。Teams の JavaScript SDK で `context.page.subPageId` を画面に出す) を GitHub Pages に置き、
+  マニフェストの `contentUrl`・`validDomains` をそのホストにして版を上げ、Teams 管理センターで組織のアプリを更新した。利用者 A の Teams に新しい版が反映され、
+  通知のクリックでタブにそのページが開き (GitHub Pages のページは Teams の iframe で開けた)、`subPageId` に通知の `subEntityId` (`env-check-2`)、`page.id` に `app` が出た (利用者 A の画面で担当者が確認)。
+  アプリを更新する前に送った通知 (`env-check-1`・`Live/` のテストの `/live-test/1?x=1&y=あ`) から開いても、新しいページが開いて値が渡った
 - 2026-12-11: **コネクター (`SharePointConnector`) を実物につないだ** (`Live/` のテスト 25 件が成功。リスト Customers / Orders / Many。接続は実行用のアプリ = `Sites.Selected` + `write`・シークレット):
   - 列の定義 → 表の定義 (種類・読み取り専用・インデックス・選択肢・参照の相手の表名)。システムの参照の列を入れない修正の後、列名の重複なし
   - 読み出し: 値の型と空の値・行の ID の指定 (無い行は 0 行)・インデックス付きの文字 / 数値の一致 (`'` `&` `#` `%` を含む値も。大文字・小文字の違う行はメモリの絞り直しで落ちる)・
@@ -329,7 +333,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 文字の `eq` の照合のうち、濁点・半濁点・長音・結合文字・末尾の空白など `ClbTest` の 6 行で見ていないもの (33)。SharePoint が区別して落とす行があれば、メモリの絞り直しでは戻せない
 - 5,000 行を超えるリストの全件の読み出し・絞り込み・並び (18。今日の `$filter`・`$orderby` はどれも 17 行のリストで見たもの)・インデックスの無い参照の列の絞り込み (35)・日時の列にインデックスを付けたときの範囲 (37)
 - `Sites.Selected` で付与が `read` だけのときに書き込みが断られること・`Lists.SelectedOperations.Selected` (44・45。`write` の付与での読み書きは確認済み)
-- Teams: クリックでタブのページに `subEntityId` が渡って目的の画面まで進むか (届くこととアプリが開くことは確認済み)・アプリを入れていない利用者への送信 (56)・
+- Teams: タブのページからアプリの目的の画面まで進むか (ページに `subEntityId` が渡る所までは確認済み。Example を作ってから)・デスクトップ版 / モバイル版の Teams でのクリック・アプリを入れていない利用者への送信 (56)・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
 - デザイナのメニュー・デザインチェック (GUI では動かしていない)
 
