@@ -69,7 +69,23 @@
 ## 3. メンションの通知を Teams に送る結線
 
 `TeamsNotifier` は通知を 1 つ送る部品だけ。メンション (Extras の RichText) から Teams へ送るには Extras の側に通知先を足す口が要る
-(`M365-Design.md` の 5 章の案。メンションの機能は公開済み (Extras 0.38.0・Extras.Server 0.40.0・Extras.Designer 0.38.0 に型が入っていることを 2026-12-14 に確認) だが、公開されているのはメールでの通知で、届け方を足す口はまだ無いので未着手)。
+(メンションの機能は公開済み (Extras 0.38.0・Extras.Server 0.40.0・Extras.Designer 0.38.0) だが、公開されているのはメールでの通知で、届け方を足す口はまだ無い。2026-12-14 に Extras のソースで確認)。
+
+2026-12-14 に決めた進め方:
+
+- **Teams へ送る処理はこのリポ (Connectors.M365) に置く。** Extras の文書 (`docs/MentionNotification.md` の段階 7) は Extras に実装する形で書かれているが、古い。Extras は届け方を差し込む口だけを持つ
+- Extras の変更は Extras の担当 (Extras 用の Claude Code) に頼む。依頼書は [ExtrasNotifierRequest.md](ExtrasNotifierRequest.md) (届け方のインターフェース `IPersonalNotifier`・`RichTextFieldDesign` の届け方の設定・`MentionApi` の対応表)。
+  名前と形は提案で、Extras の側の結論に合わせる
+- メールなしで Teams だけの通知もできる形にする。Teams の文面にレコードの値は載せない (送った人の名前と元のレコードの場所だけ)
+- このリポの側の実装は、新しいパッケージに置く (`M365.Server` は本体だけに依存するまま。Extras.Server は依存が重いので、SharePoint だけ使う人に付いてこないようにする)。
+  パッケージの名前は未決 (候補は `Codeer.LowCode.Blazor.Connectors.M365.Extras`)
+
+残り (Extras の口ができてから):
+
+- 新しいパッケージのプロジェクトと、`IPersonalNotifier` を実装する `TeamsMentionNotifier`・偽物のテスト
+- Example: Extras を新しい版に上げる (いまは 0.37.0 / 0.39.0 でメンションより前)・`ExtrasApiTable` に `MentionApi` と届け方の対応表・appsettings の Teams の設定・
+  AppUser に Teams の宛先 (UPN) の項目・Project に RichTextField と候補の一覧・見本のリスト `ClbSampleProjects` に本文の列
+- 実物での確認: 利用者 A をメンションして保存 → Teams に届く → クリックで案件の詳細が開く (リンクの形 `/Main/Project/<行の ID>` は確認済み)
 
 ## 4. Example・DesignerTest
 

@@ -195,7 +195,8 @@ Web アプリは `FromDeployedDesign`、デザイナは `FromProject` で読む�
 - `templateParameters` の名前 `actor` は Teams の予約 (アプリ専用の呼び出しではアプリの名前が入る。REQ-01 の 51)。例・ひな型は `senderName`
 - `SendAsync` は例外を投げずに結果 (`Sent` / `Failed` / `Unknown`) で返す (ホストのサービスは失敗で例外を投げない)。作るとき (`new`) の設定の誤りと、cancellationToken での取り消し (OperationCanceledException) だけは例外。やり直しの待ち時間は取り消しを見ない
 - やり直すのは 429 だけ。応答なし・5xx は `Unknown`
-- **メンション (Extras の RichText) への結線はしていない。** `M365-Design.md` の 5 章の案 (Extras に通知先の口を足す) は Extras の変更が要る。メンションの機能は公開済み (Extras 0.38.0・Extras.Server 0.40.0・Extras.Designer 0.38.0 に型が入っていることを 2026-12-14 に確認) だが、公開されているのはメールでの通知で、届け方を足す口はまだ無いので未着手。
+- **メンション (Extras の RichText) への結線はしていない。** `M365-Design.md` の 5 章の案 (Extras に通知先の口を足す) は Extras の変更が要る。メンションの機能は公開済み (Extras 0.38.0・Extras.Server 0.40.0・Extras.Designer 0.38.0 に型が入っていることを 2026-12-14 に確認) だが、公開されているのはメールでの通知で、届け方を足す口はまだ無い。
+  2026-12-14 に、Teams へ送る処理はこのリポに置き、Extras には届け方を差し込む口だけを頼むと決めた (依頼書は `Docs/ExtrasNotifierRequest.md`。Extras の変更は Extras の担当がする。進め方と残りは `Docs/TODO.md` の 3)。
   いまはホストが自分のコードから呼ぶ部品だけ
 
 ## Designer
