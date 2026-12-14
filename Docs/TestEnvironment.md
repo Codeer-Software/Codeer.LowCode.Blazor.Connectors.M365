@@ -326,6 +326,25 @@ Pleasanter 版はリストに当たるサイトもテストが作りますが、
 
 2026-12-11 に、この手順でページが開いて値が出ました。アプリを更新する前に送った通知から開いても、新しいページが開きます。
 
+#### 通知から Example の目的の行まで進む (2026-12-14 に実施)
+
+確認用のページは、受け取った `subEntityId` がアプリの中のパスの形 (`/ページフレーム/モジュール/ID`) なら、「アプリで開く」ボタンを出します。
+押すと Teams の JavaScript SDK の `app.openLink` で、**そのページを見ている PC で動いている Example** (`http://localhost:5085` + パス) がブラウザに開きます ([Teams.md](Teams.md) の 4 の「アプリをブラウザで開くリンクを出すだけのページ」の形)。
+ページは GitHub Pages のままで、マニフェストは変えません (Teams 管理センターでの更新は要りません)。Example を公開のホストに置く必要もありません。
+
+1. 担当者: Example を起動する ([Example.md](Example.md) の 6)。利用者 A の Teams (Web 版) を、同じ PC のブラウザで開く
+2. Claude Code: 見本の案件の行の ID を調べ、`subEntityId` を `/Main/Project/<行の ID>` にした通知を送る (3.9 の確かめ方の要求の `env-check-1` を置き換える)
+
+   ```powershell
+   . "$HOME\.clb-m365-test\M365Test.ps1"; Invoke-M365Graph Runtime GET "sites/$($M365Test.SiteId)/lists/ClbSampleProjects/items?`$expand=fields(`$select=Title)&`$top=3"
+   ```
+
+3. 担当者: 通知をクリックし、タブのページの「アプリで開く URL」に `http://localhost:5085/Main/Project/<行の ID>` とボタンが出るか、ボタンでブラウザにその行の詳細の画面が開くかを見る
+
+- 開く先は localhost だけです。Example を別のポートで動かすときは、マニフェストの `contentUrl` に `?app=http://localhost:<ポート>` を付けます (localhost 以外の値は受け付けません。この道は試していません)
+- 2026-12-14 に、この手順で案件の詳細の画面まで開きました (REQ-01 の「実測の準備」7 の 4 段階目。Teams は Web 版)
+- Example を Teams のタブの中 (iframe) にそのまま出す形は試していません。Example を `https://localhost` で動かし、認証と antiforgery の Cookie を `SameSite=None; Secure` にし、iframe に出せるヘッダーにして、マニフェストの `contentUrl` を変える必要があります
+
 ### 3.10 後で足すもの (任意)
 
 REQ-01 の試験で要るときに足します。どれも構築の完了には要りません。
