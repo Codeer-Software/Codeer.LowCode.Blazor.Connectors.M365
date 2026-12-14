@@ -382,6 +382,8 @@ REQ-01 の試験で要るときに足します。どれも構築の完了には�
 3. Claude Code: 環境変数 `M365Test__CertificateThumbprint` に拇印を入れて `Live/` のテストを流す (`Set-M365TestEnvironment` は、4 章のファイルに `CertThumbprint` があればこの環境変数も入れる。ひな形には入れていない)。
    `Live/LiveCertificateTest` が、接続文字列のシークレットを拇印に置き換えた接続で読む。行の準備 (`LiveFixture`) はシークレットのまま
 
+通知用のアプリでも確かめるなら、同じ `.cer` を通知用のアプリの登録にも上げ、環境変数 `M365Teams__CertificateThumbprint` に拇印を入れて `LiveTeamsTest` を流します (`--filter "FullyQualifiedName~.LiveTeams"`。通知が 2 つ届く)。2026-12-14 に `Sent`。
+
 証明書を消すときは、証明書の管理 (`certmgr.msc`) の 個人 > 証明書 と、アプリの登録の一覧の両方から消します。
 
 ### ここまで済んだら
@@ -439,6 +441,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build --filter "Full
 | `M365Test__RuntimeSecret` | 実行用のアプリのシークレット | ○ |
 | `M365Test__GrantSecret` | 付与用のアプリのシークレット (構築のときだけ) | ○ |
 | `M365Test__CertificateThumbprint` | 実行用のアプリに上げた証明書の拇印 (3.10 の証明書を作ったときだけ)。`Live/LiveCertificateTest` が読む。無ければそのテストは飛ばす | |
+| `M365Teams__CertificateThumbprint` | 通知用のアプリに上げた証明書の拇印 (同じ証明書でよい)。`LiveTeamsTest` の証明書のテストが読む。無ければそのテストは飛ばす | |
 | `M365Teams__TenantId`・`M365Teams__ClientId`・`M365Teams__TeamsAppId` | `TeamsNotificationSettings` の各項目。`Live/` のテストが読む | |
 | `M365Teams__ClientSecret` | 通知用のアプリのシークレット (`TeamsNotificationSettings.ClientSecret`) | ○ |
 | `M365Teams__RecipientUserId`・`M365Teams__TabEntityId` | 通知のテストの宛先 (利用者 A の UPN) とタブ | |

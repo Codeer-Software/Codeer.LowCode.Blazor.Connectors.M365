@@ -38,5 +38,29 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.LiveTeams
 
             Assert.That(result.Status, Is.EqualTo(TeamsNotificationStatus.Sent), $"{result.ErrorKind}");
         }
+
+        //シークレットの代わりに証明書 (アプリの登録に上げた証明書の拇印。秘密鍵つきでこのマシンの証明書ストアにある) で送る。
+        //M365Teams__CertificateThumbprint が無ければ Ignore (Docs/TestEnvironment.md の 3.10)
+        [Test]
+        public async Task 証明書で通知を送ると受け付けられる()
+        {
+            var settings = new TeamsNotificationSettings { TenantId = Get("TenantId"), ClientId = Get("ClientId"), ClientCertificateThumbprint = Get("CertificateThumbprint"), TeamsAppId = Get("TeamsAppId") };
+            var recipient = Get("RecipientUserId");
+            var tab = Get("TabEntityId");
+            var notifier = new TeamsNotifier(settings);
+
+            var result = await notifier.SendAsync(new TeamsActivityNotification
+            {
+                RecipientUserId = recipient,
+                ActivityType = "mentioned",
+                TopicText = "Live テスト (証明書)",
+                PreviewText = "自動テストからの通知 " + DateTime.Now.ToString("HH:mm:ss"),
+                TemplateParameters = { ["senderName"] = "自動テスト" },
+                TabEntityId = tab,
+                SubEntityId = "/live-test/2",
+            });
+
+            Assert.That(result.Status, Is.EqualTo(TeamsNotificationStatus.Sent), $"{result.ErrorKind}");
+        }
     }
 }
