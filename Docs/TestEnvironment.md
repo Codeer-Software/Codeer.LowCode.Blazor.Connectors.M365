@@ -384,7 +384,17 @@ REQ-01 の試験で要るときに足します。どれも構築の完了には�
 4. Claude Code: リストだけのアプリで、付与したリストの読み書きと、付与していないリスト (`ClbTest`)・サイトのリストの一覧がどう返るかを見て、使い捨てのリストを付与用のアプリで消す
 
 結果: 付与したリストは読み書きとも通る。付与していないリストの行の一覧は 200 で 0 行、書き込みは 403 ([CLAUDE.md](../CLAUDE.md) の「実物のテナントで確かめたこと」)。
-検証用のリスト (`ClbTest` など) には付与しません (権限の継承が切れるため)。
+`ClbTest`・`ClbTestParent` には付与しません (権限の継承が切れるため)。
+
+コネクターをこのアプリでつなぐテスト (`Live/LiveListScopedTest`。2026-12-14 に実施) のために、検証用の **Customers にだけ** `write` を付与して残してあります (Orders・Many には付与しません。付与していないリストが 0 行に見えることを確かめるため)。
+
+```powershell
+. "$HOME\.clb-m365-test\M365Test.ps1"; Invoke-M365Graph Grant POST "sites/$($M365Test.SiteId)/lists/$($M365Test.ListIds['Customers'])/permissions" (@{ roles = @('write'); grantedTo = @{ application = @{ id = $M365Test.ListClientId } } } | ConvertTo-Json -Depth 5 -Compress)
+```
+
+- この付与で Customers は権限の継承が切れました。実行用のアプリ (サイトへの `write`) は、その後も `Live/` のテストが全部通ります
+- 元に戻すには、付与を消し (`DELETE sites/{siteId}/lists/{listId}/permissions/{付与の ID}`)、SharePoint の画面の リストの設定 > このリストに対する権限 で「固有の権限の削除」(継承に戻す) を押します (戻す操作は試していません)
+- テストは、環境変数 `M365Test__ListClientId`・`M365Test__ListSecret` があるときだけ流れます (`Set-M365TestEnvironment -List`)
 
 #### 証明書 (2026-12-14 に実施)
 
@@ -458,6 +468,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build --filter "Full
 | `ConnectionStrings__SharePoint` | コネクターの接続文字列の全体 (`Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...;SiteId=...;Lists=...;TimeZone=Asia/Tokyo`)。`Live/` のテストが読む | ○ |
 | `M365Test__RuntimeSecret` | 実行用のアプリのシークレット | ○ |
 | `M365Test__GrantSecret` | 付与用のアプリのシークレット (構築のときだけ) | ○ |
+| `M365Test__ListClientId`・`M365Test__ListSecret` | リストだけのアプリのクライアント ID とシークレット (3.10 のリストだけのアプリを作ったときだけ)。`Live/LiveListScopedTest` が読む。無ければそのテストを飛ばす |
 | `M365Test__CertificateThumbprint` | 実行用のアプリに上げた証明書の拇印 (3.10 の証明書を作ったときだけ)。`Live/LiveCertificateTest` が読む。無ければそのテストは飛ばす | |
 | `M365Teams__CertificateThumbprint` | 通知用のアプリに上げた証明書の拇印 (同じ証明書でよい)。`LiveTeamsTest` の証明書のテストが読む。無ければそのテストは飛ばす | |
 | `M365Teams__TenantId`・`M365Teams__ClientId`・`M365Teams__TeamsAppId` | `TeamsNotificationSettings` の各項目。`Live/` のテストが読む | |

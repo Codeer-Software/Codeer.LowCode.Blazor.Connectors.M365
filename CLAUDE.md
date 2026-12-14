@@ -75,9 +75,10 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
   `Harness/TestDesign`: リストの列の定義 (Customers / Orders / Many) とモジュールのデザイン。データソース名は `SP`
-- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (29 件・1 分半)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
+- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (31 件・1 分半)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
   `Live/LiveFixture` が検証用のサイトのリスト Customers / Orders / Many (画面で作っておく。3.7) に行を入れ、最後に消す。準備と結果の確かめは Microsoft Graph を直接呼ぶ (コネクターを通さない)。
   3 つのリストに最初から行があれば、消さずに失敗する (前の実行の残りを消すときだけ `M365Test__ClearLists=1`)。`LiveTeamsTest` は流すたびに宛先の利用者へ通知を 1 つ送る (証明書の拇印の環境変数もあれば 2 つ)。
+  `LiveListScopedTest` は、リストだけのアプリの環境変数 (`M365Test__ListClientId`・`M365Test__ListSecret`) があるときだけ流れ、そのアプリに Customers への `write` が付与してあり Orders には付与していないことが前提。
   `LiveHarness` = 実物 + 本物のコネクター + 本体の `ModuleDataIO` (モジュールのデザインは偽物のテストと同じ `TestDesign`)
 - `LiveBig/`: 実物の 5,100 行のリストをコネクターで読むテスト (4 件)。検証用の Customers に 5,100 行を入れて最後に消すので 14 分ほどかかる。`[Explicit]` なので普段の実行には混ざらず、名指しで流す
   (`dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build --filter "FullyQualifiedName~.LiveBig"`)。流している間は `Live/` を流せない (Customers が空でないと失敗する)。
@@ -227,7 +228,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 - 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。119 件)
 - 実物の 5,100 行のリストを相手にした自動テスト (`LiveBig/`。4 件。2026-12-11 に全部成功。名指しで流す)
-- 実物のテナントを相手にした自動テスト (`Live/`。29 件。2026-12-14 に全部成功。下の「コネクターを実物につないだ」と「証明書での接続」)
+- 実物のテナントを相手にした自動テスト (`Live/`。31 件。2026-12-14 に全部成功。下の「コネクターを実物につないだ」・「証明書での接続」・「リストだけのアプリでコネクターをつないだ」)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer`・Example・`.DesignerTest` のビルド (VS の MSBuild)
 - デザイナの画面で、メニュー「SharePoint のメタ情報を更新」が実物から取って成功し、その後のデザインチェックに SharePoint 関係の指摘が出ないこと (2026-12-11。Example のデザインで担当者が確認)
 - デザイナの GUI テスト (`.DesignerTest`。5 件。2026-12-11 に全部成功): メタ情報が無いときのデザインチェックの案内と行のダブルクリック・メタ情報があるときは案内なし・`Lists` が空なら案内なし・
@@ -358,6 +359,9 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
     **列の定義は付与していないリストでも 200 で全部 (42 列) 返り、サイトのリストの一覧も 200 で全部のリスト (10 個) の名前が返った** (使い捨てのリストを消した後も 200)。サイトそのもの (`GET sites/{siteId}`) とルートのサイトは 403
   - リストへの付与は権限の継承を切る: 付与の後のリストの付与の一覧に、サイトのグループ (所有者・メンバー・閲覧者) の権限がリストの側に写って並んだ。サイトへの `write` を持つ実行用のアプリは、その後もそのリストを読めた
   - だから、この許可でつなぐときは、接続文字列の `Lists` に付与していないリストを書いても例外にならず、行が無いように見える
+  - 同じ日に、**リストだけのアプリでコネクターをつないだ** (`Live/LiveListScopedTest`。検証用のリスト Customers にそのアプリへの `write` を付与し、Orders には付与していない):
+    付与した Customers は、コネクターで読めて (インデックス付きの列の一致・行の ID の指定・全部)、作成・更新・削除ができた。付与していない Orders (実行用のアプリでは行が読める) は、**コネクターでも例外にならず 0 行**。
+    この付与で、検証用の Customers は権限の継承が切れた (実行用のアプリでは今までどおり読み書きできる)
 - 証明書での接続 (2026-12-14。43): 自己署名の証明書 (RSA 2048・秘密鍵は書き出せない設定で `CurrentUser\My`) の公開鍵を実行用のアプリの登録に上げ、接続文字列をシークレットなしの `ClientCertificateThumbprint` にして、
   コネクターで実物のリストを読めた (`Live/LiveCertificateTest`。環境変数 `M365Test__CertificateThumbprint` が無ければ飛ばす)。コネクターが自分で作るアサーション (`PS256`・`x5t#S256`・`aud` = トークンのエンドポイントの URL) を Microsoft Entra ID が受け付けた。
   同じ日に、同じ証明書を通知用のアプリの登録にも上げ、`TeamsNotifier` が証明書 (`ClientCertificateThumbprint`) で送って `Sent` (`LiveTeamsTest`。環境変数 `M365Teams__CertificateThumbprint` が無ければ飛ばす)
