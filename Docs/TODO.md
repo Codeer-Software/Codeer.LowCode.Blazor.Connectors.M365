@@ -68,7 +68,7 @@
 ## 3. メンションの通知を Teams に送る結線
 
 `TeamsNotifier` は通知を 1 つ送る部品だけ。メンション (Extras の RichText) から Teams へ送るには Extras の側に通知先を足す口が要る
-(`M365-Design.md` の 5 章の案。Extras のメンションの機能がまだ公開されていないので未着手)。
+(`M365-Design.md` の 5 章の案。メンションの機能は公開済み (Extras 0.38.0・Extras.Server 0.40.0・Extras.Designer 0.38.0 に型が入っていることを 2026-12-14 に確認) だが、公開されているのはメールでの通知で、届け方を足す口はまだ無いので未着手)。
 
 ## 4. Example・DesignerTest
 
