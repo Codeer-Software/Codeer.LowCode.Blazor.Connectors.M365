@@ -45,7 +45,7 @@ namespace LowCodeApp.Server.Infrastructure
             foreach (var result in results.Where(e => e.Exception != null))
             {
                 result.ExceptionMessage = ToClientMessage(result.Exception!, context);
-                //SharePoint が保存を断った (400)。文字数の超過・形式の誤り・一意の値の重なり・列の検証のどれでも 400 で、Microsoft Graph はどの列が原因かを言わないことが多いので、入力を見直すように伝える (本番の文言は「サーバーでエラー」で、入力の問題だと分からない)
+                //SharePoint が保存を断った (400)。文字数の超過・形式の誤り・一意の値の重複・列の検証のどれでも 400 で、Microsoft Graph はどの列が原因かを言わないことが多いので、入力を見直すように伝える (本番の文言は「サーバーでエラー」で、入力の問題だと分からない)
                 if (IsRejectedBySharePoint(result.Exception)) result.ExceptionMessage = RejectedBySharePointText + " " + result.ExceptionMessage;
             }
             foreach (var result in results.Where(e => e.UnrevertedRecords.Count != 0 && !string.IsNullOrEmpty(e.ExceptionMessage)))
