@@ -8,11 +8,11 @@
 		<Version>0.1.0</Version>
 		<Authors>Codeer</Authors>
 		<Company>Codeer</Company>
-		<Description>Microsoft 365 connector for Codeer.LowCode.Blazor. Binds modules to SharePoint Online lists as a data source (list, search, create, update and delete through Microsoft Graph with an app registration) and sends activity feed notifications to Microsoft Teams users.</Description>
+		<Description>Microsoft 365 connector for Elaphos. Binds modules to SharePoint Online lists as a data source (list, search, create, update and delete through Microsoft Graph with an app registration) and sends activity feed notifications to Microsoft Teams users.</Description>
 		<PackageProjectUrl>https://github.com/Codeer-Software/Codeer.LowCode.Blazor.Connectors.M365</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/Codeer-Software/Codeer.LowCode.Blazor.Connectors.M365</RepositoryUrl>
 		<RepositoryType>git</RepositoryType>
-		<PackageTags>Blazor;LowCode;Codeer;Microsoft365;SharePoint;Teams;Connector</PackageTags>
+		<PackageTags>Blazor;LowCode;Codeer;Elaphos;Microsoft365;SharePoint;Teams;Connector</PackageTags>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageRequireLicenseAcceptance>True</PackageRequireLicenseAcceptance>
 		<PackageReadmeFile>README.md</PackageReadmeFile>

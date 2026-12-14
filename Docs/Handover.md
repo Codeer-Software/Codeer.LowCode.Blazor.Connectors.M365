@@ -4,7 +4,7 @@ Codeer.LowCode.Blazor.Connectors.M365 の作業を引き継ぐ人が、最初に
 
 ## これは何か
 
-Codeer.LowCode.Blazor (CLB) を Microsoft 365 につなぐパッケージです。機能は 2 つで、片方だけでも使えます。
+Elaphos (旧称 Codeer.LowCode.Blazor・略称 CLB) を Microsoft 365 につなぐパッケージです。機能は 2 つで、片方だけでも使えます。
 
 | 機能 | 内容 | 使い方の文書 |
 |---|---|---|

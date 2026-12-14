@@ -1,6 +1,6 @@
 # Codeer.LowCode.Blazor.Connectors.M365
 
-[Codeer.LowCode.Blazor](https://github.com/Codeer-Software/Codeer.LowCode.Blazor.Manual) を Microsoft 365 につなぐコネクターです。
+[Elaphos](https://github.com/Codeer-Software/Codeer.LowCode.Blazor.Manual) (NuGet: `Codeer.LowCode.Blazor`) を Microsoft 365 につなぐコネクターです。
 
 - **SharePoint Online のリスト**をデータソースの 1 つとして登録すると、DB のテーブルと同じ手順でリストからモジュールを作れます。
   一覧・検索・詳細・保存といったいつもの操作が、そのまま SharePoint のリストの読み書きになります

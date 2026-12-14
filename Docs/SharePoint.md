@@ -1,6 +1,6 @@
 # SharePoint リストのコネクター
 
-SharePoint Online のリストを Codeer.LowCode.Blazor のデータソースにします。モジュールの一覧・検索・詳細・保存が、リストの行の読み書きになります。
+SharePoint Online のリストを Elaphos のデータソースにします。モジュールの一覧・検索・詳細・保存が、リストの行の読み書きになります。
 
 - 読み書きは Microsoft Graph (v1.0)。Microsoft Entra ID のアプリの登録で、アプリとしてつなぎます
 - リストの列がそのままテーブルの列として見えます。デザイナでは DB のテーブルと同じ手順でモジュールを作れます
