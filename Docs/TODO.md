@@ -78,9 +78,21 @@
   名前と形は提案で、Extras の側の結論に合わせる
 - メールなしで Teams だけの通知もできる形にする。Teams の文面にレコードの値は載せない (送った人の名前と元のレコードの場所だけ)
 - このリポの側の実装は、新しいパッケージに置く (`M365.Server` は本体だけに依存するまま。Extras.Server は依存が重いので、SharePoint だけ使う人に付いてこないようにする)。
-  パッケージの名前は未決 (候補は `Codeer.LowCode.Blazor.Connectors.M365.Extras`)
+  パッケージの名前は `Codeer.LowCode.Blazor.Connectors.M365.Extras` (2026-12-14 に担当者が決めた)
 
-残り (Extras の口ができてから):
+Extras の側の口 (2026-12-14):
+
+- Extras のブランチ `feature/mention` に実装された (コミット `fda6f26`。プッシュ・版上げはまだ)。結論は依頼書の末尾の「Extras からの回答」。
+  型は提案のまま (`Codeer.LowCode.Blazor.Extras.Server.Notification` の `IPersonalNotifier` ほか)。デザインは `"MentionNotifiers": { "Items": [ { "Name": "Teams", "AddressField": "…" } ] }`。
+  ホストは `new MentionApi(mail, createSender, openScope, createNotifier)` の 4 つ目に対応表を渡す
+- こちらで確かめたこと: 依頼書の「要ること」1〜6 をソースで読み、受け入れの 1〜7 に当たるテストがあることを見て、手元でビルドして流した
+  (`dotnet test … --filter "FullyQualifiedName~Mention|FullyQualifiedName~RichTextFieldDesignCheck"` で 148 件成功)。Extras のテストの全体・デザイナの編集の画面・ブラウザでの通しは見ていない
+- こちらの実装が合わせること: **同じ届け方の `SendAsync` が別々の要求から同時に呼ばれる** (届け方は同時に呼ばれても動くこと)・`cancellationToken` は `CancellationToken.None` が渡る・
+  Extras は時間切れも再送も掛けない・`Sent` 以外の `Message` はサーバーのログに出る・`RecipientAddress` は前後の空白を除いた値で、空の人は呼ばれない
+- **版の番号が上がっていない**: `feature/mention` をビルドしてできる nupkg は `Extras.0.38.0`・`Extras.Server.0.40.0`・`Extras.Designer.0.38.0` で、公開済みのものと同じ番号で中身が違う。
+  そのまま手元の参照先に置くと、同じ番号の公開版と取り違える (NuGet のキャッシュは番号で見るので、どちらか先に入った方が使われる)。出るまでの間は、別の番号を付けて作る (`dotnet pack -p:Version=<手元だけの番号>`) か、Extras の側で版を上げてもらう
+
+残り:
 
 - 新しいパッケージのプロジェクトと、`IPersonalNotifier` を実装する `TeamsMentionNotifier`・偽物のテスト
 - Example: Extras を新しい版に上げる (いまは 0.37.0 / 0.39.0 でメンションより前)・`ExtrasApiTable` に `MentionApi` と届け方の対応表・appsettings の Teams の設定・

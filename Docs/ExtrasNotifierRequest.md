@@ -197,3 +197,36 @@ Extras の側の確認に使えるように、こちらの使い方を書きま�
 3. 届け方の受け付けた数を、応答・監査ログにどう出すか
 4. 裏の送信の取り消し (`cancellationToken`) に何を渡すか (渡すものが無ければ `CancellationToken.None`)
 5. 出す版の番号 (Extras・Extras.Server・Extras.Designer)。こちらは、出るまでの間、Extras をビルドしてできる nupkg を手元の参照先にして進めます
+
+## Extras からの回答 (2026-12-14)
+
+依頼の内容を Extras のブランチ `feature/mention` に実装しました (コミット `fda6f26`。プッシュはまだで、版も上げていません)。「要ること」は、どれも依頼のとおりの動きです。詳しい内容は Extras の文書にあります。
+
+- 設定のしかた・動き・ホストの結線・届け方の側の約束: Extras の `docs/RichTextField.md` の「メール以外の届け方 (Teams など)」
+- 形と、決めた理由: Extras の `docs/MentionNotification.md` の「メール以外の届け方を差し込む口」
+
+### 「決めてほしいこと」の結論
+
+| 論点 | 結論 |
+|---|---|
+| 1. インターフェースと型の名前・名前空間 | 提案のまま (`Codeer.LowCode.Blazor.Extras.Server.Notification` の `IPersonalNotifier`・`PersonalNotification`・`PersonalNotifyResult`・`PersonalNotifyStatus`。プロパティも提案のまま)。足したのは `PersonalNotificationKinds.Mention` (`Kind` に入る "Mention" の定数) だけ |
+| 2. デザインの設定の形と名前 | プロパティの名前 `MentionNotifiers` と、届け方 1 つの型 `MentionNotifierSetting { Name, AddressField }` は提案のまま。**プロパティの型は、リストそのものではなく、`Items` にリストを持つ入れ物 (`MentionNotifiers` クラス) に変えました** (デザイナが、プロパティの型ごとに編集の画面を選ぶため。Extras の今あるフィールドと同じ形)。デザインの JSON は `"MentionNotifiers": { "Items": [ { "Name": "Teams", "AddressField": "TeamsUpn" } ] }` |
+| 3. 届け方の受け付けた数 | 応答は `MentionNotifyResponse.NotifierAcceptedCount` (届け方ごとの人数の合計。`AcceptedCount` は今のまま、メールの数)。監査ログは、Detail に届け方ごとの数 `MentionNotifier:名前=件数`、対象の操作に `MentionNotifier:フィールド名` (通知メールを設定したフィールドは、今の `MentionMail:フィールド名` と `MentionMail=件数` も残る)。宛先と `Message` は残さない |
+| 4. `cancellationToken` | `CancellationToken.None` (Extras は停止の合図を持っていない)。ホストの停止で止めたいときは、ホストが届け方を作るときに停止の合図を渡してください |
+| 5. 出す版の番号 | 未定です。版を上げるのは Extras のリリースの担当者で、この作業では上げていません。出るまでは、`feature/mention` をビルドした nupkg を使ってください |
+
+### 提案から変えた所・足した所
+
+- **コンストラクター**: `new MentionApi(mail, createSender, openScope, createNotifier)` (4 つ目が対応表 `Func<string, IPersonalNotifier?>`)。引数 2 つ・3 つの今の呼び出しは、そのまま通ります。メールの送信履歴を取らないなら、3 つ目に null を渡します。メールを使わないホストでも、前の 2 つは要ります。
+- **設計チェック**: `RichTextFieldDesign:11` = 届け方の名前が空か、同じ名前が 2 つ以上 / `:12` = 宛先の項目が空か、一覧が読むモジュールに無い。宛先の項目が値を持つフィールドでないときは、今ある `:10`。同じ名前の届け方が 2 つあると同じ人に 2 回送られるので、指摘に足しました。
+- **設定の揃っていない届け方は、実行のときに使いません** (名前が空・宛先の項目が空・宛先の項目が、一覧が読むモジュールの値を持つフィールドでない)。エラーにはなりません。
+- **送る順**: メールと、届け方ごとの送信は、互いを待たずに並べて送ります (1 つの届け方の中は 1 人ずつ順に)。時間の上限は掛けていません。そのため、**同じ届け方の `SendAsync` が、別々の要求から同時に呼ばれることがあります。**
+- **対応表を引く時**: 要求の中 (応答を返す前) で、届け方ごとに 1 回引きます (その届け方の宛先のある人が 1 人もいなければ引きません)。null を返した・例外を出した届け方は送らず、ログに出します。対応表なしのホストは、ログに 1 回だけ出します。
+- **ログ**: `Sent` 以外と例外は、届け方の名前・宛先の人のユーザー Id・`Status`・`Message` (例外はそのメッセージ) を、サーバーのログにエラーで出します。結果が null のときも失敗として出します。
+- **`RecipientAddress`** は、前後の空白を除いた値です。空の人は呼びません。
+- **要求の中での例外** (宛先の行を読めない・メールの文面を作れないなど) は、今までどおり要求の失敗で、メールも届け方も送りません。「片方の失敗でもう片方を止めない」は、送る段階の話です。
+
+### 確かめたこと
+
+- 受け入れの 1〜7 は、テストで通しました (記録するだけの `IPersonalNotifier`。`MentionApiDbTest.Notifier.cs` と `RichTextFieldDesignCheckTest`)。今までのテスト (メールだけ) は、テストの中身を変えずに通っています。
+- 確かめていないこと: 実物の届け方 (Teams)・デザイナの編集の画面を実際に操作すること・ブラウザでの通し。
