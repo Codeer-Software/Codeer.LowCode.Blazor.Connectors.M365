@@ -345,6 +345,13 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
   - リストの作成に書いた `validation` は効いたが、列の定義を読み直すと `validation` は null で返った (`$select` に書いても)。`validation.descriptions` に書いた文言は応答に出ず、SharePoint の既定の文言だった。
     `enforceUniqueValues`・`indexed` は読み直しても true
   - リストの検証 (リスト全体の式) は見ていない (Microsoft Graph で設定する口を確かめていない)。コネクター・Example を通したときの画面の文言も見ていない
+- `Lists.SelectedOperations.Selected` (2026-12-14。45。この許可だけを同意した別のアプリの登録。付与用のアプリで使い捨てのリストを作り、`POST sites/{siteId}/lists/{listId}/permissions` に `{"roles":["write"],"grantedTo":{"application":{"id":"<クライアント ID>"}}}` で付与 (201) して、最後にリストを消した):
+  - 付与したリスト: リストそのもの・列の定義 (コネクターと同じ `$select`)・行の一覧 (`$expand=fields`・`$top`)・行 1 つ・`$batch` の中の読み出し・行の作成・更新・削除が全部通った (コネクターが送る要求の形は全部。コネクターそのものをこのアプリでつないでは流していない)。
+    リストを表示名で指す (`lists/<表示名>/items`) のも 200
+  - **付与していないリストは、エラーにならずに「0 行」で返る**: 同じサイトの `ClbTest` (17 行) の行の一覧が 200 で `value` が空、行 1 つは 404 `itemNotFound`、行の作成は 403 `accessDenied`。
+    **列の定義は付与していないリストでも 200 で全部 (42 列) 返り、サイトのリストの一覧も 200 で全部のリスト (10 個) の名前が返った** (使い捨てのリストを消した後も 200)。サイトそのもの (`GET sites/{siteId}`) とルートのサイトは 403
+  - リストへの付与は権限の継承を切る: 付与の後のリストの付与の一覧に、サイトのグループ (所有者・メンバー・閲覧者) の権限がリストの側に写って並んだ。サイトへの `write` を持つ実行用のアプリは、その後もそのリストを読めた
+  - だから、この許可でつなぐときは、接続文字列の `Lists` に付与していないリストを書いても例外にならず、行が無いように見える
 - 証明書での接続 (2026-12-14。43): 自己署名の証明書 (RSA 2048・秘密鍵は書き出せない設定で `CurrentUser\My`) の公開鍵を実行用のアプリの登録に上げ、接続文字列をシークレットなしの `ClientCertificateThumbprint` にして、
   コネクターで実物のリストを読めた (`Live/LiveCertificateTest`。環境変数 `M365Test__CertificateThumbprint` が無ければ飛ばす)。コネクターが自分で作るアサーション (`PS256`・`x5t#S256`・`aud` = トークンのエンドポイントの URL) を Microsoft Entra ID が受け付けた。
   同じ日に、同じ証明書を通知用のアプリの登録にも上げ、`TeamsNotifier` が証明書 (`ClientCertificateThumbprint`) で送って `Sent` (`LiveTeamsTest`。環境変数 `M365Teams__CertificateThumbprint` が無ければ飛ばす)
@@ -414,7 +421,6 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン (14・15)
 - リストの検証 (リスト全体の式。28。列の検証と一意の値は確認済み)。コネクターが 429・5xx を実物から受けたときの動き
 - コネクターの読み出しの `$batch` の中で実物が 429 を返したときの動き (準備用の `$batch` では起きて、1 つずつの送り直しで通った)
-- `Lists.SelectedOperations.Selected` (45。`Sites.Selected` は、`write` の付与での読み書きと、`read` の付与で書き込みが断られることを確認済み)
 - Teams: Example を Teams のタブの中 (iframe) に出す形 (ボタンでブラウザに開く形は確認済み。タブの中に出す変更は Example に入れたが、Teams の中では未確認。`Docs/TODO.md` の 4)・デスクトップ版 / モバイル版の Teams でのクリック・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
 

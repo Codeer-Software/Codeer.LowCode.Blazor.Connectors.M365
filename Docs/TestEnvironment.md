@@ -352,7 +352,7 @@ REQ-01 の試験で要るときに足します。どれも構築の完了には�
 | 足すもの | 試験 | 内容 |
 |---|---|---|
 | 読み取りだけのアプリ | 44 | `Sites.Selected` + サイトへの `read` の付与。書き込みが断られることを見る (2026-12-14 に実施。下の「読み取りだけのアプリ」) |
-| リストだけのアプリ | 45 | `Lists.SelectedOperations.Selected` + リストへの `write` の付与 (検証キットの「E45」。本文は `grantedToV2`)。リストへの付与は権限の継承を切る |
+| リストだけのアプリ | 45 | `Lists.SelectedOperations.Selected` + リストへの `write` の付与 (検証キットの「E45」。本文は `grantedToV2`)。リストへの付与は権限の継承を切る (2026-12-14 に実施。下の「リストだけのアプリ」) |
 | 付与しないアプリ | 44・45 | 許可はあるが付与しない。対象外が断られることを見る |
 | テナント全体の通知のアプリ | 56 | `TeamsActivity.Send` (アプリケーションの許可・管理者の同意)。宛先がアプリを入れていないと送れないことを見る (2026-12-14 に実施。通知は Teams アプリのマニフェストに書いたアプリの登録から送るので、別の登録は作らず、通知用のアプリに一時的に許可を足して同意し、確かめた後に外した) |
 | 証明書 | 43 | 実行用のアプリに証明書を足し、`ClientCertificateThumbprint` でつなぐ。証明書 (秘密鍵つき) は `CurrentUser\My` か `LocalMachine\My` に入れる。作り方は担当者の手順に合わせる (2026-12-14 に実施。下の「証明書」) |
@@ -367,6 +367,22 @@ REQ-01 の試験で要るときに足します。どれも構築の完了には�
 4. Claude Code: 読み取りだけのアプリで、リストの一覧・列の定義・行の読み出しが 200 になること、実行用のアプリで作った使い捨ての行に対する作成・更新・削除が断られて行が変わらないことを見て、行を消す
 
 結果: 読み出しは 200、作成・更新・削除は 403 `accessDenied` ([CLAUDE.md](../CLAUDE.md) の「実物のテナントで確かめたこと」)。
+
+#### リストだけのアプリ (2026-12-14 に実施)
+
+1. 担当者: Entra 管理センターでアプリの登録を 1 つ作り (名前の例 `CLB M365 List Test`)、クライアント シークレットを作る。Microsoft Graph のアプリケーションの許可 `Lists.SelectedOperations.Selected` を足して、管理者の同意をする。クライアント ID を Claude Code に伝える
+2. Claude Code: 4 章のファイルに `ListClientId` と `Set-M365TestEnvironment` の `-List` (環境変数 `M365Test__ListSecret`)・`-As List` を足す (読み取りだけのアプリと同じ形)。
+   付与用のアプリで使い捨てのリストを作り (`POST sites/{siteId}/lists`)、リストへの `write` を付与する
+
+   ```powershell
+   . "$HOME\.clb-m365-test\M365Test.ps1"; Invoke-M365Graph Grant POST "sites/$($M365Test.SiteId)/lists/<使い捨てのリストの ID>/permissions" (@{ roles = @('write'); grantedTo = @{ application = @{ id = $M365Test.ListClientId } } } | ConvertTo-Json -Depth 5)
+   ```
+
+3. 担当者: Claude Code を終了し、`Set-M365TestEnvironment -Grant -Read -List` を実行して、`claude --continue` で戻る
+4. Claude Code: リストだけのアプリで、付与したリストの読み書きと、付与していないリスト (`ClbTest`)・サイトのリストの一覧がどう返るかを見て、使い捨てのリストを付与用のアプリで消す
+
+結果: 付与したリストは読み書きとも通る。付与していないリストの行の一覧は 200 で 0 行、書き込みは 403 ([CLAUDE.md](../CLAUDE.md) の「実物のテナントで確かめたこと」)。
+検証用のリスト (`ClbTest` など) には付与しません (権限の継承が切れるため)。
 
 #### 証明書 (2026-12-14 に実施)
 
