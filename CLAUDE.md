@@ -2,7 +2,9 @@
 
 ## プロジェクト概要
 
-Codeer.LowCode.Blazor (CLB) を Microsoft 365 につなぐコネクター。2 つの機能を持つ (片方だけでも使える)。
+製品名は Elaphos (旧称 Codeer.LowCode.Blazor。文中の CLB はその略)。パッケージ ID・名前空間・リポジトリ名は `Codeer.LowCode.Blazor` のまま。
+
+Elaphos を Microsoft 365 につなぐコネクター。2 つの機能を持つ (片方だけでも使える)。
 
 - **SharePoint リスト**: CLB のモジュールを SharePoint Online のリストに結び付ける (本体の `IDataSourceConnector` の実装)
 - **Teams の通知**: Teams の利用者 1 人の「アクティビティ」に通知を送る部品 (`TeamsNotifier`)
