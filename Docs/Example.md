@@ -119,6 +119,24 @@ pwsh Source/Example/Data/start-example.ps1
 - SharePoint への書き込みはトランザクションに入りません。保存が途中で失敗すると、書き込み済みの行は残ります (画面のエラーの文言に、残った行が出ます)
 - DB とデザインの置き場所は `LowCodeApp.Server/appsettings.Development.json` (`ConnectionStrings:Main`・`DesignFileDirectory`) です
 
+## Teams のタブの中に出す (任意)
+
+Teams の通知のクリックで、Teams の個人用タブの中 (iframe) にこのアプリの目的の行の画面を出す形です。**2026-12-14 時点: 作っただけで、Teams の中ではまだ確かめていません。**
+通知からブラウザで開く形 (確認済み) は [TestEnvironment.md](TestEnvironment.md) の 3.9 にあります。
+
+```powershell
+pwsh Source/Example/Data/start-example.ps1 -TeamsTab
+```
+
+- `https://localhost:7137` で動き、設定 `TeamsTab:Enabled` が有効になります (環境変数 `TeamsTab__Enabled`)。開発用の証明書が信頼されていること (`dotnet dev-certs https --trust`) が要ります
+- 有効のときの違い (`LowCodeApp.Server/Infrastructure/TeamsTab.cs`): 認証と antiforgery の Cookie が `SameSite=None; Secure` になり (タブの中ではアプリが Teams とは別のサイトの iframe になるため)、
+  antiforgery が付ける `X-Frame-Options: SAMEORIGIN` を止め、`Content-Security-Policy: frame-ancestors` で iframe の親を Teams のホストに絞ります。無効 (既定) のときは、テンプレートと同じ動きです
+- タブの入口は `/teams-tab.html` です。通知の `SubEntityId` がアプリの中のパス (`/Main/Project/2` の形) ならその画面へ、無ければ最初の画面へ進みます。
+  ログインしていなければログインの画面になり、ログインの後に目的の画面へ戻ります
+- Teams アプリのマニフェストの `staticTabs` に、`contentUrl` が `https://localhost:7137/teams-tab.html` のタブを足し、`validDomains` に `localhost:7137` を足します。通知の `TabEntityId` は、そのタブの `entityId` にします
+- 開けるのは、アプリを動かしている PC の Teams だけです (ほかの PC・モバイルには、公開の HTTPS のホストが要ります)
+- サード パーティの Cookie を止める設定のブラウザでは、タブの中でログインを保てません
+
 ## テンプレートとの違い
 
 Web アプリとデザイナは、Starter (https://github.com/Codeer-Software/Codeer.LowCode.Blazor.Starter) の Cookie 認証のホストを書き出したものです。違いは次だけです。
@@ -127,6 +145,7 @@ Web アプリとデザイナは、Starter (https://github.com/Codeer-Software/Co
 |---|---|
 | `LowCodeApp.Server/Infrastructure/DataService.cs` | `DbAccessor` の `Connectors` に `SharePointConnector` を渡す (表の定義は、配られたデザインのメタ情報のファイル) |
 | `LowCodeApp.Server/Infrastructure/ExceptionHandlerUtils.cs` | 保存の失敗で SharePoint に残った行・書き込みの結果が分からないとき (`M365ErrorKind.WriteResultUnknown`)・SharePoint が保存を断ったとき (400) の文言 |
+| `LowCodeApp.Server/Infrastructure/TeamsTab.cs`・`CookieAuthentication.cs`・`Program.cs`・`LowCodeApp.Client/wwwroot/teams-tab.html` | Teams のタブの中に出すための設定と入口のページ (設定 `TeamsTab:Enabled` が有効のときだけ効く。上の「Teams のタブの中に出す」) |
 | `LowCodeApp.Server/LowCodeApp.Server.csproj` | `.Server` の参照 (利用者のアプリでは `PackageReference`) |
 | `LowCodeApp.Server/appsettings*.json` | データソース (Main = SQLite・SharePoint = Connector) |
 | `LowCodeApp.Designer/App.xaml.cs`・`DbAccessorFactory.cs`・csproj | `SharePointDesignerInitializer` の 3 つの呼び出しと `.Designer` の参照 |

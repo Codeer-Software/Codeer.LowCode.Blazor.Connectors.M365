@@ -30,7 +30,8 @@
 - Teams の通知が届いて、クリックで目的の画面まで進むか (51〜55。2026-12-09 に、送信 204・アクティビティに出る・クリックで Teams アプリが開く、までを確認。
   2026-12-11 に、確認用のページを GitHub Pages に置き、クリックでタブのページに `subEntityId` が渡ることを確認 (52・53)。
   2026-12-14 に、タブのページの「アプリで開く」ボタンから、手元で動かしている Example の目的の行の画面がブラウザに開くことを確認。
-  アプリを入れていない利用者 B への送信 (56)・デスクトップ版 / モバイル版の Teams はまだ)
+  同じ日に、アプリを入れていない利用者 B への送信が 403 `Forbidden` になることを確認 (56 の一部。リソース固有の同意だけのアプリで)。
+  テナント全体の `TeamsActivity.Send` での同じ確認 (56)・デスクトップ版 / モバイル版の Teams はまだ)
 
 ## 2. SharePoint に任せる絞り込みを広げる
 
@@ -69,7 +70,10 @@
 - ~~デザイナの画面で、メニュー「SharePoint のメタ情報を更新」が実物から取って成功する道~~ 2026-12-11 に担当者が確認 (成功のトースト。その後のデザインチェックに SharePoint 関係の指摘なし) (GUI テスト (`.DesignerTest`。5 件) は 2026-12-11 に作成。デザインチェックの案内と、接続文字列が誤りのときの更新のエラーまで)
 - ~~Teams のタブのページを Example のホストへ移して、通知から目的の行まで進める~~ 2026-12-14 に確認。ページは移さず、GitHub Pages の確認用のページに「アプリで開く」ボタンを足した
   (`subEntityId` = `/Main/Project/<行の ID>` → `app.openLink` で `http://localhost:5085/Main/Project/<行の ID>` がブラウザに開き、案件の詳細の画面になった。手順は [TestEnvironment.md](TestEnvironment.md) の 3.9)。
-  Example を Teams のタブの中 (iframe) に出す形は試していない (Cookie の `SameSite`・iframe のヘッダー・マニフェストの変更が要る。やるかは未決)
+- **保留中 (2026-12-14)**: Example を Teams のタブの中 (iframe) に出す形。Example の変更 (`start-example.ps1 -TeamsTab`・`TeamsTab.cs`・`teams-tab.html`。[Example.md](Example.md) の「Teams のタブの中に出す」) と、
+  2 つ目のタブ `example` (`https://localhost:7137/teams-tab.html`) を足したマニフェストの版 1.0.2 (`$HOME\.clb-m365-test\TeamsApp\ClbM365Test-1.0.2.zip`) までは作った。
+  Teams 管理センターが開けなかったので、アプリの更新から先が残っている。再開の手順: (1) `-TeamsTab` で起動して `https://localhost:7137/` にログインできるかと、応答のヘッダー・Cookie の属性を見る
+  (2) Teams 管理センターで zip を更新 (`localhost` のタブを受け付けるかは未確認) (3) 利用者 A の Teams に反映された後、`TabEntityId` を `example`・`SubEntityId` を `/Main/Project/<行の ID>` にした通知を送り、タブの中でログインして目的の行が出るかを見る
 
 保存の失敗の見え方 (2026-12-11。Example・開発の環境 = `ASPNETCORE_ENVIRONMENT=Development`):
 

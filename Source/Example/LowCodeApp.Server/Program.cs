@@ -117,6 +117,8 @@ else
 }
 
 app.UseHttpsRedirection();
+//Teams のタブの中に出すとき (TeamsTab:Enabled) だけ、iframe の親を Teams に絞るヘッダーを付ける
+app.UseTeamsTabHeaders();
 
 app.UseBlazorFrameworkFiles();
 

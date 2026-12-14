@@ -9,6 +9,8 @@ namespace LowCodeApp.Server.Infrastructure
     {
         public static void UseCookieAuthentication(this WebApplicationBuilder builder)
         {
+            TeamsTab.Configure(builder.Configuration);
+
             //ログイン途中の一時データ (使い捨てチケット・メール認証コード・ロックアウトの回数) の置き場。プロセス内メモリなので単一インスタンス向け。
             //複数インスタンスでは AddStackExchangeRedisCache 等の共有キャッシュに差し替える (複数のアプリで共有するときは InstanceName で分ける)
             builder.Services.AddDistributedMemoryCache();
@@ -20,6 +22,7 @@ namespace LowCodeApp.Server.Infrastructure
                     //「ログイン状態を保持する」(IsPersistent。ネイティブアプリと外部 IdP の persistent も同じ) は 14 日、それ以外 (ブラウザを閉じると消える) は 8 時間
                     options.ExpireTimeSpan = TimeSpan.FromHours(8);
                     options.SlidingExpiration = true;
+                    TeamsTab.ApplyTo(options.Cookie);
                     options.Events.OnSigningIn = context =>
                     {
                         if (context.Properties.IsPersistent) context.Properties.ExpiresUtc = DateTimeOffset.UtcNow.AddDays(14);
@@ -50,6 +53,9 @@ namespace LowCodeApp.Server.Infrastructure
             //CSRF
             builder.Services.AddAntiforgery(options => {
                 options.HeaderName = "X-ANTIFORGERY-TOKEN";
+                TeamsTab.ApplyTo(options.Cookie);
+                //antiforgery は既定で X-Frame-Options: SAMEORIGIN を付ける。Teams のタブの中に出すときは止める (許す親は TeamsTab の frame-ancestors で絞る)
+                options.SuppressXFrameOptionsHeader = TeamsTab.IsEnabled;
             });
         }
 
@@ -71,8 +77,8 @@ namespace LowCodeApp.Server.Infrastructure
                 {
                     HttpOnly = false,
                     //HTTPS のリクエストにだけ Secure を付ける (HTTP で動かす構成でも送られるように)
-                    Secure = ctx.Request.IsHttps,
-                    SameSite = SameSiteMode.Lax
+                    Secure = ctx.Request.IsHttps || TeamsTab.IsEnabled,
+                    SameSite = TeamsTab.IsEnabled ? SameSiteMode.None : SameSiteMode.Lax
                 });
         }
     }

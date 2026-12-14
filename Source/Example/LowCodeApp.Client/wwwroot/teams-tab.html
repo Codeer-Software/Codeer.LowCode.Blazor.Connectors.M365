@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LowCodeApp</title>
+</head>
+<body>
+  <!-- Teams の個人用タブの入口 (マニフェストの staticTabs の contentUrl)。通知の SubEntityId (page.subPageId) がアプリの中のパスなら、その画面へ進む。
+       無ければ最初の画面へ。ログインしていなければ、進んだ先の画面がログインの画面へ送り、ログインの後に戻る (Docs/Example.md の「Teams のタブの中に出す」) -->
+  <script src="https://res.cdn.office.net/teams-js/2.31.1/js/MicrosoftTeams.min.js"></script>
+  <script>
+    (async () => {
+      let path = '/';
+      try {
+        await microsoftTeams.app.initialize();
+        const context = await microsoftTeams.app.getContext();
+        microsoftTeams.app.notifySuccess();
+        //受け取った値は、アプリの中のパス (/ページフレーム/モジュール/ID の形) のときだけ使う
+        const subPageId = context.page.subPageId || '';
+        if (/^\/[A-Za-z0-9_]+(\/[A-Za-z0-9_]+){0,2}$/.test(subPageId)) path = subPageId;
+      } catch {
+        //Teams の外で開かれた: 最初の画面へ
+      }
+      location.replace(path);
+    })();
+  </script>
+</body>
+</html>

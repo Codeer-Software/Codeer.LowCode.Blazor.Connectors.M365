@@ -18,11 +18,21 @@
 
 .PARAMETER Rebuild
     差分なしでビルドし直してから起動する (画面が真っ白・.wasm が 404 のとき)。
+
+.PARAMETER TeamsTab
+    Teams の個人用タブの中 (iframe) に出せる形で起動する: https://localhost:<HttpsPort> で動かし、TeamsTab:Enabled を有効にする
+    (Cookie が SameSite=None; Secure になり、iframe の親を Teams に絞るヘッダーが付く。Docs/Example.md の「Teams のタブの中に出す」)。
+    開発用の証明書が信頼されていること (dotnet dev-certs https --trust) が要る。
+
+.PARAMETER HttpsPort
+    -TeamsTab のときのポート (既定 7137)。Teams アプリのマニフェストの contentUrl・validDomains と合わせる。
 #>
 [CmdletBinding()]
 param(
     [int] $Port = 5085,
-    [switch] $Rebuild
+    [switch] $Rebuild,
+    [switch] $TeamsTab,
+    [int] $HttpsPort = 7137
 )
 
 Set-StrictMode -Version 3.0
@@ -41,9 +51,20 @@ elseif (-not $env:ConnectionStrings__SharePoint) {
 }
 
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
-$env:ASPNETCORE_URLS = "http://localhost:$Port"
+if ($TeamsTab) {
+    & dotnet dev-certs https --check --trust | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw '開発用の HTTPS の証明書が信頼されていません。dotnet dev-certs https --trust を実行してから、やり直してください。' }
+    $env:TeamsTab__Enabled = 'true'
+    $appUrl = "https://localhost:$HttpsPort"
+}
+else {
+    Remove-Item Env:TeamsTab__Enabled -ErrorAction Ignore
+    $appUrl = "http://localhost:$Port"
+}
+$env:ASPNETCORE_URLS = $appUrl
 
-Write-Host "アプリ: http://localhost:$Port/  (admin / admin でログイン)"
+Write-Host "アプリ: $appUrl/  (admin / admin でログイン)"
+if ($TeamsTab) { Write-Host "Teams のタブの入口: $appUrl/teams-tab.html" }
 $serverProject = Join-Path $exampleDirectory 'LowCodeApp.Server'
 $stampPath = Join-Path $serverProject 'obj/demo-build-commit.txt'
 $commit = (& git -C $exampleDirectory rev-parse HEAD 2>$null)
