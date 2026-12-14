@@ -355,7 +355,7 @@ REQ-01 の試験で要るときに足します。どれも構築の完了には�
 | リストだけのアプリ | 45 | `Lists.SelectedOperations.Selected` + リストへの `write` の付与 (検証キットの「E45」。本文は `grantedToV2`)。リストへの付与は権限の継承を切る |
 | 付与しないアプリ | 44・45 | 許可はあるが付与しない。対象外が断られることを見る |
 | テナント全体の通知のアプリ | 56 | `TeamsActivity.Send` (アプリケーションの許可・管理者の同意)。宛先がアプリを入れていないと送れないことを見る |
-| 証明書 | 43 | 実行用のアプリに証明書を足し、`ClientCertificateThumbprint` でつなぐ。証明書 (秘密鍵つき) は `CurrentUser\My` か `LocalMachine\My` に入れる。作り方は担当者の手順に合わせる |
+| 証明書 | 43 | 実行用のアプリに証明書を足し、`ClientCertificateThumbprint` でつなぐ。証明書 (秘密鍵つき) は `CurrentUser\My` か `LocalMachine\My` に入れる。作り方は担当者の手順に合わせる (2026-12-14 に実施。下の「証明書」) |
 | 5,000 行を超えるリスト | 18 | `ClbTest` の複製に 5,001 行以上 |
 
 #### 読み取りだけのアプリ (2026-12-14 に実施)
@@ -367,6 +367,22 @@ REQ-01 の試験で要るときに足します。どれも構築の完了には�
 4. Claude Code: 読み取りだけのアプリで、リストの一覧・列の定義・行の読み出しが 200 になること、実行用のアプリで作った使い捨ての行に対する作成・更新・削除が断られて行が変わらないことを見て、行を消す
 
 結果: 読み出しは 200、作成・更新・削除は 403 `accessDenied` ([CLAUDE.md](../CLAUDE.md) の「実物のテナントで確かめたこと」)。
+
+#### 証明書 (2026-12-14 に実施)
+
+1. Claude Code: 検証用の自己署名の証明書を、担当者の PC の証明書ストア (`CurrentUser\My`) に作り、公開鍵だけを `$HOME\.clb-m365-test\ClbM365Test-cert.cer` に書き出す。拇印を 4 章のファイルの `CertThumbprint` に書く
+
+   ```powershell
+   $c = New-SelfSignedCertificate -Subject 'CN=CLB M365 Test (certificate check)' -CertStoreLocation Cert:\CurrentUser\My -KeyAlgorithm RSA -KeyLength 2048 -KeyExportPolicy NonExportable -Provider 'Microsoft Software Key Storage Provider' -HashAlgorithm SHA256 -KeyUsage DigitalSignature -NotAfter (Get-Date).AddMonths(3)
+   Export-Certificate -Cert $c -FilePath "$HOME\.clb-m365-test\ClbM365Test-cert.cer"
+   ```
+
+   (`-KeySpec Signature` を付けると、この鍵のプロバイダーでは `NTE_PROV_TYPE_NOT_DEF` で失敗する)
+2. 担当者: Entra 管理センターの アプリの登録 > 実行用のアプリ > 証明書とシークレット > 証明書 > 証明書のアップロード で `.cer` を上げ、一覧に出た拇印を Claude Code に伝える (4 章のファイルの値と比べる)。シークレットは消さない
+3. Claude Code: 環境変数 `M365Test__CertificateThumbprint` に拇印を入れて `Live/` のテストを流す (`Set-M365TestEnvironment` は、4 章のファイルに `CertThumbprint` があればこの環境変数も入れる。ひな形には入れていない)。
+   `Live/LiveCertificateTest` が、接続文字列のシークレットを拇印に置き換えた接続で読む。行の準備 (`LiveFixture`) はシークレットのまま
+
+証明書を消すときは、証明書の管理 (`certmgr.msc`) の 個人 > 証明書 と、アプリの登録の一覧の両方から消します。
 
 ### ここまで済んだら
 
@@ -422,6 +438,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build --filter "Full
 | `ConnectionStrings__SharePoint` | コネクターの接続文字列の全体 (`Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...;SiteId=...;Lists=...;TimeZone=Asia/Tokyo`)。`Live/` のテストが読む | ○ |
 | `M365Test__RuntimeSecret` | 実行用のアプリのシークレット | ○ |
 | `M365Test__GrantSecret` | 付与用のアプリのシークレット (構築のときだけ) | ○ |
+| `M365Test__CertificateThumbprint` | 実行用のアプリに上げた証明書の拇印 (3.10 の証明書を作ったときだけ)。`Live/LiveCertificateTest` が読む。無ければそのテストは飛ばす | |
 | `M365Teams__TenantId`・`M365Teams__ClientId`・`M365Teams__TeamsAppId` | `TeamsNotificationSettings` の各項目。`Live/` のテストが読む | |
 | `M365Teams__ClientSecret` | 通知用のアプリのシークレット (`TeamsNotificationSettings.ClientSecret`) | ○ |
 | `M365Teams__RecipientUserId`・`M365Teams__TabEntityId` | 通知のテストの宛先 (利用者 A の UPN) とタブ | |
