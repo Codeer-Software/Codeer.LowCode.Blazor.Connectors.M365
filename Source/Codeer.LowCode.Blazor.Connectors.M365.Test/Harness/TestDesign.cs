@@ -69,6 +69,7 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Harness
             Column("Customer", "顧客", "lookup", new JsonObject { ["listId"] = CustomersListId, ["columnName"] = "Title", ["allowMultipleValues"] = false }, e => e["indexed"] = true),
             Column("Related", "関連", "lookup", new JsonObject { ["listId"] = CustomersListId, ["columnName"] = "Title", ["allowMultipleValues"] = true }),
             Column("Amount", "金額", "number"),
+            Column("Owner", "担当者", "personOrGroup", new JsonObject { ["allowMultipleSelection"] = false }),
             Column("OrderDate", "受注日", "dateTime", new JsonObject { ["format"] = "dateOnly" }));
 
         public static JsonArray ManyColumns() => new(

@@ -68,7 +68,7 @@ DB のテーブルからモジュールを作るのと同じ手順 (テーブル
 
 - 相手の表のモジュールがあれば、LinkField にする: `DbColumn` はその列 (`〜LookupId`)、`SearchCondition.ModuleName` は相手のモジュール、`ValueVariable` は `Id.Value`、`DisplayTextVariable` は相手の表示に使う項目 (多くは `Title` の列のフィールド)
 - `LookupTable` が無い (相手のリストが `Lists` に無い) 列は NumberField のまま ID を見せるか、ユーザーに相手のリストを `Lists` に足してもらう
-- ユーザーの列 (1 人) も `〜LookupId` の数値の列で出るが、値はサイトの中の利用者の番号で、名前・メールアドレスにはならない。読み取り専用。画面に要らなければフィールドにしない
+- ユーザーの列 (1 人) も `〜LookupId` の数値の列で出るが、値はサイトの中の利用者の番号で、名前・メールアドレスにはならない。書けるが、入れる値も同じ番号 (登録者・更新者の `AuthorLookupId`・`EditorLookupId` は読み取り専用)。番号を入力させる画面にしないなら `IsViewOnly: true` にするか、フィールドにしない
 
 ### 読み取り専用の列
 
@@ -76,7 +76,7 @@ DB のテーブルからモジュールを作るのと同じ手順 (テーブル
 
 - `id`・`__spETag` (版)
 - SharePoint が決める列: `Created` (登録日時)・`Modified` (更新日時)・`AuthorLookupId` (登録者)・`EditorLookupId` (更新者) など
-- 集計値・複数選択の選択肢・書式つきの複数行テキスト (HTML)・ユーザーの列
+- 集計値・複数選択の選択肢・書式つきの複数行テキスト (HTML)
 
 フィールド名を `CreatedAt`・`UpdatedAt`・`Creator`・`Updater` にしない (システムのフィールドになり、保存のたびに値を書こうとしてエラーになる)。`Created`・`Modified` を見せるなら `RegisteredAt`・`ModifiedAt` のような名前の DateTimeField (`IsViewOnly: true`・`SaveAsUtc: true`) にする。
 

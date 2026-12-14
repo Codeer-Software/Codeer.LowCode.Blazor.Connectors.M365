@@ -25,7 +25,7 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
         /// <summary>行の fields の中の名前 (モジュールの DbColumn)。参照・ユーザーの列は「列の内部名 + LookupId」。</summary>
         public string Name { get; init; } = string.Empty;
         public SharePointColumnKind Kind { get; init; }
-        /// <summary>書き込めない列 (行の ID・版・SharePoint が決める列・集計値・ユーザーの列・複数の値の列・書式つきテキスト)。</summary>
+        /// <summary>書き込めない列 (行の ID・版・SharePoint が決める列・集計値・複数の値の列・書式つきテキスト)。</summary>
         public bool IsReadOnly { get; init; }
         /// <summary>必須の列 (SharePoint が保存のときに確かめる)。</summary>
         public bool IsRequired { get; init; }
@@ -185,8 +185,8 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
             if (TryGetFacet(column, "personOrGroup", out var person))
             {
                 if (GetBool(person, "allowMultipleSelection")) return null;
-                //値はサイトのユーザー情報の一覧の ID (Entra ID のオブジェクト ID ではない)。読むだけ
-                return Create(name + LookupIdSuffix, SharePointColumnKind.Number, true);
+                //値はサイトのユーザー情報の一覧の ID (Entra ID のオブジェクト ID ではない)。参照の列と同じく、ID の数値で書ける (実物で確認。登録者・更新者は readOnly)
+                return Create(name + LookupIdSuffix, SharePointColumnKind.Number, readOnly);
             }
             if (TryGetFacet(column, "calculated", out _)) return Create(name, SharePointColumnKind.String, true);
             return null;

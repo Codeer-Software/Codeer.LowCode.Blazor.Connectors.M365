@@ -46,7 +46,10 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test
             var h = new FakeHarness();
             var definition = await h.Connection.GetTableDefinitionAsync("Orders");
 
-            Assert.That(definition.Columns.Select(e => e.Name), Is.EqualTo(new[] { "id", "Title", "CustomerLookupId", "Amount", "OrderDate", "__spETag" }));
+            Assert.That(definition.Columns.Select(e => e.Name), Is.EqualTo(new[] { "id", "Title", "CustomerLookupId", "Amount", "OwnerLookupId", "OrderDate", "__spETag" }));
+            //ユーザーの列 (1 人) は ID の数値の列で、書ける。相手の表は無い (登録者・更新者は readOnly)
+            var owner = definition.FindColumn("OwnerLookupId")!;
+            Assert.That((owner.Kind, owner.IsReadOnly, owner.LookupListId, owner.LookupTable), Is.EqualTo((SharePointColumnKind.Number, false, (string?)null, (string?)null)));
             var lookup = definition.FindColumn("CustomerLookupId")!;
             Assert.That((lookup.Kind, lookup.IsReadOnly, lookup.LookupListId, lookup.LookupTable), Is.EqualTo((SharePointColumnKind.Number, false, TestDesign.CustomersListId, "Customers")));
         }

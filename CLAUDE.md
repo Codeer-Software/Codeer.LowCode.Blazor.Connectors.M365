@@ -71,11 +71,11 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
 - `.DesignerTest` も WPF なので VS の MSBuild でビルドし、`dotnet test <bin の DesignerTest.dll>` で流す (5 件・30 秒ほど。デザイナの画面が実際に立ち上がる。一時フォルダの空のプロジェクトを開き、ID は作り物で、Microsoft Graph には送らない)
 - dotnet CLI は `MSBUILDDISABLENODEREUSE=1` と `-m:1` を付け、終わったら `dotnet build-server shutdown` (残ったプロセスが dll をつかんで次のビルドが失敗する)
 - ソース (`.cs`・`.csproj`) の改行は CRLF
-- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 119 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
+- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 121 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
   `Harness/TestDesign`: リストの列の定義 (Customers / Orders / Many) とモジュールのデザイン。データソース名は `SP`
-- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (31 件・1 分半)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
+- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (32 件・1 分半)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
   `Live/LiveFixture` が検証用のサイトのリスト Customers / Orders / Many (画面で作っておく。3.7) に行を入れ、最後に消す。準備と結果の確かめは Microsoft Graph を直接呼ぶ (コネクターを通さない)。
   3 つのリストに最初から行があれば、消さずに失敗する (前の実行の残りを消すときだけ `M365Test__ClearLists=1`)。`LiveTeamsTest` は流すたびに宛先の利用者へ通知を 1 つ送る (証明書の拇印の環境変数もあれば 2 つ)。
   `LiveListScopedTest` は、リストだけのアプリの環境変数 (`M365Test__ListClientId`・`M365Test__ListSecret`) があるときだけ流れ、そのアプリに Customers への `write` が付与してあり Orders には付与していないことが前提。
@@ -123,7 +123,7 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
 | `choice` | 内部名 | String | string | 可 |
 | `choice` (`displayAs: checkBoxes`) | 内部名 | Json | string (Graph の JSON のまま) | 不可 |
 | `lookup` (1 つ) | 内部名 + `LookupId` | Number | decimal | 可 |
-| `personOrGroup` (1 人) | 内部名 + `LookupId` | Number | decimal | 不可 |
+| `personOrGroup` (1 人) | 内部名 + `LookupId` | Number | decimal | 可 (値はサイトの中の利用者の番号) |
 | `calculated` | 内部名 | String | string | 不可 |
 | (行の版) | `__spETag` | String | string | 不可 |
 
@@ -226,9 +226,9 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 ### 確かめたこと
 
-- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。119 件)
+- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。121 件)
 - 実物の 5,100 行のリストを相手にした自動テスト (`LiveBig/`。4 件。2026-12-11 に全部成功。名指しで流す)
-- 実物のテナントを相手にした自動テスト (`Live/`。31 件。2026-12-14 に全部成功。下の「コネクターを実物につないだ」・「証明書での接続」・「リストだけのアプリでコネクターをつないだ」)
+- 実物のテナントを相手にした自動テスト (`Live/`。32 件。2026-12-14 に全部成功。下の「コネクターを実物につないだ」・「証明書での接続」・「リストだけのアプリでコネクターをつないだ」)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer`・Example・`.DesignerTest` のビルド (VS の MSBuild)
 - デザイナの画面で、メニュー「SharePoint のメタ情報を更新」が実物から取って成功し、その後のデザインチェックに SharePoint 関係の指摘が出ないこと (2026-12-11。Example のデザインで担当者が確認)
 - デザイナの GUI テスト (`.DesignerTest`。5 件。2026-12-11 に全部成功): メタ情報が無いときのデザインチェックの案内と行のダブルクリック・メタ情報があるときは案内なし・`Lists` が空なら案内なし・
@@ -273,7 +273,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
   - 作成 (20): `POST items` に `{"fields":{...}}` で 201。応答の `id` は文字。応答の `fields` に、送った列のほか `Active` (既定値)・`Calc` も入る
   - 更新 (21・29): `PATCH items/{id}/fields` で 200 (`If-Match` なし)。1 列だけ送るとほかの列は変わらない。行の `eTag` は更新のたびに変わる。
     文字・数値・通貨・日付のみ・日時 (`Z` の文字)・選択肢・はい / いいえ・`ParentLookupId` (JSON の数値で送り、読むと文字)・`OwnerLookupId` が書けた
-    (**ユーザーの列 (1 人) の `〜LookupId` は Graph では書ける。** コネクターが書き込み不可にしているのは自分の決め)
+    (**ユーザーの列 (1 人) の `〜LookupId` は Graph では書ける。** コネクターも 2026-12-14 に書けるようにした)
   - 空にする (25): **`null` はどの種類でも 200 で、読み直すと `fields` に項目が無くなる** (文字・複数行・数値・通貨・日付のみ・日時・選択肢・参照・ユーザー・はい / いいえ)。コネクターの「null は JSON の null」で合っている。
     `""` は文字・複数行・選択肢だけ 200 で空になり、数値・通貨・日付・日時・参照・ユーザー・はい / いいえ は 400 `invalidRequest` (`Invalid request`) で値は変わらない。
     はい / いいえ を `null` にすると、既定値には戻らず項目が無くなる
@@ -291,7 +291,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
   - 読み取り専用の列 (`Created`・`Modified`・`Author`・`AuthorLookupId`・`Calc`・`LinkTitle`・`_UIVersionString`) は 403 `accessDenied` (`Field 'X' is read-only`)。
     書ける列と一緒に送っても全体が 403 で、書ける列も変わらない
   - 無い列・`id` は 400 `invalidRequest` (`Field 'X' is not recognized`)。数値の列に数値でない文字 (`"abc"`) は 400 (`Invalid request`)。ハイパーリンクにオブジェクトを送ると 400
-  - Graph では書けたもの (コネクターはいま書き込み不可・対象外): 書式つきの複数行 (`Rich`。HTML の文字を送ると `ExternalClass…` の div で包まれて保存される)・
+  - Graph では書けたもの (コネクターは書き込み不可・対象外のまま。2026-12-14 に担当者と見送りと決めた): 書式つきの複数行 (`Rich`。HTML の文字を送ると `ExternalClass…` の div で包まれて保存される)・
     複数選択 (`"Tags@odata.type":"Collection(Edm.String)"` を付けた配列。付けないと 400)・複数の参照 (`"ParentsLookupId@odata.type":"Collection(Edm.Int32)"` と ID の配列)
   - **確かめずに通るもの**: 選択肢に無い値 (`Rank: "Z"`)・相手の無い参照の ID (`ParentLookupId: 999`。読むと `"999"`) は 200 で保存される
   - 別の書き方も通る: 数値の列に数値の文字 (`"12.5"`)、日付のみの列に `"2026-12-10"` (サイトのタイムゾーンのその日 = `2026-12-09T15:00:00Z` になる)、日時の列に時差つき (`+09:00`。UTC に直って保存)
@@ -362,6 +362,8 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
   - 同じ日に、**リストだけのアプリでコネクターをつないだ** (`Live/LiveListScopedTest`。検証用のリスト Customers にそのアプリへの `write` を付与し、Orders には付与していない):
     付与した Customers は、コネクターで読めて (インデックス付きの列の一致・行の ID の指定・全部)、作成・更新・削除ができた。付与していない Orders (実行用のアプリでは行が読める) は、**コネクターでも例外にならず 0 行**。
     この付与で、検証用の Customers は権限の継承が切れた (実行用のアプリでは今までどおり読み書きできる)
+- ユーザーの列 (1 人) の書き込み (2026-12-14。コネクターが `readOnly` でないユーザーの列を書けるようにした): 実物の `ClbTest` の `Owner` に、コネクターで作成・`null` で空にする・更新ができ、
+  Microsoft Graph で直接読み直した値と一致 (`Live/LiveWriteTest`。書いた値は、既にある行の `OwnerLookupId` を借りた)。登録者・更新者 (`AuthorLookupId`・`EditorLookupId`) は `readOnly` なので書き込み不可のまま
 - 証明書での接続 (2026-12-14。43): 自己署名の証明書 (RSA 2048・秘密鍵は書き出せない設定で `CurrentUser\My`) の公開鍵を実行用のアプリの登録に上げ、接続文字列をシークレットなしの `ClientCertificateThumbprint` にして、
   コネクターで実物のリストを読めた (`Live/LiveCertificateTest`。環境変数 `M365Test__CertificateThumbprint` が無ければ飛ばす)。コネクターが自分で作るアサーション (`PS256`・`x5t#S256`・`aud` = トークンのエンドポイントの URL) を Microsoft Entra ID が受け付けた。
   同じ日に、同じ証明書を通知用のアプリの登録にも上げ、`TeamsNotifier` が証明書 (`ClientCertificateThumbprint`) で送って `Sent` (`LiveTeamsTest`。環境変数 `M365Teams__CertificateThumbprint` が無ければ飛ばす)

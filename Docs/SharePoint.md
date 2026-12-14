@@ -152,13 +152,13 @@ protected override void OnStartup(StartupEventArgs e)
 | 選択肢 (1 つ) | 文字 | TextField か SelectField |
 | 選択肢 (複数選択) | JSON の文字 (`["A","B"]`)・読み取り専用 | TextField (表示だけ) |
 | 参照 (1 つ) | 列名 + `LookupId` の数値 (相手の行の ID) | LinkField か NumberField |
-| ユーザー (1 人) | 列名 + `LookupId` の数値・読み取り専用 | NumberField (表示だけ) |
+| ユーザー (1 人) | 列名 + `LookupId` の数値 (サイトの中の利用者の番号) | NumberField |
 | 集計値 | 文字・読み取り専用 | TextField (表示だけ) |
 
 - 行の ID `id` と版 `__spETag` がどの表にもあります (どちらも読み取り専用)
 - 登録日時 `Created`・更新日時 `Modified`・登録者 `AuthorLookupId`・更新者 `EditorLookupId` など、SharePoint が決める列は読み取り専用です
 - 隠し列、複数の参照・複数のユーザー、ハイパーリンク・画像・場所・管理されたメタデータの列は出てきません
-- ユーザーの列の値は、サイトの中の利用者の番号です (名前・メールアドレスにはなりません)
+- ユーザーの列の値は、サイトの中の利用者の番号です (名前・メールアドレスにはなりません)。書くときも同じ番号を入れます (メールアドレスからの変換はしません。サイトに居ない番号を入れても SharePoint は確かめません)
 
 ### ほかのリストとの関係
 

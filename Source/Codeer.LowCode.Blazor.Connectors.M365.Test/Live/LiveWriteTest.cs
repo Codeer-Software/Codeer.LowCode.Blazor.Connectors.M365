@@ -39,6 +39,40 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
 
         static string Text(JsonObject fields, string name) => fields[name]?.ToJsonString() ?? "(none)";
 
+        /// <summary>
+        /// ユーザーの列 (1 人) は検証用のリスト ClbTest にある (Owner。Docs/TestEnvironment.md の 3.6)。接続文字列の Lists に ClbTest が無いか、Owner に値のある行が無ければ Ignore。
+        /// 書く値は、既にある行の Owner の値 (サイトの中の利用者の番号) を借りる。
+        /// </summary>
+        [Test]
+        public async Task ユーザーの列を書けて空にできる()
+        {
+            if (!_h.Connection.Settings.Lists.ContainsKey("ClbTest")) Assert.Ignore("The list 'ClbTest' is not in the connection string. The test of a person column is skipped.");
+            var definition = await _h.Connection.GetTableDefinitionAsync("ClbTest");
+            var column = definition.FindColumn("OwnerLookupId");
+            if (column == null) Assert.Ignore("The list 'ClbTest' has no person column 'Owner'.");
+            Assert.That((column!.Kind, column.IsReadOnly), Is.EqualTo((SharePointColumnKind.Number, false)));
+            //登録者・更新者は SharePoint が決めるので読み取り専用のまま
+            Assert.That(definition.FindColumn("AuthorLookupId")!.IsReadOnly, Is.True);
+
+            var rows = await _h.Connection.ReadRowsAsync(definition, new AllItems(), 5000);
+            var user = rows.Select(e => e.GetValueOrDefault("OwnerLookupId")).OfType<decimal>().FirstOrDefault();
+            if (user == 0m) Assert.Ignore("No row of 'ClbTest' has a value in 'Owner'.");
+
+            var id = await InsertAsync("ClbTest", ("Title", "ユーザーの列の書き込み"), ("OwnerLookupId", user));
+            var fields = await LiveFixture.GetFieldsAsync("ClbTest", id);
+            Assert.That(Text(fields, "OwnerLookupId"), Is.EqualTo($"\"{user.ToString(CultureInfo.InvariantCulture)}\""));
+
+            //空にする
+            Assert.That(await _h.Connector.UpdateAsync("ClbTest", decimal.Parse(id, CultureInfo.InvariantCulture), ("OwnerLookupId", null)), Is.True);
+            fields = await LiveFixture.GetFieldsAsync("ClbTest", id);
+            Assert.That(fields.ContainsKey("OwnerLookupId"), Is.False);
+
+            //入れ直す (更新)
+            Assert.That(await _h.Connector.UpdateAsync("ClbTest", decimal.Parse(id, CultureInfo.InvariantCulture), ("OwnerLookupId", user)), Is.True);
+            fields = await LiveFixture.GetFieldsAsync("ClbTest", id);
+            Assert.That(Text(fields, "OwnerLookupId"), Is.EqualTo($"\"{user.ToString(CultureInfo.InvariantCulture)}\""));
+        }
+
         [Test]
         public async Task 作成した行の値とIDがSharePointの行と一致する()
         {

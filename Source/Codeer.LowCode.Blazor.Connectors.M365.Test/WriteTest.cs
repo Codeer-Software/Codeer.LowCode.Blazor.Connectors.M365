@@ -105,6 +105,27 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test
         }
 
         [Test]
+        public async Task ユーザーの列はIDの数値で送り空にもできる()
+        {
+            _h.Customers.Add(new JsonObject { ["Title"] = "x" });
+            var id = await _h.Connector.InsertAsync("Orders", ("Title", "注文"), ("OwnerLookupId", 7m));
+            await _h.Connector.UpdateAsync("Orders", decimal.Parse(id), ("OwnerLookupId", null));
+
+            var requests = _h.Fake.WriteRequests;
+            Assert.That(requests[0].Json["fields"]!["OwnerLookupId"]!.ToJsonString(), Is.EqualTo("7"));
+            Assert.That(requests[1].Json.ContainsKey("OwnerLookupId"), Is.True);
+            Assert.That(requests[1].Json["OwnerLookupId"], Is.Null);
+        }
+
+        [Test]
+        public void 登録者の列の更新は例外()
+        {
+            var e = Assert.ThrowsAsync<M365Exception>(() => _h.Connector.UpdateAsync("Customers", 1m, ("AuthorLookupId", 3m)))!;
+            Assert.That(e.Message, Does.Contain("read-only"));
+            Assert.That(_h.Fake.WriteRequests, Is.Empty);
+        }
+
+        [Test]
         public void 読み取り専用の列の更新は例外()
         {
             var e = Assert.ThrowsAsync<M365Exception>(() => _h.Connector.UpdateAsync("Customers", 1m, ("Tags", "[\"x\"]")))!;
