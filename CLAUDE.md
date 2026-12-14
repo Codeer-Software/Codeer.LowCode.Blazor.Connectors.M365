@@ -334,6 +334,14 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 付与が `read` だけのアプリ (2026-12-14。44。`Sites.Selected` の同意 + 検証用のサイトへの `read` の付与だけの、別のアプリの登録。`ClbTest` と使い捨ての行で):
   読み出し (リストの一覧・列の定義・行の一覧・行 1 つ) は 200。**書き込みは作成・更新 (`PATCH items/{id}/fields`)・削除のどれも 403 `accessDenied` (`Access denied`)** で、行は変わらない (`eTag` も同じ)。
   `$batch` の中の作成は、`$batch` そのものが 200 で、中の要求が 403。付与していないサイト (ルート) は 403。コネクターをこのアプリでつないだときの見え方 (例外の種類) は、実物では流していない
+- 列の検証と一意の値 (2026-12-14。28。付与用のアプリで使い捨てのリストを `POST lists` で作り (列に `validation.formula: "=[QtyCheck]>=0"`、別の列に `indexed: true`・`enforceUniqueValues: true`)、実行用のアプリで行を書いて、リストを消した):
+  - **列の検証は Microsoft Graph の書き込みでも効く** (必須と違う)。式に合わない値の作成・更新は 400 `invalidRequest`
+    (`List data validation failed. Failure 1 - FieldName:"QtyCheck", FailureMessage: "列の検証に失敗しました。"`。**どの列かが文言に入る**)。行はできず、更新では値が変わらない。値を入れない作成は通る
+  - **一意の値も効く**。同じ値の作成・同じ値への更新は 400 `invalidRequest` (`One or more fields with unique constraints already has the provided value.`。どの列かは言わない)。
+    大文字・小文字だけ違う値 (`EXISTS` と `exists`) も同じ値として断られる。値の無い行は 2 つ以上作れる
+  - リストの作成に書いた `validation` は効いたが、列の定義を読み直すと `validation` は null で返った (`$select` に書いても)。`validation.descriptions` に書いた文言は応答に出ず、SharePoint の既定の文言だった。
+    `enforceUniqueValues`・`indexed` は読み直しても true
+  - リストの検証 (リスト全体の式) は見ていない (Microsoft Graph で設定する口を確かめていない)。コネクター・Example を通したときの画面の文言も見ていない
 - 2026-12-11: **コネクター (`SharePointConnector`) を実物につないだ** (`Live/` のテスト 25 件が成功。リスト Customers / Orders / Many。接続は実行用のアプリ = `Sites.Selected` + `write`・シークレット):
   - 列の定義 → 表の定義 (種類・読み取り専用・インデックス・選択肢・参照の相手の表名)。システムの参照の列を入れない修正の後、列名の重複なし
   - 読み出し: 値の型と空の値・行の ID の指定 (無い行は 0 行)・インデックス付きの文字 / 数値の一致 (`'` `&` `#` `%` を含む値も。大文字・小文字の違う行はメモリの絞り直しで落ちる)・
@@ -398,7 +406,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 - `$expand=fields` だけで全部の列が返るか (`ClbTest` では返り、名指し (B10b・B10c) とも値が同じ。ほかの列の種類・列の多いリストはまだ。10)。いまは返らなかった列を空として読む
 - 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン (14・15)
-- 列の検証・一意の値 (27・28。列の定義を変えられる権限が要る)。証明書での接続 (43)。コネクターが 429・5xx を実物から受けたときの動き
+- リストの検証 (リスト全体の式。28。列の検証と一意の値は確認済み)。証明書での接続 (43)。コネクターが 429・5xx を実物から受けたときの動き
 - コネクターの読み出しの `$batch` の中で実物が 429 を返したときの動き (準備用の `$batch` では起きて、1 つずつの送り直しで通った)
 - `Lists.SelectedOperations.Selected` (45。`Sites.Selected` は、`write` の付与での読み書きと、`read` の付与で書き込みが断られることを確認済み)
 - Teams: Example を Teams のタブの中 (iframe) に出す形 (ボタンでブラウザに開く形は確認済み。タブの中に出す変更は Example に入れたが、Teams の中では未確認。`Docs/TODO.md` の 4)・デスクトップ版 / モバイル版の Teams でのクリック・
