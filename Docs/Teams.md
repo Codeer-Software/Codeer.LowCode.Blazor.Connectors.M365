@@ -129,6 +129,9 @@ if (result.Status != TeamsNotificationStatus.Sent) logger.LogWarning("{Message}"
 | `Failed` | 送れなかった。`ErrorKind` と `Message` に理由 (`Forbidden`・`NotFound` は、宛先の利用者が Teams アプリを入れていない・許可が無いときにも返ります) |
 | `Unknown` | 送ったが応答を受け取れなかった (受け付けられたかどうかは分かりません) |
 
+`Message` は Microsoft Graph の文言をそのまま含みます。**宛先の UPN とアプリのクライアント ID が入ることがあります** (宛先の利用者が Teams アプリを入れていないときの文言など。シークレットとトークンは入りません)。
+ログに出すのは構いませんが、利用者の画面にそのまま出さないでください。
+
 回数の上限で断られたときだけ、少し待って送り直します。それ以外は送り直しません。
 
 ## 4. 通知から開くページ

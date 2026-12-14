@@ -21,6 +21,9 @@ SharePoint Online のリストを Codeer.LowCode.Blazor のデータソースに
 - **許可**: Microsoft Graph の**アプリケーションの許可**を付け、管理者の同意をします。
   使うサイトだけに絞るには `Sites.Selected` を付け、対象のサイトへの書き込み (読むだけなら読み取り) をそのアプリに付与します。
   テナントの全部のサイトを読み書きできる `Sites.ReadWrite.All` でも動きますが、業務のアプリには広すぎます
+- **リストごとに絞る許可 (`Lists.SelectedOperations.Selected`) を使うときの注意**: この許可では、付与していないリストを読んでもエラーにならず、**行が 1 つも無いリストのように見えます** (列の定義は返ります。行の作成は権限のエラーになります)。
+  接続の `Lists` に書いたリストの全部に付与したことを確かめてください。一覧が空のときは、まず付与を疑います。リストに付与すると、そのリストの権限はサイトからの継承が切れます。
+  なお、この許可は Microsoft Graph に要求を直接送って確かめただけで、コネクターをこの許可でつないだ検証はしていません
 - **サイトの ID とリストの ID を控える**: 接続に書くのは Microsoft Graph のサイトの ID (`ホスト名,GUID,GUID` の形) とリストの ID (GUID) です。
   サイトの ID は Graph エクスプローラーで `GET https://graph.microsoft.com/v1.0/sites/{ホスト名}:/sites/{サイトのパス}` を呼ぶと `id` に返ります。
   リストの ID は `GET https://graph.microsoft.com/v1.0/sites/{サイトの ID}/lists?$select=id,name,displayName` の `id` です。
