@@ -351,12 +351,22 @@ REQ-01 の試験で要るときに足します。どれも構築の完了には�
 
 | 足すもの | 試験 | 内容 |
 |---|---|---|
-| 読み取りだけのアプリ | 44 | `Sites.Selected` + サイトへの `read` の付与。書き込みが断られることを見る |
+| 読み取りだけのアプリ | 44 | `Sites.Selected` + サイトへの `read` の付与。書き込みが断られることを見る (2026-12-14 に実施。下の「読み取りだけのアプリ」) |
 | リストだけのアプリ | 45 | `Lists.SelectedOperations.Selected` + リストへの `write` の付与 (検証キットの「E45」。本文は `grantedToV2`)。リストへの付与は権限の継承を切る |
 | 付与しないアプリ | 44・45 | 許可はあるが付与しない。対象外が断られることを見る |
 | テナント全体の通知のアプリ | 56 | `TeamsActivity.Send` (アプリケーションの許可・管理者の同意)。宛先がアプリを入れていないと送れないことを見る |
 | 証明書 | 43 | 実行用のアプリに証明書を足し、`ClientCertificateThumbprint` でつなぐ。証明書 (秘密鍵つき) は `CurrentUser\My` か `LocalMachine\My` に入れる。作り方は担当者の手順に合わせる |
 | 5,000 行を超えるリスト | 18 | `ClbTest` の複製に 5,001 行以上 |
+
+#### 読み取りだけのアプリ (2026-12-14 に実施)
+
+1. 担当者: Entra 管理センターでアプリの登録を 1 つ作り (名前の例 `CLB M365 Read Test`)、クライアント シークレットを作る。Microsoft Graph のアプリケーションの許可 `Sites.Selected` を足して、管理者の同意をする。クライアント ID を Claude Code に伝える
+2. Claude Code: 4 章のファイルに `ReadClientId` を足し、`Set-M365TestEnvironment` に `-Read` (環境変数 `M365Test__ReadSecret` に入れる)、`Get-M365Token`・`Invoke-M365Graph` の `-As` に `Read` を足す (ひな形には入れていない。要るときに足す)。
+   付与用のアプリで `read` を付与する (3.5 の付与の要求の `roles` を `read`、`id` を `ReadClientId` にする)
+3. 担当者: Claude Code を終了し、`Set-M365TestEnvironment -Grant -Read` を実行して、`claude --continue` で戻る
+4. Claude Code: 読み取りだけのアプリで、リストの一覧・列の定義・行の読み出しが 200 になること、実行用のアプリで作った使い捨ての行に対する作成・更新・削除が断られて行が変わらないことを見て、行を消す
+
+結果: 読み出しは 200、作成・更新・削除は 403 `accessDenied` ([CLAUDE.md](../CLAUDE.md) の「実物のテナントで確かめたこと」)。
 
 ### ここまで済んだら
 

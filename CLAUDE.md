@@ -328,6 +328,12 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - Teams アプリを入れていない利用者への送信 (2026-12-14。56 の一部): 通知用のアプリ (API の許可なし・リソース固有の同意だけ) で、アプリを入れていない利用者 B 宛てに送ると **403 `Forbidden`**
   (`Missing role permissions on the request. API requires one of 'TeamsActivity.Send, TeamsActivity.Send.User'. Roles on the request ''. Resource specific consent grants on the request ''.`)。
   同じ要求が利用者 A 宛てなら 204。宛先は、リストのユーザーの列が返す利用者 B の `Email` を UPN として使った。`TeamsNotifier` ではこれが `Failed`・`Forbidden` になる (実物の `TeamsNotifier` では流していない)
+- インデックスの無い参照の列の絞り込み (2026-12-14。35。`ClbTest` に参照の列 `ParentNoIndex` (インデックスなし) と使い捨ての 3 行を足して確かめ、行と列を消した。列の追加と削除は付与用のアプリ):
+  `fields/ParentNoIndexLookupId eq '<ID>'` は、`Prefer` なしで 400 `invalidRequest` (ほかのインデックスの無い列と同じ文言)、`Prefer: HonorNonIndexedQueriesWarningMayFailRandomly` を付けると 200 で、その親の 2 行だけが返った。
+  ID を数値で書いても 200 (もう 1 つの親の 1 行)。19 行のリストで見ただけで、大きいリストでは見ていない。コネクターはインデックスの無い参照の列を渡さない (全部読む) ので、動きは変わらない
+- 付与が `read` だけのアプリ (2026-12-14。44。`Sites.Selected` の同意 + 検証用のサイトへの `read` の付与だけの、別のアプリの登録。`ClbTest` と使い捨ての行で):
+  読み出し (リストの一覧・列の定義・行の一覧・行 1 つ) は 200。**書き込みは作成・更新 (`PATCH items/{id}/fields`)・削除のどれも 403 `accessDenied` (`Access denied`)** で、行は変わらない (`eTag` も同じ)。
+  `$batch` の中の作成は、`$batch` そのものが 200 で、中の要求が 403。付与していないサイト (ルート) は 403。コネクターをこのアプリでつないだときの見え方 (例外の種類) は、実物では流していない
 - 2026-12-11: **コネクター (`SharePointConnector`) を実物につないだ** (`Live/` のテスト 25 件が成功。リスト Customers / Orders / Many。接続は実行用のアプリ = `Sites.Selected` + `write`・シークレット):
   - 列の定義 → 表の定義 (種類・読み取り専用・インデックス・選択肢・参照の相手の表名)。システムの参照の列を入れない修正の後、列名の重複なし
   - 読み出し: 値の型と空の値・行の ID の指定 (無い行は 0 行)・インデックス付きの文字 / 数値の一致 (`'` `&` `#` `%` を含む値も。大文字・小文字の違う行はメモリの絞り直しで落ちる)・
@@ -393,8 +399,8 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - `$expand=fields` だけで全部の列が返るか (`ClbTest` では返り、名指し (B10b・B10c) とも値が同じ。ほかの列の種類・列の多いリストはまだ。10)。いまは返らなかった列を空として読む
 - 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン (14・15)
 - 列の検証・一意の値 (27・28。列の定義を変えられる権限が要る)。証明書での接続 (43)。コネクターが 429・5xx を実物から受けたときの動き
-- インデックスの無い参照の列の絞り込み (35。コネクターは渡さず全部読む)・コネクターの読み出しの `$batch` の中で実物が 429 を返したときの動き (準備用の `$batch` では起きて、1 つずつの送り直しで通った)
-- `Sites.Selected` で付与が `read` だけのときに書き込みが断られること・`Lists.SelectedOperations.Selected` (44・45。`write` の付与での読み書きは確認済み)
+- コネクターの読み出しの `$batch` の中で実物が 429 を返したときの動き (準備用の `$batch` では起きて、1 つずつの送り直しで通った)
+- `Lists.SelectedOperations.Selected` (45。`Sites.Selected` は、`write` の付与での読み書きと、`read` の付与で書き込みが断られることを確認済み)
 - Teams: Example を Teams のタブの中 (iframe) に出す形 (ボタンでブラウザに開く形は確認済み。タブの中に出す変更は Example に入れたが、Teams の中では未確認。`Docs/TODO.md` の 4)・デスクトップ版 / モバイル版の Teams でのクリック・
   テナント全体の `TeamsActivity.Send` でアプリを入れていない利用者に送ったときの応答 (56。リソース固有の同意だけのアプリでは 403 と確認済み)・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
