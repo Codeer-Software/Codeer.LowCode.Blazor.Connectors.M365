@@ -328,6 +328,9 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - Teams アプリを入れていない利用者への送信 (2026-12-14。56 の一部): 通知用のアプリ (API の許可なし・リソース固有の同意だけ) で、アプリを入れていない利用者 B 宛てに送ると **403 `Forbidden`**
   (`Missing role permissions on the request. API requires one of 'TeamsActivity.Send, TeamsActivity.Send.User'. Roles on the request ''. Resource specific consent grants on the request ''.`)。
   同じ要求が利用者 A 宛てなら 204。宛先は、リストのユーザーの列が返す利用者 B の `Email` を UPN として使った。`TeamsNotifier` ではこれが `Failed`・`Forbidden` になる (実物の `TeamsNotifier` では流していない)
+- テナント全体の `TeamsActivity.Send` (2026-12-14。56。通知用のアプリに一時的にアプリケーションの許可 `TeamsActivity.Send` を足して同意し、トークンの `roles` に入ったことを見てから送った): アプリを入れていない利用者 B 宛ては**やはり 403 `Forbidden`**
+  (`Application with AAD App Id '<クライアント ID>' is not authorized to generate custom text notifications about '/v1.0/users/<UPN>/teamwork/…sendActivityNotification' to the recipient. Ensure that the expected Teams app is installed in the target scope (user, team, or chat).`)。
+  アプリを入れている利用者 A 宛ては 204。公開資料のとおり、全体の許可でも宛先にアプリが入っていることが要る。**この文言にはクライアント ID と宛先の UPN が入る** (`TeamsNotificationResult.Message` にそのまま出る。シークレットは入らない)
 - インデックスの無い参照の列の絞り込み (2026-12-14。35。`ClbTest` に参照の列 `ParentNoIndex` (インデックスなし) と使い捨ての 3 行を足して確かめ、行と列を消した。列の追加と削除は付与用のアプリ):
   `fields/ParentNoIndexLookupId eq '<ID>'` は、`Prefer` なしで 400 `invalidRequest` (ほかのインデックスの無い列と同じ文言)、`Prefer: HonorNonIndexedQueriesWarningMayFailRandomly` を付けると 200 で、その親の 2 行だけが返った。
   ID を数値で書いても 200 (もう 1 つの親の 1 行)。19 行のリストで見ただけで、大きいリストでは見ていない。コネクターはインデックスの無い参照の列を渡さない (全部読む) ので、動きは変わらない
@@ -413,7 +416,6 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - コネクターの読み出しの `$batch` の中で実物が 429 を返したときの動き (準備用の `$batch` では起きて、1 つずつの送り直しで通った)
 - `Lists.SelectedOperations.Selected` (45。`Sites.Selected` は、`write` の付与での読み書きと、`read` の付与で書き込みが断られることを確認済み)
 - Teams: Example を Teams のタブの中 (iframe) に出す形 (ボタンでブラウザに開く形は確認済み。タブの中に出す変更は Example に入れたが、Teams の中では未確認。`Docs/TODO.md` の 4)・デスクトップ版 / モバイル版の Teams でのクリック・
-  テナント全体の `TeamsActivity.Send` でアプリを入れていない利用者に送ったときの応答 (56。リソース固有の同意だけのアプリでは 403 と確認済み)・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
 
 ### 未実装
