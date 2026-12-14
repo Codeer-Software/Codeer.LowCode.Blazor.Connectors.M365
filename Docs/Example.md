@@ -121,7 +121,7 @@ pwsh Source/Example/Data/start-example.ps1
 
 ## Teams のタブの中に出す (任意)
 
-Teams の通知のクリックで、Teams の個人用タブの中 (iframe) にこのアプリの目的の行の画面を出す形です。**2026-12-14 時点: 作っただけで、Teams の中ではまだ確かめていません。**
+Teams の通知のクリックで、Teams の個人用タブの中 (iframe) にこのアプリの目的の行の画面を出す形です。**2026-12-14 時点: サーバーの応答 (ヘッダー・Cookie の属性・ログイン) までは確かめましたが、Teams の中ではまだ確かめていません。**
 通知からブラウザで開く形 (確認済み) は [TestEnvironment.md](TestEnvironment.md) の 3.9 にあります。
 
 ```powershell

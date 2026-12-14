@@ -80,7 +80,11 @@
   (`subEntityId` = `/Main/Project/<行の ID>` → `app.openLink` で `http://localhost:5085/Main/Project/<行の ID>` がブラウザに開き、案件の詳細の画面になった。手順は [TestEnvironment.md](TestEnvironment.md) の 3.9)。
 - **保留中 (2026-12-14)**: Example を Teams のタブの中 (iframe) に出す形。Example の変更 (`start-example.ps1 -TeamsTab`・`TeamsTab.cs`・`teams-tab.html`。[Example.md](Example.md) の「Teams のタブの中に出す」) と、
   2 つ目のタブ `example` (`https://localhost:7137/teams-tab.html`) を足したマニフェストの版 1.0.2 (`$HOME\.clb-m365-test\TeamsApp\ClbM365Test-1.0.2.zip`) までは作った。
-  Teams 管理センターが開けなかったので、アプリの更新から先が残っている。再開の手順: (1) `-TeamsTab` で起動して `https://localhost:7137/` にログインできるかと、応答のヘッダー・Cookie の属性を見る
+  Teams 管理センターが開けなかったので、アプリの更新から先が残っている。
+  同じ日に (1) は確認済み: `-TeamsTab` で起動した Example の応答に `Content-Security-Policy: frame-ancestors` (Teams のホスト) が付き、`X-Frame-Options` は無く、認証・antiforgery の Cookie が 3 つとも `SameSite=None; Secure`、ログインも通る (HTTP で直接見た。Teams の中ではない)。
+  管理センターを通さない道として、タブだけの別の Teams アプリ (`$HOME\.clb-m365-test\TeamsApp\ClbExampleLocal-1.0.0.zip`。通知の許可なし・組織のアプリとは別の ID) を利用者 A が自分で上げようとしたが、
+  このテナントの Teams (Web 版) の ストア > アプリを管理 >「アプリをアップロード」には「アプリを組織に送信する」しか無く (カスタム アップロードは許されていない)、送信は管理者の承認待ちになった。
+  管理センターが開けたら、この承認待ちを承認するか、版 1.0.2 の zip で組織のアプリを更新するかのどちらかで再開する (前者は通知の検証の前提を変えない)。再開の手順: (1) `-TeamsTab` で起動して `https://localhost:7137/` にログインできるかと、応答のヘッダー・Cookie の属性を見る
   (2) Teams 管理センターで zip を更新 (`localhost` のタブを受け付けるかは未確認) (3) 利用者 A の Teams に反映された後、`TabEntityId` を `example`・`SubEntityId` を `/Main/Project/<行の ID>` にした通知を送り、タブの中でログインして目的の行が出るかを見る
 
 保存の失敗の見え方 (2026-12-11。Example・開発の環境 = `ASPNETCORE_ENVIRONMENT=Development`):
