@@ -96,7 +96,7 @@ namespace LowCodeApp.Server.Infrastructure
         //そのまま保存し直すと二重に作ることがあるので、本番でも固定の文言に丸めずに伝える (原文はログ)
         const string WriteResultUnknownText = "SharePointへの書き込みの結果を確認できませんでした。書き込まれているかをSharePointで確かめてから、操作し直してください。";
 
-        const string RejectedBySharePointText = "SharePointが保存を受け付けませんでした。入力した値 (文字数・形式・ほかの行との値の重なり・列の検証) を確かめてください。";
+        const string RejectedBySharePointText = "SharePointが保存を受け付けませんでした。入力した値 (文字数・形式・ほかの行との値の重複・列の検証) を確かめてください。";
 
         static bool IsRejectedBySharePoint(Exception? ex)
         {
