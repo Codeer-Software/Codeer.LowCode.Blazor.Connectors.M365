@@ -325,6 +325,12 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - Teams の通知から Example の目的の行まで (2026-12-14。53): 確認用のページに「アプリで開く」ボタンを足した (`subEntityId` がアプリの中のパスの形のときだけ出す。マニフェストは変えていない)。
   `subEntityId` を `/Main/Project/2` にした通知 (204) のクリックで、タブのページに `http://localhost:5085/Main/Project/2` とボタンが出て、ボタン (`app.openLink`) でブラウザに Example の案件 2 の詳細の画面が開いた
   (Teams は Web 版。Example は同じ PC の `http://localhost:5085`。利用者 A の画面で担当者が確認)。**`app.openLink` は `http://localhost` の URL も開く**
+- Example を Teams のタブの中 (iframe) に出す形 (2026-12-14。61): Example を `start-example.ps1 -TeamsTab` (`https://localhost:7137`・Cookie を `SameSite=None; Secure`・`X-Frame-Options` なし・`Content-Security-Policy: frame-ancestors` に Teams のホスト) で動かし、
+  タブだけの別の Teams アプリ (`contentUrl` = `https://localhost:7137/teams-tab.html`・`validDomains` に `localhost:7137`。通知の許可なし) を管理者が Teams 管理センターで上げ (**`localhost` のタブのマニフェストは受け付けられた**)、利用者 A が入れた。
+  タブの中に Example のログインの画面が出て、**タブの中で Cookie 認証のログインができ**、取引先・案件の画面を見られた (Teams の SDK の認証の口は使っていない)。
+  **通知用のアプリの通知の `webUrl` を別の Teams アプリのタブにしても 204** で、クリックでそのアプリのタブに切り替わり、`subEntityId` (`/Main/Project/2`) の画面 (案件 2 の詳細) がタブの中に出た (Teams は Web 版・同じ PC。利用者 A の画面で担当者が確認)。
+  タブを出す前に、ブラウザーが「このデバイス上の他のアプリとサービスにアクセスする」の確認を出した (許可して進めた)。再読み込みの後もログインが残るか・サード パーティの Cookie を止めたブラウザ・公開のホストは見ていない
+- 通知の `activityType` がマニフェストに無い名前のとき (2026-12-14): 400 `BadRequest` (`Specified activity with type '<名前>' could not be found in the app manifest.`)
 - Teams アプリを入れていない利用者への送信 (2026-12-14。56 の一部): 通知用のアプリ (API の許可なし・リソース固有の同意だけ) で、アプリを入れていない利用者 B 宛てに送ると **403 `Forbidden`**
   (`Missing role permissions on the request. API requires one of 'TeamsActivity.Send, TeamsActivity.Send.User'. Roles on the request ''. Resource specific consent grants on the request ''.`)。
   同じ要求が利用者 A 宛てなら 204。宛先は、リストのユーザーの列が返す利用者 B の `Email` を UPN として使った。`TeamsNotifier` ではこれが `Failed`・`Forbidden` になる (実物の `TeamsNotifier` では流していない)
@@ -421,7 +427,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン (14・15)
 - リストの検証 (リスト全体の式。28。列の検証と一意の値は確認済み)。コネクターが 429・5xx を実物から受けたときの動き
 - コネクターの読み出しの `$batch` の中で実物が 429 を返したときの動き (準備用の `$batch` では起きて、1 つずつの送り直しで通った)
-- Teams: Example を Teams のタブの中 (iframe) に出す形 (ボタンでブラウザに開く形は確認済み。タブの中に出す変更は Example に入れたが、Teams の中では未確認。`Docs/TODO.md` の 4)・デスクトップ版 / モバイル版の Teams でのクリック・
+- Teams: デスクトップ版 / モバイル版の Teams でのクリック (Web 版は、ブラウザに開く形もタブの中に出す形も確認済み)・Example を公開のホストに置いてタブの中に出す形・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
 
 ### 未実装

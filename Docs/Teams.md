@@ -153,4 +153,5 @@ if (result.Status != TeamsNotificationStatus.Sent) logger.LogWarning("{Message}"
 
 - `SubEntityId` は利用者の端末を通る値です。秘密の値・権限の判断に使う値を入れないでください。開いた先の画面では、いつもどおりログインと権限を確かめます (通知を受け取ったことをログインの代わりにしない)
 - 受け取った値をそのまま移動先の URL にしないでください (アプリの中のパスであることを確かめる)
-- アプリの画面をタブの中 (iframe) にそのまま出すには、アプリの側の設定が要ります (`Content-Security-Policy` の `frame-ancestors` に Teams のホスト・セッションの Cookie を `SameSite=None; Secure`・ログインの画面は iframe に出せないので Teams の SDK の認証の口を使う)。まずは「アプリをブラウザで開く」リンクを出すだけのページにするのが簡単です
+- アプリの画面をタブの中 (iframe) にそのまま出すには、アプリの側の設定が要ります (`Content-Security-Policy` の `frame-ancestors` に Teams のホスト・セッションの Cookie を `SameSite=None; Secure`・Microsoft Entra ID などの外部のログインの画面は iframe に出せないので Teams の SDK の認証の口を使う。アプリが自分で出すログインの画面 (Cookie 認証のフォーム) は、タブの中でそのまま使えました。
+  Example で確かめた形は [Example.md](Example.md) の「Teams のタブの中に出す」)。まずは「アプリをブラウザで開く」リンクを出すだけのページにするのが簡単です

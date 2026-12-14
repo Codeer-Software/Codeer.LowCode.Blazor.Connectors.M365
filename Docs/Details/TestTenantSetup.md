@@ -27,6 +27,7 @@
 | ([TestEnvironment.md](../TestEnvironment.md) の「ここまで済んだら」) | 実物を相手にしたテスト (`Live/`) | 済み (2026-12-11。3.4〜3.8 の「確かめ方」を流し直して通ることを見た後、テストを足して 25 件成功。終わった後、Customers・Orders・Many は 0 行・`ClbTest` は 17 行のまま) |
 | 3.9 の残り | タブのページ | 済み (2026-12-11。確認用のページを `gh-pages` ブランチから GitHub Pages に置き、マニフェストを版 1.0.1 (`$HOME\.clb-m365-test\TeamsApp\ClbM365Test-1.0.1.zip`) にして Teams 管理センターでアプリを更新。利用者 A の Teams に反映された後、通知のクリックでページが開き、`subEntityId` (`env-check-2`) と `entityId` (`app`) が出た。更新の前に送った通知から開いても同じページが開いて値が渡った) |
 | 3.9 の続き | 通知から Example の目的の行まで | 済み (2026-12-14。確認用のページに「アプリで開く」ボタンを足して `gh-pages` に上げた。マニフェストは変えていない。`subEntityId` を `/Main/Project/2` にした通知を利用者 A に送り (204)、クリックでタブのページに `http://localhost:5085/Main/Project/2` とボタンが出て、ボタンでブラウザに Example の案件 2 の詳細の画面が開いた) |
+| 3.9 の続き | Example を Teams のタブの中に出す | 済み (2026-12-14。タブだけの Teams アプリ `CLB Example Local` (`$HOME\.clb-m365-test\TeamsApp\ClbExampleLocal-1.0.0.zip`。タブ `example` = `https://localhost:7137/teams-tab.html`) を管理者が Teams 管理センターで上げ、利用者 A が入れた。タブの中でログインでき、取引先・案件の画面が出た。通知用のアプリの通知のリンク先をこのタブにして送り (204)、クリックでタブの中に案件 2 の詳細の画面が出た。アプリ ID は接続情報のファイルの `LocalTabAppId`) |
 | 3.10 | 読み取りだけのアプリ | 済み (2026-12-14。4 つ目のアプリの登録に `Sites.Selected` の同意と `read` の付与。読み出しは 200・書き込みは 403。接続情報のファイルに `ReadClientId` と `-Read` を足した) |
 | 3.10 | 証明書 | 済み (2026-12-14。自己署名の証明書を PC の証明書ストアに作り、公開鍵を実行用のアプリに上げた。`ClientCertificateThumbprint` の接続で読めて、`Live/` のテスト 28 件が成功。通知用のアプリにも上げ、証明書での通知の送信も成功) |
 

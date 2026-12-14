@@ -78,7 +78,13 @@
 - ~~デザイナの画面で、メニュー「SharePoint のメタ情報を更新」が実物から取って成功する道~~ 2026-12-11 に担当者が確認 (成功のトースト。その後のデザインチェックに SharePoint 関係の指摘なし) (GUI テスト (`.DesignerTest`。5 件) は 2026-12-11 に作成。デザインチェックの案内と、接続文字列が誤りのときの更新のエラーまで)
 - ~~Teams のタブのページを Example のホストへ移して、通知から目的の行まで進める~~ 2026-12-14 に確認。ページは移さず、GitHub Pages の確認用のページに「アプリで開く」ボタンを足した
   (`subEntityId` = `/Main/Project/<行の ID>` → `app.openLink` で `http://localhost:5085/Main/Project/<行の ID>` がブラウザに開き、案件の詳細の画面になった。手順は [TestEnvironment.md](TestEnvironment.md) の 3.9)。
-- **保留中 (2026-12-14)**: Example を Teams のタブの中 (iframe) に出す形。Example の変更 (`start-example.ps1 -TeamsTab`・`TeamsTab.cs`・`teams-tab.html`。[Example.md](Example.md) の「Teams のタブの中に出す」) と、
+- ~~Example を Teams のタブの中 (iframe) に出す形~~ 2026-12-14 に確認。タブだけの別の Teams アプリ (`CLB Example Local`。タブ `example` = `https://localhost:7137/teams-tab.html`) を、管理者が Teams 管理センターの「新しいアプリのアップロード」で上げ
+  (`localhost` のタブのマニフェストは受け付けられた)、利用者 A が「組織向けに開発」から入れた (サインアウトして入り直すと出た)。タブの中に Example のログインの画面が出て、タブの中でログインでき、取引先・案件の画面を見られた。
+  通知用のアプリ (`CLB M365 Test`) の通知のリンク先をこの別のアプリのタブ (`TabEntityId` = `example`・`SubEntityId` = `/Main/Project/2`) にして送ると 204 で、クリックでタブの中に案件 2 の詳細の画面が出た (Teams は Web 版・同じ PC)。
+  タブを出す前に、ブラウザーが「このデバイス上の他のアプリとサービスにアクセスする」の確認を出した (公開のサイトのページが `localhost` を読み込むため。許可して進めた)。
+  利用者が送信した分を管理センターで「公開」にする道は、一覧に出てこなかったので使っていない。見ていないこと: 再読み込みの後もログインが残るか・サード パーティの Cookie を止めたブラウザ・デスクトップ版 / モバイル版・公開のホスト。
+  手順は [Example.md](Example.md) の「Teams のタブの中に出す」。以下は、その日の途中の経過の記録
+- (経過) Example の変更 (`start-example.ps1 -TeamsTab`・`TeamsTab.cs`・`teams-tab.html`。[Example.md](Example.md) の「Teams のタブの中に出す」) と、
   2 つ目のタブ `example` (`https://localhost:7137/teams-tab.html`) を足したマニフェストの版 1.0.2 (`$HOME\.clb-m365-test\TeamsApp\ClbM365Test-1.0.2.zip`) までは作った。
   Teams 管理センターが開けなかったので、アプリの更新から先が残っている。
   同じ日に (1) は確認済み: `-TeamsTab` で起動した Example の応答に `Content-Security-Policy: frame-ancestors` (Teams のホスト) が付き、`X-Frame-Options` は無く、認証・antiforgery の Cookie が 3 つとも `SameSite=None; Secure`、ログインも通る (HTTP で直接見た。Teams の中ではない)。

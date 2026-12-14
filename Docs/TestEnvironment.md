@@ -343,7 +343,9 @@ Pleasanter 版はリストに当たるサイトもテストが作りますが、
 
 - 開く先は localhost だけです。Example を別のポートで動かすときは、マニフェストの `contentUrl` に `?app=http://localhost:<ポート>` を付けます (localhost 以外の値は受け付けません。この道は試していません)
 - 2026-12-14 に、この手順で案件の詳細の画面まで開きました (REQ-01 の「実測の準備」7 の 4 段階目。Teams は Web 版)
-- Example を Teams のタブの中 (iframe) にそのまま出す形は試していません。Example を `https://localhost` で動かし、認証と antiforgery の Cookie を `SameSite=None; Secure` にし、iframe に出せるヘッダーにして、マニフェストの `contentUrl` を変える必要があります
+- Example を Teams のタブの中 (iframe) にそのまま出す形も、2026-12-14 に確かめました (タブだけの別の Teams アプリを足し、通知のリンク先をそのタブにする形)。手順は [Example.md](Example.md) の「Teams のタブの中に出す」にあります。
+  その別のアプリの ID は、接続情報のファイルの `LocalTabAppId` に置いてあります
+- 通知の `activityType` がマニフェストの `activities.activityTypes` に無い名前だと、400 `BadRequest` (`Specified activity with type '<名前>' could not be found in the app manifest.`) で断られます
 
 ### 3.10 後で足すもの (任意)
 
