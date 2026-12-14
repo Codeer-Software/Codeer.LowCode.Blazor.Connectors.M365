@@ -8,7 +8,8 @@
 - SharePoint のコネクターとは別に使えます (SharePoint の設定は要りません)
 
 > 0.1.0 は、実物の Microsoft 365 のテナントでの確認がまだ済んでいません。この文書は実装の動きと Microsoft の公開資料の内容を書いたもので、実物で確かめた結果ではありません ([TODO.md](TODO.md))。
-> `TeamsNotifier` は通知を 1 つ送る部品です。メンションなどアプリの出来事から自動で送る結線は、まだありません (ホストのコードから呼びます)。
+> `TeamsNotifier` は通知を 1 つ送る部品です。アプリの出来事から送るには、ホストのコードから呼びます。
+> Extras の RichTextField のメンションから送る部品は、下の「5. メンションの通知を Teams に送る」にあります (公開前)。
 
 ## 使い方の流れ
 
@@ -158,3 +159,85 @@ if (result.Status != TeamsNotificationStatus.Sent) logger.LogWarning("{Message}"
 - 受け取った値をそのまま移動先の URL にしないでください (アプリの中のパスであることを確かめる)
 - アプリの画面をタブの中 (iframe) にそのまま出すには、アプリの側の設定が要ります (`Content-Security-Policy` の `frame-ancestors` に Teams のホスト・セッションの Cookie を `SameSite=None; Secure`・Microsoft Entra ID などの外部のログインの画面は iframe に出せないので Teams の SDK の認証の口を使う。アプリが自分で出すログインの画面 (Cookie 認証のフォーム) は、タブの中でそのまま使えました。
   Example で確かめた形は [Example.md](Example.md) の「Teams のタブの中に出す」)。まずは「アプリをブラウザで開く」リンクを出すだけのページにするのが簡単です
+
+## 5. メンションの通知を Teams に送る
+
+Codeer.LowCode.Blazor.Extras の RichTextField でメンションされた人に、Teams の通知を出せます。パッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` の `TeamsMentionNotifier` を、Extras の届け方の口 (`IPersonalNotifier`) に差し込みます。
+通知メールと一緒にも、Teams だけでも使えます。
+
+> **公開前です** (2026-12-14 時点)。届け方の口の入った Extras がまだ公開されていないので、このパッケージも公開していません。
+> ここに書いてあるのは、偽物の Microsoft Graph を相手にしたテストで確かめた動きです。メンションから Teams に届くまでの通しは、実物ではまだ確かめていません。
+
+届け方の口の動き (いつ送るか・だれに届かないか・失敗の扱い) は、Extras の文書 (`docs/RichTextField.md` の「メール以外の届け方 (Teams など)」) にあります。ここには Teams の側のことを書きます。
+
+### 用意するもの
+
+- 上の 1・2 (アプリの登録と Teams アプリ)。マニフェストの `activityTypes` に、メンション用の種類を入れておきます (例のマニフェストの `mentioned`。文面は `{senderName} さんがあなたをメンションしました`)
+- 利用者のマスタ (メンションの候補の一覧が読むモジュール) に、**Teams の宛先の項目**。値は、その人の Microsoft Entra ID のオブジェクト ID (GUID) か UPN です。メールアドレスは UPN と違うことがあります
+- 通知から開くページ (上の 4)
+
+### デザイン
+
+RichTextField の `MentionNotifiers` (デザイナのプロパティ「メンションの届け方 (メール以外)」) に、届け方を 1 つ足します。
+
+| 項目 | 値 |
+|---|---|
+| 名前 (`Name`) | ホストの対応表に並べた名前 (下の例では `Teams`) |
+| 宛先の項目 (`AddressField`) | 利用者のマスタの、Teams の宛先の項目の名前 |
+
+### ホストの結線 (サーバー)
+
+Extras の `MentionApi` の 4 つ目の引数に、届け方の対応表を渡します。`TeamsMentionNotifier` はアプリの中で 1 つを作って使い回します (中の `TeamsNotifier` がトークンを持ちます)。
+
+```csharp
+using Codeer.LowCode.Blazor.Connectors.M365.Extras;
+using Codeer.LowCode.Blazor.Connectors.M365.Server;
+using Codeer.LowCode.Blazor.Extras.Server.Notification;
+
+//ExtrasApiTable の Handlers
+new MentionApi(SystemConfig.Instance.Mail, MailSenderTable.Create, openScope, MentionNotifierTable.Create),
+
+public static class MentionNotifierTable
+{
+    static readonly Lazy<IPersonalNotifier> _teams = new(() => new TeamsMentionNotifier(
+        new TeamsNotifier(/* TeamsNotificationSettings。上の 3 */),
+        new TeamsMentionNotifierSettings { SubEntityIdFormat = "/Main/{ModuleName}/{RecordId}" }));
+
+    public static IPersonalNotifier? Create(string name) => name switch
+    {
+        "Teams" => _teams.Value,
+        _ => null,
+    };
+}
+```
+
+### 通知の作り方 (`TeamsMentionNotifierSettings`)
+
+| 項目 | 既定 | 内容 |
+|---|---|---|
+| `ActivityType` | `mentioned` | 通知の種類 (マニフェストの `activityTypes` の `type`) |
+| `SenderParameterName` | `senderName` | マニフェストの `templateText` の中で、送った人の名前を入れる `{名前}` (`actor` は使えません) |
+| `UnknownSenderName` | `?` | 送った人の表示名が空のときに、代わりに入れる名前 |
+| `TabEntityId` | `app` | クリックで開くタブ (マニフェストの `staticTabs` の `entityId`) |
+| `TopicTextFormat` | `{ModuleName}` | 通知の題のひな型。`{ModuleName}`・`{RecordId}`・`{FieldName}` が、元のレコードのモジュール名・レコードの Id・フィールド名に置き換わります |
+| `SubEntityIdFormat` | (空) | タブのページに渡す値 (開く画面を表す値) のひな型。同じ 3 つの `{名前}` が、URL のパスの 1 区切りとしてエンコードした値に置き換わります。空なら渡しません (タブの最初のページが開きます) |
+| `CreateTopicText` | (なし) | 題を自分で作る関数 (モジュールごとに言い方を変えるなど)。あれば `TopicTextFormat` の代わりに使います |
+| `CreateSubEntityId` | (なし) | タブのページに渡す値を自分で作る関数 (モジュールごとに開くページが違うなど)。あれば `SubEntityIdFormat` の代わりに使います |
+
+- **通知に載るのは、送った人の名前と題だけです。** 本文と、レコードのほかの項目の値は載りません (Extras は、届け方に渡しません)
+- 既定の題はモジュールの名前 (デザインの名前) です。利用者に見せる言い方にするには、`TopicTextFormat` に決まった文を書くか、`CreateTopicText` を使います
+- 設定の誤り (種類・タブの ID に使えない文字、`actor` など) は、作るとき (`new`) に例外になります
+
+### 送れなかったとき
+
+`TeamsMentionNotifier` は、失敗しても例外を投げずに結果で返します (取り消しを除く)。Extras は、送れなかった通知をサーバーのログに出すだけで、送り直しません。
+
+| 結果 | 内容 |
+|---|---|
+| `Sent` | Microsoft Graph が受け付けた |
+| `Failed` | 送れなかった。宛先がオブジェクト ID でも UPN でもない・宛先の利用者が Teams アプリを入れていない (403)・許可が無い・メンション以外の種類の通知、など |
+| `Unknown` | 送ったが応答を受け取れなかった |
+
+- ログに出る理由には、Microsoft Graph の文言がそのまま入ります。**宛先の UPN とアプリのクライアント ID が入ることがあります** (シークレットとトークンは入りません)
+- 回数の上限で断られたとき (429) は、届け方の中で待って送り直します。Extras は時間の上限を掛けないので、1 人への送信が分の単位で掛かることがあります
+- Teams アプリを入れていない人には届きません (メールのように、宛先が分かれば届くものではありません)。全員に届けたいときは、Teams アプリを利用者に配っておきます (上の 2)

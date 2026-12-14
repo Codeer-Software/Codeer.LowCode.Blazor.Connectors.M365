@@ -11,6 +11,7 @@ Elaphos を Microsoft 365 につなぐコネクター。2 つの機能を持つ 
 
 どちらも Microsoft Graph v1.0 を、Microsoft Entra ID のアプリの登録 (クライアント資格情報フロー) で呼ぶ。
 NuGet パッケージ `Codeer.LowCode.Blazor.Connectors.M365.Server` / `Codeer.LowCode.Blazor.Connectors.M365.Designer` (MIT) として配布する。
+Extras (Codeer.LowCode.Blazor.Extras) とつなぐ部品は、別のパッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` (メンションの通知を Teams に出す届け方。公開前。ブランチ `feature/teams-mention`)。
 
 - **ターゲット**: .NET 8.0 / C# (Nullable 有効, ImplicitUsings 有効)
 - **本体**: NuGet パッケージ `Codeer.LowCode.Blazor` で参照する (ビルドとテストはパッケージだけでできる)。
@@ -48,12 +49,16 @@ Source/
 │   ├── QueryExecutor.cs                 # 計画の実行 (値を集める条件の読み替え・メモリでの絞り込み / 並び / ページ / 集計・結合)
 │   ├── SharePointValues.cs              # 値の変換 (Graph の JSON ⇔ .NET・比較)
 │   └── TeamsNotifier.cs + TeamsNotificationSettings / TeamsActivityNotification / TeamsNotificationResult / TeamsNotificationStatus   # Teams の通知 (公開)
+├── Codeer.LowCode.Blazor.Connectors.M365.Extras/   # Extras とつなぐ部品 (依存は .Server と Extras.Server)。SharePoint だけ使う人に Extras.Server の依存が付いてこないように分けてある
+│   └── TeamsMentionNotifier.cs + TeamsMentionNotifierSettings   # Extras の届け方の口 (IPersonalNotifier) の実装。メンションの通知を TeamsNotifier で送る (公開)
 ├── Codeer.LowCode.Blazor.Connectors.M365.Designer/ # デザイナ用 (WPF)。SpecDocs の登録・メタ情報の更新メニュー・デザイナ用のコネクター
 │   ├── SharePointDesignerInitializer.cs # Initialize(env) / Setup(env) / CreateConnectors(dataSources)。Pleasanter 版と同じ形
 │   └── SpecDocs/SharePoint.md           # AI が SharePoint のモジュールを設計するための仕様 (デザイン側のことだけを書く。Teams の通知はデザインに現れないので書かない)
 ├── Codeer.LowCode.Blazor.Connectors.M365.Test/     # NUnit。HTTP の偽物 (Harness/FakeGraph) のテストと、実物を相手にしたテスト (Live/。接続情報が無ければ飛ばす)
 ├── Codeer.LowCode.Blazor.Connectors.M365.DesignerTest/ # デザイナ (Example/LowCodeApp.Designer) を起動して Friendly で操作する GUI テスト (NUnit)。SharePoint は使わない
-└── Example/                                        # コネクターを組み込んだサンプル (Web アプリ・デザイナ・デザイン・見本のリストを作るスクリプト)。Docs/Example.md
+├── Example/                                        # コネクターを組み込んだサンプル (Web アプリ・デザイナ・デザイン・見本のリストを作るスクリプト)。Docs/Example.md
+├── nuget.config                                    # 公開前の Extras を使う間だけ。LocalPackages を参照先に足す (Extras が公開されたら消す)
+└── LocalPackages/                                  # 公開前の Extras を手元だけの番号で作った nupkg を置く (nupkg は Git に入らない。作り方は README.md)
 ```
 
 画面のフィールドのパッケージ (クライアント用) は無い。`Source/Example` は、コネクターを組み込んだサンプル (Starter の Cookie 認証のホスト + デザイナ + サンプルのデザイン + 見本のリストを作るスクリプト。動かし方は `Docs/Example.md`)。
@@ -73,7 +78,8 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
 - `.DesignerTest` も WPF なので VS の MSBuild でビルドし、`dotnet test <bin の DesignerTest.dll>` で流す (5 件・30 秒ほど。デザイナの画面が実際に立ち上がる。一時フォルダの空のプロジェクトを開き、ID は作り物で、Microsoft Graph には送らない)
 - dotnet CLI は `MSBUILDDISABLENODEREUSE=1` と `-m:1` を付け、終わったら `dotnet build-server shutdown` (残ったプロセスが dll をつかんで次のビルドが失敗する)
 - ソース (`.cs`・`.csproj`) の改行は CRLF
-- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 121 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
+- `.Extras` と `.Test` は、公開前の Extras.Server (`0.41.0-local.1`) を参照する。`Source/LocalPackages` に nupkg が無いと復元できない (作り方は `Source/LocalPackages/README.md`。Extras のブランチが進んだら番号を上げて作り直す)
+- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 144 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
   `Harness/TestDesign`: リストの列の定義 (Customers / Orders / Many) とモジュールのデザイン。データソース名は `SP`
@@ -108,7 +114,7 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
 
 `SharePointConnector` (`IDataSourceConnector`) / `SharePointConnection` (`FromDataSources`・`Settings`) / `SharePointConnectionSettings` / `SharePointMetadataFile` (`FromProject`・`FromDeployedDesign`・`UpdateAsync`) /
 `M365Exception`・`M365ErrorKind` / `TeamsNotifier`・`TeamsNotificationSettings`・`TeamsActivityNotification`・`TeamsNotificationResult`・`TeamsNotificationStatus`。
-ほかは internal (`GraphClient`・定義・計画・値の変換)。
+ほかは internal (`GraphClient`・定義・計画・値の変換)。`.Extras` の公開の型は `TeamsMentionNotifier`・`TeamsMentionNotifierSettings`。
 
 ### 表と列 (`SharePointTableDefinition.Parse`)
 
@@ -200,7 +206,11 @@ Web アプリは `FromDeployedDesign`、デザイナは `FromProject` で読む�
 - **メンション (Extras の RichText) への結線はしていない。** `M365-Design.md` の 5 章の案 (Extras に通知先の口を足す) は Extras の変更が要る。メンションの機能は公開済み (Extras 0.38.0・Extras.Server 0.40.0・Extras.Designer 0.38.0 に型が入っていることを 2026-12-14 に確認) だが、公開されているのはメールでの通知で、届け方を足す口はまだ無い。
   2026-12-14 に、Teams へ送る処理はこのリポに置き、Extras には届け方を差し込む口だけを頼むと決めた (依頼書は `Docs/ExtrasNotifierRequest.md`。Extras の変更は Extras の担当がする。進め方と残りは `Docs/TODO.md` の 3)。
   同じ日に、その口が Extras のブランチ `feature/mention` に実装された (`IPersonalNotifier`・`RichTextFieldDesign.MentionNotifiers`・`MentionApi` の 4 つ目の引数。未公開で、版も上がっていない)。
-  このリポの側 (新しいパッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` の `TeamsMentionNotifier`・Example の結線) はまだ作っていない。
+  このリポの側は、新しいパッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` の `TeamsMentionNotifier` を作った (下)。Example の結線と実物での確認はまだ。
+- `TeamsMentionNotifier` (`.Extras`): `PersonalNotification` 1 つ → `TeamsActivityNotification` 1 つ。宛先 = `RecipientAddress` (オブジェクト ID か UPN)・文面の値 = 送った人の表示名 (空なら `UnknownSenderName`)・
+  題 = `TopicTextFormat` (既定はモジュール名)・タブに渡す値 = `SubEntityIdFormat` (`{ModuleName}`・`{RecordId}`・`{FieldName}`。パスの 1 区切りとしてエンコードして入れる。空なら渡さない)。題とタブに渡す値は、ホストが関数 (`CreateTopicText`・`CreateSubEntityId`) でも作れる。
+  本文・レコードの値は載せない (Extras が渡さない)。`Kind` が `Mention` 以外は送らずに `Failed`。例外を投げずに結果で返す (取り消しを除く)。状態を持たない (Extras は同じ届け方を別々の要求から同時に呼ぶ)。
+  設定は作るときに写して確かめる (誤りは `M365Exception`)。`.Server` の internal は使わない (公開の `TeamsNotifier` だけ)
   いまはホストが自分のコードから呼ぶ部品だけ
 
 ## Designer
@@ -231,7 +241,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 ### 確かめたこと
 
-- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。121 件)
+- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知・メンションの通知を Teams に出す届け方。144 件)
 - 実物の 5,100 行のリストを相手にした自動テスト (`LiveBig/`。4 件。2026-12-11 に全部成功。名指しで流す)
 - 実物のテナントを相手にした自動テスト (`Live/`。32 件。2026-12-14 に全部成功。下の「コネクターを実物につないだ」・「証明書での接続」・「リストだけのアプリでコネクターをつないだ」)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer`・Example・`.DesignerTest` のビルド (VS の MSBuild)
@@ -443,6 +453,6 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 ### 未実装
 
-- メンションの通知を Teams に送る結線 (上)
+- メンションの通知を Teams に送る結線のうち、Example への組み込みと実物での確認 (届け方の部品 `TeamsMentionNotifier` は作った。上)
 - 絞り込み・並びを SharePoint に任せる範囲の拡大 (`Docs/TODO.md` の 2)
 - 複数の参照 / ユーザー・複数選択の書き込み・ハイパーリンク・添付ファイル・ドキュメント ライブラリ

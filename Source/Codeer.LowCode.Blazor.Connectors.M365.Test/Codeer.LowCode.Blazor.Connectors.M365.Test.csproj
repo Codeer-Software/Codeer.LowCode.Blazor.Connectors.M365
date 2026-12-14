@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Codeer.LowCode.Blazor.Connectors.M365.Server\Codeer.LowCode.Blazor.Connectors.M365.Server.csproj" />
+    <ProjectReference Include="..\Codeer.LowCode.Blazor.Connectors.M365.Extras\Codeer.LowCode.Blazor.Connectors.M365.Extras.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -92,9 +92,15 @@ Extras の側の口 (2026-12-14):
 - **版の番号が上がっていない**: `feature/mention` をビルドしてできる nupkg は `Extras.0.38.0`・`Extras.Server.0.40.0`・`Extras.Designer.0.38.0` で、公開済みのものと同じ番号で中身が違う。
   そのまま手元の参照先に置くと、同じ番号の公開版と取り違える (NuGet のキャッシュは番号で見るので、どちらか先に入った方が使われる)。出るまでの間は、別の番号を付けて作る (`dotnet pack -p:Version=<手元だけの番号>`) か、Extras の側で版を上げてもらう
 
+できたもの (2026-12-14。ブランチ `feature/teams-mention`。main には、Extras が公開されてから入れる):
+
+- 新しいパッケージのプロジェクト `Source/Codeer.LowCode.Blazor.Connectors.M365.Extras` と、`IPersonalNotifier` を実装する `TeamsMentionNotifier`・`TeamsMentionNotifierSettings`。
+  偽物の Microsoft Graph を相手にしたテスト (`TeamsMentionNotifierTest`。23 件) が成功。使い方は [Teams.md](Teams.md) の 5
+- 公開前の Extras は、手元だけの番号 (`0.41.0-local.1`) で作った nupkg を `Source/LocalPackages` に置いて参照している (作り方は `Source/LocalPackages/README.md`。参照先の設定は `Source/nuget.config`)。
+  **Extras が公開されたら**: csproj の `Codeer.LowCode.Blazor.Extras.Server` の版の番号を公開の番号に直し、`Source/nuget.config` と `Source/LocalPackages` を消してから main に入れる
+
 残り:
 
-- 新しいパッケージのプロジェクトと、`IPersonalNotifier` を実装する `TeamsMentionNotifier`・偽物のテスト
 - Example: Extras を新しい版に上げる (いまは 0.37.0 / 0.39.0 でメンションより前)・`ExtrasApiTable` に `MentionApi` と届け方の対応表・appsettings の Teams の設定・
   AppUser に Teams の宛先 (UPN) の項目・Project に RichTextField と候補の一覧・見本のリスト `ClbSampleProjects` に本文の列
 - 実物での確認: 利用者 A をメンションして保存 → Teams に届く → クリックで案件の詳細が開く (リンクの形 `/Main/Project/<行の ID>` は確認済み)

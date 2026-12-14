@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+		<Version>0.1.0</Version>
+		<Authors>Codeer</Authors>
+		<Company>Codeer</Company>
+		<Description>Connects Codeer.LowCode.Blazor.Extras to Microsoft 365 for Elaphos. Delivers the mention notifications of the RichTextField to the Microsoft Teams activity feed of the mentioned users (an IPersonalNotifier built on Codeer.LowCode.Blazor.Connectors.M365.Server).</Description>
+		<PackageProjectUrl>https://github.com/Codeer-Software/Codeer.LowCode.Blazor.Connectors.M365</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/Codeer-Software/Codeer.LowCode.Blazor.Connectors.M365</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
+		<PackageTags>Blazor;LowCode;Codeer;Elaphos;Microsoft365;Teams;Connector;Extras;Mention</PackageTags>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
+		<PackageRequireLicenseAcceptance>True</PackageRequireLicenseAcceptance>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageReleaseNotes>Initial release.</PackageReleaseNotes>
+		<PackageId>Codeer.LowCode.Blazor.Connectors.M365.Extras</PackageId>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- 届け方の口 (IPersonalNotifier) の入った Extras.Server はまだ公開されていない。出るまでは、Extras のブランチを手元だけの番号で作った nupkg を使う (LocalPackages/README.md)。公開されたら、その版の番号に直す -->
+		<PackageReference Include="Codeer.LowCode.Blazor.Extras.Server" Version="0.41.0-local.1" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Codeer.LowCode.Blazor.Connectors.M365.Server\Codeer.LowCode.Blazor.Connectors.M365.Server.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="..\..\README.md" Pack="true" PackagePath="\" />
+		<None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+	</ItemGroup>
+
+</Project>
