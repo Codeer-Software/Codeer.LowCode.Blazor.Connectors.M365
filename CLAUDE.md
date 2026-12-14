@@ -75,7 +75,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
   `Harness/TestDesign`: リストの列の定義 (Customers / Orders / Many) とモジュールのデザイン。データソース名は `SP`
-- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (27 件・1 分強)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
+- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (28 件・1 分半)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
   `Live/LiveFixture` が検証用のサイトのリスト Customers / Orders / Many (画面で作っておく。3.7) に行を入れ、最後に消す。準備と結果の確かめは Microsoft Graph を直接呼ぶ (コネクターを通さない)。
   3 つのリストに最初から行があれば、消さずに失敗する (前の実行の残りを消すときだけ `M365Test__ClearLists=1`)。`LiveTeamsTest` は流すたびに宛先の利用者へ通知を 1 つ送る。
   `LiveHarness` = 実物 + 本物のコネクター + 本体の `ModuleDataIO` (モジュールのデザインは偽物のテストと同じ `TestDesign`)
@@ -227,7 +227,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 - 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。119 件)
 - 実物の 5,100 行のリストを相手にした自動テスト (`LiveBig/`。4 件。2026-12-11 に全部成功。名指しで流す)
-- 実物のテナントを相手にした自動テスト (`Live/`。27 件。2026-12-11 に全部成功。下の「コネクターを実物につないだ」)
+- 実物のテナントを相手にした自動テスト (`Live/`。28 件。2026-12-14 に全部成功。下の「コネクターを実物につないだ」と「証明書での接続」)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer`・Example・`.DesignerTest` のビルド (VS の MSBuild)
 - デザイナの画面で、メニュー「SharePoint のメタ情報を更新」が実物から取って成功し、その後のデザインチェックに SharePoint 関係の指摘が出ないこと (2026-12-11。Example のデザインで担当者が確認)
 - デザイナの GUI テスト (`.DesignerTest`。5 件。2026-12-11 に全部成功): メタ情報が無いときのデザインチェックの案内と行のダブルクリック・メタ情報があるときは案内なし・`Lists` が空なら案内なし・
@@ -342,6 +342,9 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
   - リストの作成に書いた `validation` は効いたが、列の定義を読み直すと `validation` は null で返った (`$select` に書いても)。`validation.descriptions` に書いた文言は応答に出ず、SharePoint の既定の文言だった。
     `enforceUniqueValues`・`indexed` は読み直しても true
   - リストの検証 (リスト全体の式) は見ていない (Microsoft Graph で設定する口を確かめていない)。コネクター・Example を通したときの画面の文言も見ていない
+- 証明書での接続 (2026-12-14。43): 自己署名の証明書 (RSA 2048・秘密鍵は書き出せない設定で `CurrentUser\My`) の公開鍵を実行用のアプリの登録に上げ、接続文字列をシークレットなしの `ClientCertificateThumbprint` にして、
+  コネクターで実物のリストを読めた (`Live/LiveCertificateTest`。環境変数 `M365Test__CertificateThumbprint` が無ければ飛ばす)。コネクターが自分で作るアサーション (`PS256`・`x5t#S256`・`aud` = トークンのエンドポイントの URL) を Microsoft Entra ID が受け付けた。
+  `TeamsNotifier` の証明書での送信は見ていない (通知用のアプリに証明書を上げていない)
 - 2026-12-11: **コネクター (`SharePointConnector`) を実物につないだ** (`Live/` のテスト 25 件が成功。リスト Customers / Orders / Many。接続は実行用のアプリ = `Sites.Selected` + `write`・シークレット):
   - 列の定義 → 表の定義 (種類・読み取り専用・インデックス・選択肢・参照の相手の表名)。システムの参照の列を入れない修正の後、列名の重複なし
   - 読み出し: 値の型と空の値・行の ID の指定 (無い行は 0 行)・インデックス付きの文字 / 数値の一致 (`'` `&` `#` `%` を含む値も。大文字・小文字の違う行はメモリの絞り直しで落ちる)・
