@@ -219,7 +219,7 @@ Web アプリは `FromDeployedDesign`、デザイナは `FromProject` で読む�
   このリポの側は、新しいパッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` の `TeamsMentionNotifier` を作った (下)。Example にも組み込んだ (2026-12-15。下)。実物でも、Example の画面でメンションして保存 → Teams に届く → クリックで案件の画面、まで通った (2026-12-15。下の「実物のテナントで確かめたこと」)。
 - `TeamsMentionNotifier` (`.Extras`): `PersonalNotification` 1 つ → `TeamsActivityNotification` 1 つ。宛先 = `RecipientAddress` (オブジェクト ID か UPN)・文面の値 = 送った人の表示名 (空なら `UnknownSenderName`)・
   題 = `TopicTextFormat` (既定はモジュール名)・タブに渡す値 = `SubEntityIdFormat` (`{ModuleName}`・`{RecordId}`・`{FieldName}`。パスの 1 区切りとしてエンコードして入れる。空なら渡さない)。題とタブに渡す値は、ホストが関数 (`CreateTopicText`・`CreateSubEntityId`) でも作れる。
-  本文・レコードの値は載せない (Extras が渡さない)。`Kind` が `Mention` 以外は送らずに `Failed`。例外を投げずに結果で返す (取り消しを除く)。状態を持たない (Extras は同じ届け方を別々の要求から同時に呼ぶ)。
+  本文・レコードの値は載せない (Extras が渡さない)。`Kind` が `Mention` 以外は送らずに `Failed` (2026-12-15 に Extras の届け方の約束になった = 知らない種類は送らずに `Failed`。変えない)。例外を投げずに結果で返す (取り消しを除く)。状態を持たない (Extras は同じ届け方を別々の要求から同時に呼ぶ)。
   設定は作るときに写して確かめる (誤りは `M365Exception`)。`.Server` の internal は使わない (公開の `TeamsNotifier` だけ)
 - Example への組み込み (2026-12-15。ブランチ `feature/teams-mention`。`Docs/Example.md` の「メンションの通知を Teams に送る」): サーバーの `ExtrasApiTable` に `MentionApi`、届け方の対応表は `Extras/MentionNotifierTable.cs`
   (名前 `Teams`。設定 `M365Teams:ClientId` が空なら届け方なし)、設定は `M365Teams` (`TeamsNotificationSettings`。環境変数 `M365Teams__*` = `Live/` のテストと同じ名前) と `TeamsMention` (`TeamsMentionNotifierSettings`)。
