@@ -7,6 +7,7 @@ using Codeer.LowCode.Blazor.Extras.Server.Auth;
 using Codeer.LowCode.Blazor.Extras.Server.Excel;
 using Codeer.LowCode.Blazor.Extras.Server.Jobs;
 using Codeer.LowCode.Blazor.Extras.Server.Mail;
+using Codeer.LowCode.Blazor.Extras.Server.Mention;
 using Codeer.LowCode.Blazor.Extras.Server.WebApi;
 using LowCodeApp.Server.Infrastructure;
 using LowCodeApp.Server.Jobs;
@@ -31,6 +32,9 @@ namespace LowCodeApp.Server.Extras
                 new WebApiApi(SystemConfig.Instance.WebApi),
                 //承認フロー (ApprovalFlowField)
                 new ApprovalApi(SystemConfig.Instance.Mail, MailSenderTable.Create),
+                //メンションの通知 (RichTextField)。保存が成功した後に画面が呼ぶ。メール以外の届け方 (Teams など) の対応表は MentionNotifierTable。
+                //3 つ目は、通知メールの送信履歴を書くための接続。このアプリは履歴を取らない (appsettings の Mail.HistoryModuleName が空) ので渡さない
+                new MentionApi(SystemConfig.Instance.Mail, MailSenderTable.Create, null, MentionNotifierTable.Create),
                 //AI チャット (AIChatField)。Agent は Extras/AIChatAgentTable で選ばれる
                 new AIChatApi(AIChatAgentTable.Service),
                 //意味検索の再索引 (SemanticSearchField)。バックグラウンドで動くので、ユーザー Id を固定した DataService を渡す

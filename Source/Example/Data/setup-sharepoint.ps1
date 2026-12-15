@@ -8,9 +8,11 @@
 
       <接頭辞>Customers … 会社名 (Title)・業種 (Industry。選択肢)・電話番号 (Phone)・備考 (Memo。複数行)
       <接頭辞>Projects  … 案件名 (Title)・取引先 (Customer。Customers への参照・インデックス付き)・区分 (Category。選択肢)・状況 (Status。選択肢)・
-                          金額 (Amount。数値)・受注日 (OrderDate。日付のみ)・確認済 (Confirmed。はい / いいえ)・メモ (Memo。複数行)
+                          金額 (Amount。数値)・受注日 (OrderDate。日付のみ)・確認済 (Confirmed。はい / いいえ)・メモ (Memo。複数行)・
+                          連絡 (Discussion。複数行・プレーン テキスト。アプリのリッチテキストの欄が HTML の文字を入れる。メンションの通知を試す欄)
 
     同じ名前のリストが既にあれば作らずに、そのリストを使う (行が 1 つでもあれば、データも入れない)。リストを消すことはしない。
+    既にある案件のリストに取引先・連絡の列が無ければ、列だけを足す (前の版のスクリプトで作ったリストは、もう一度実行すれば連絡の列が付く)。
     終わりに、接続文字列の Lists に書く値 (SampleCustomers:<ID>,SampleProjects:<ID>) を出す。
 
     リストを作るには、サイトにリストを作れる許可を持つアプリの登録が要る (例: Microsoft Graph のアプリケーションの許可 Sites.FullControl.All か Sites.Manage.All)。
@@ -168,6 +170,15 @@ if (-not ($projectColumns | Where-Object { $_.name -eq 'Customer' })) {
         lookup = @{ listId = $customersListId; columnName = 'Title' }
     } | Out-Null
     Write-Host "  ${NamePrefix}Projects : 取引先への参照の列を足しました"
+}
+# 連絡の列 (アプリのリッチテキストの欄。HTML の文字をそのまま入れるので、書式つきではなくプレーン テキストの複数行にする)。
+# 前の版のスクリプトで作ったリストにも足せるように、リストの作成とは別に足す
+if (-not ($projectColumns | Where-Object { $_.name -eq 'Discussion' })) {
+    Invoke-Graph POST "sites/$SiteId/lists/$projectsListId/columns" @{
+        name = 'Discussion'; displayName = '連絡'
+        text = @{ allowMultipleLines = $true; textType = 'plain' }
+    } | Out-Null
+    Write-Host "  ${NamePrefix}Projects : 連絡の列を足しました"
 }
 
 # ---- データを入れる ----

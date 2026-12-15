@@ -78,7 +78,9 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
 - `.DesignerTest` も WPF なので VS の MSBuild でビルドし、`dotnet test <bin の DesignerTest.dll>` で流す (5 件・30 秒ほど。デザイナの画面が実際に立ち上がる。一時フォルダの空のプロジェクトを開き、ID は作り物で、Microsoft Graph には送らない)
 - dotnet CLI は `MSBUILDDISABLENODEREUSE=1` と `-m:1` を付け、終わったら `dotnet build-server shutdown` (残ったプロセスが dll をつかんで次のビルドが失敗する)
 - ソース (`.cs`・`.csproj`) の改行は CRLF
-- `.Extras` と `.Test` は、公開前の Extras.Server (`0.41.0-local.1`) を参照する。`Source/LocalPackages` に nupkg が無いと復元できない (作り方は `Source/LocalPackages/README.md`。Extras のブランチが進んだら番号を上げて作り直す)
+- デザインチェックは、デザイナの CLI でも流せる (`LowCodeApp.Designer.exe designcheck <デザインのフォルダ> --out <結果の json>`。指摘が無ければ終了コード 0。知らないコマンド名を渡すと画面が開く)。
+  Example のデザインを確かめるときは、写しを作って流す (接続文字列は作り物でよい。SharePoint の表の定義はメタ情報のファイルから読む)
+- `.Extras`・`.Test`・Example (Extras・Extras.Server・Extras.Designer) は、公開前の Extras (`0.41.0-local.1`) を参照する。`Source/LocalPackages` に nupkg が無いと復元できない (作り方は `Source/LocalPackages/README.md`。Extras のブランチが進んだら番号を上げて作り直す)
 - 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 144 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
@@ -206,12 +208,14 @@ Web アプリは `FromDeployedDesign`、デザイナは `FromProject` で読む�
 - **メンション (Extras の RichText) への結線はしていない。** `M365-Design.md` の 5 章の案 (Extras に通知先の口を足す) は Extras の変更が要る。メンションの機能は公開済み (Extras 0.38.0・Extras.Server 0.40.0・Extras.Designer 0.38.0 に型が入っていることを 2026-12-14 に確認) だが、公開されているのはメールでの通知で、届け方を足す口はまだ無い。
   2026-12-14 に、Teams へ送る処理はこのリポに置き、Extras には届け方を差し込む口だけを頼むと決めた (依頼書は `Docs/ExtrasNotifierRequest.md`。Extras の変更は Extras の担当がする。進め方と残りは `Docs/TODO.md` の 3)。
   同じ日に、その口が Extras のブランチ `feature/mention` に実装された (`IPersonalNotifier`・`RichTextFieldDesign.MentionNotifiers`・`MentionApi` の 4 つ目の引数。未公開で、版も上がっていない)。
-  このリポの側は、新しいパッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` の `TeamsMentionNotifier` を作った (下)。Example の結線と実物での確認はまだ。
+  このリポの側は、新しいパッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` の `TeamsMentionNotifier` を作った (下)。Example にも組み込んだ (2026-12-15。下)。実物での確認はまだ。
 - `TeamsMentionNotifier` (`.Extras`): `PersonalNotification` 1 つ → `TeamsActivityNotification` 1 つ。宛先 = `RecipientAddress` (オブジェクト ID か UPN)・文面の値 = 送った人の表示名 (空なら `UnknownSenderName`)・
   題 = `TopicTextFormat` (既定はモジュール名)・タブに渡す値 = `SubEntityIdFormat` (`{ModuleName}`・`{RecordId}`・`{FieldName}`。パスの 1 区切りとしてエンコードして入れる。空なら渡さない)。題とタブに渡す値は、ホストが関数 (`CreateTopicText`・`CreateSubEntityId`) でも作れる。
   本文・レコードの値は載せない (Extras が渡さない)。`Kind` が `Mention` 以外は送らずに `Failed`。例外を投げずに結果で返す (取り消しを除く)。状態を持たない (Extras は同じ届け方を別々の要求から同時に呼ぶ)。
   設定は作るときに写して確かめる (誤りは `M365Exception`)。`.Server` の internal は使わない (公開の `TeamsNotifier` だけ)
-  いまはホストが自分のコードから呼ぶ部品だけ
+- Example への組み込み (2026-12-15。ブランチ `feature/teams-mention`。`Docs/Example.md` の「メンションの通知を Teams に送る」): サーバーの `ExtrasApiTable` に `MentionApi`、届け方の対応表は `Extras/MentionNotifierTable.cs`
+  (名前 `Teams`。設定 `M365Teams:ClientId` が空なら届け方なし)、設定は `M365Teams` (`TeamsNotificationSettings`。環境変数 `M365Teams__*` = `Live/` のテストと同じ名前) と `TeamsMention` (`TeamsMentionNotifierSettings`)。
+  デザインは、候補用のユーザーモジュール `Member` (`AppUser` は自分の行しか読めない)・案件の「連絡」の欄 `Discussion` (RichTextField。SharePoint の複数行のプレーン テキストの列)・候補の一覧 `MentionCandidates`。宛先の項目はユーザーの「メール」
 
 ## Designer
 
@@ -237,7 +241,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 公開リポジトリ。テナント名・ID・シークレット・証明書・接続文字列・利用者名の実物をコード・テスト・ドキュメント・ログ出力に書かない (例は `contoso` と作り物の GUID)
 - 文書 (README・Docs・CLAUDE.md・コメント) は日本語。会社名の表記は Codeer
 
-## 確認済み・未確認・未実装 (2026-12-14 時点)
+## 確認済み・未確認・未実装 (2026-12-15 時点)
 
 ### 確かめたこと
 
@@ -246,7 +250,9 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 実物のテナントを相手にした自動テスト (`Live/`。32 件。2026-12-14 に全部成功。下の「コネクターを実物につないだ」・「証明書での接続」・「リストだけのアプリでコネクターをつないだ」)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer`・Example・`.DesignerTest` のビルド (VS の MSBuild)
 - デザイナの画面で、メニュー「SharePoint のメタ情報を更新」が実物から取って成功し、その後のデザインチェックに SharePoint 関係の指摘が出ないこと (2026-12-11。Example のデザインで担当者が確認)
-- デザイナの GUI テスト (`.DesignerTest`。5 件。2026-12-11 に全部成功): メタ情報が無いときのデザインチェックの案内と行のダブルクリック・メタ情報があるときは案内なし・`Lists` が空なら案内なし・
+- Example へのメンションの通知の組み込み (2026-12-15。実物には送っていない): Example のサーバー (dotnet CLI)・デザイナ (VS の MSBuild) のビルド、デザイナの CLI のデザインチェック
+  (メタ情報に連絡の列を足した写しで指摘 0 件・宛先の項目の名前を誤ると `RichTextFieldDesign:12`・メタ情報を取り直す前は `DesignCheckContext:13` = 列が無い)、作り物の設定でのサーバーの起動 (設定 `M365Teams`・`TeamsMention` の読み込み)
+- デザイナの GUI テスト (`.DesignerTest`。5 件。2026-12-11 に全部成功。Extras を上げた後の 2026-12-15 にも成功): メタ情報が無いときのデザインチェックの案内と行のダブルクリック・メタ情報があるときは案内なし・`Lists` が空なら案内なし・
   接続文字列が誤りでもプロジェクトを開けて、デザインチェックに誤りが 1 件 (シークレットは出ない)・メニューの更新はエラーの表示
 
 ### 実物のテナントで確かめたこと (2026-12-08〜14。開発者プログラムのサンドボックス)
@@ -448,11 +454,11 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン (14・15)
 - リストの検証 (リスト全体の式。28。列の検証と一意の値は確認済み)。コネクターが 429・5xx を実物から受けたときの動き
 - コネクターの読み出しの `$batch` の中で実物が 429 を返したときの動き (準備用の `$batch` では起きて、1 つずつの送り直しで通った)
+- メンションの通し (Example): SharePoint の複数行 (プレーン テキスト) の列が RichTextField の HTML の文字 (メンションの印) をそのまま保存するか・保存 → Teams に届く → クリックで案件の画面
 - Teams: デスクトップ版 / モバイル版の Teams でのクリック (Web 版は、ブラウザに開く形もタブの中に出す形も確認済み)・Example を公開のホストに置いてタブの中に出す形・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
 
 ### 未実装
 
-- メンションの通知を Teams に送る結線のうち、Example への組み込みと実物での確認 (届け方の部品 `TeamsMentionNotifier` は作った。上)
 - 絞り込み・並びを SharePoint に任せる範囲の拡大 (`Docs/TODO.md` の 2)
 - 複数の参照 / ユーザー・複数選択の書き込み・ハイパーリンク・添付ファイル・ドキュメント ライブラリ

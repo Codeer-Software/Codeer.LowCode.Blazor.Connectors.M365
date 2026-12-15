@@ -4,12 +4,13 @@
 SharePoint のサイトに作った見本のリスト (取引先・案件) につないで、一覧・検索・詳細・保存・集計を試せます。
 
 **2026-12-11 時点: この手順のとおりに、見本のリストの作成 (スクリプト)・メタ情報の更新 (画面なし)・DB の作成・デプロイ (デザイナの CLI)・起動まで行い、ブラウザの画面で一覧・検索・詳細・保存・新規作成・削除・集計と、保存の失敗の文言 (ほかの人が先に更新・行が削除済み・SharePoint が断った) を確かめました。デザイナの画面で、メニューからのメタ情報の更新とデザインチェックも確かめました。**
+**2026-12-15 に足したメンションの通知 (下の「メンションの通知を Teams に送る」) は、ビルド・デザインチェック・起動までで、実物ではまだ確かめていません。**
 
 | フォルダ | 内容 |
 |---|---|
 | `LowCodeApp.Server` / `LowCodeApp.Client` / `LowCodeApp.Client.Shared` | Web アプリ (.NET 10)。コネクターの組み込みは `LowCodeApp.Server/Infrastructure/DataService.cs` の 2 行。保存の失敗の文言は `Infrastructure/ExceptionHandlerUtils.cs` |
 | `LowCodeApp.Designer` | コネクターを組み込んだデザイナ (WPF・.NET 8)。結線は `App.xaml.cs` と `DbAccessorFactory.cs` |
-| `Design` | サンプルのデザイン (取引先・案件・取引先別の案件金額・案件の自由集計・ユーザー・ユーザーの管理) |
+| `Design` | サンプルのデザイン (取引先・案件・取引先別の案件金額・案件の自由集計・ユーザー・ユーザーの管理・メンションの候補用のユーザー) |
 | `Data/main.sql` | ログインするユーザーの表と、最初のユーザー (admin / admin。管理者) |
 | `Data/setup-sharepoint.ps1` | SharePoint のサイトに見本のリストとデータを作るスクリプト |
 | `Data/start-example.ps1` | アプリを起動するスクリプト |
@@ -34,6 +35,7 @@ SharePoint の側の準備 (テナント・アプリの登録・サイト) は [
 | | OrderDate | 日付と時刻 | 日付のみ |
 | | Confirmed | はい / いいえ | 既定値は「いいえ」 (画面で作ると必ず既定値が付く。スクリプトで作ったときは、画面で付ける。下の注意) |
 | | Memo | 複数行テキスト | プレーン テキスト |
+| | Discussion | 複数行テキスト | プレーン テキスト (書式つきにしない)。アプリの「連絡」の欄 (リッチテキスト) が HTML の文字を入れる。メンションの通知を試す欄 (下の「メンションの通知を Teams に送る」) |
 
 作り方は 2 つあります。
 
@@ -45,6 +47,7 @@ SharePoint の側の準備 (テナント・アプリの登録・サイト) は [
 
   - クライアント シークレットは画面で聞かれます (表示されません)。環境変数 `M365Setup__ClientSecret` に入れてあれば、それを使います
   - 同じ名前のリストが既にあれば作らずに使います。リストに行があれば、データは入れません。リストを消すことはしません
+  - 前の版のスクリプトで作ったリスト (連絡の列 `Discussion` が無い) は、もう一度実行すると、その列だけが足されます (行はそのまま)
   - 「確認済」の列に既定値が無いという警告が出たら、SharePoint の画面で `ClbSampleProjects` の「確認済」の列見出し > 列の設定 > 編集 を開き、既定値を「いいえ」にして保存します。
     既定値が無いと、Example で「確認済」に触らずに作った行が「値なし」になります (コネクターは空の値を送らず、SharePoint の列の既定値に任せるため)。
     既定値が無い列でも、設定の画面には「はい」と表示されます
@@ -103,6 +106,8 @@ LowCodeApp.Designer.exe sql Source/Example/Design --datasource Main --file Sourc
 デザイナで `Source/Example/Design/app.clprj` を開き、デプロイします (画面なしなら、デザイナの設定の `DeployInfo.local` に `"AllowCliDeploy": true` を足して `LowCodeApp.Designer.exe deploy Source/Example/Design --out deploy-result.json`)。`C:\Codeer.LowCode.Blazor.Local\Designs\M365\App.zip` ができます。
 アプリの `appsettings.Development.json` の `DesignFileDirectory` がこのフォルダを指しています。
 
+デザインチェックも画面なしで流せます (`LowCodeApp.Designer.exe designcheck Source/Example/Design --out check-result.json`。指摘が無ければ終了コードは 0)。
+
 ## 6. アプリを起動する
 
 ```powershell
@@ -152,6 +157,47 @@ pwsh Source/Example/Data/start-example.ps1 -TeamsTab
 - 利用者が自分で zip を上げる道 (カスタム アップロード) は、テナントの設定で許されていないと「アプリを組織に送信する」しか出ません。送信した分を管理センターで「公開」にしても一覧に出てこなかったので、3 の道で上げ直しました
 - 管理者が上げた直後は、利用者の「組織向けに開発」に出ません。サインアウトして入り直すと出ました
 
+## メンションの通知を Teams に送る (任意)
+
+案件の詳細の「連絡」の欄 (Extras の RichTextField) で `@` を打って人を選び、保存すると、その人の Teams の「アクティビティ」に通知が出ます。通知のクリックで、その案件の画面へ進みます。
+
+**2026-12-15 時点: 組み込みは済みで、ビルド・デザインチェック・作り物の設定での起動までを確かめました。実物 (SharePoint への保存・Teams に届くこと・クリック) では、まだ確かめていません。**
+届け方の口の入った Extras が公開前なので、ビルドには、手元で作った nupkg を `Source/LocalPackages` に置くことが要ります (`Source/LocalPackages/README.md`)。
+
+組み込んであるもの:
+
+| 所 | 内容 |
+|---|---|
+| `LowCodeApp.Server/Extras/ExtrasApiTable.cs` | Extras の `MentionApi` (4 つ目の引数に、届け方の対応表を渡す) |
+| `LowCodeApp.Server/Extras/MentionNotifierTable.cs` | 届け方の対応表。名前 `Teams` → `TeamsMentionNotifier` (アプリの中で 1 つを作って使い回す。設定 `M365Teams:ClientId` が空なら届け方なし) |
+| `LowCodeApp.Server/Infrastructure/SystemConfig.cs`・`appsettings.json` | 設定 `M365Teams` (通知を送るアプリの登録と Teams アプリ = `TeamsNotificationSettings`) と `TeamsMention` (通知の作り方 = `TeamsMentionNotifierSettings`。題は `案件 #{RecordId}`・開く画面は `/Main/{ModuleName}/{RecordId}`) |
+| `Design/Modules/Member.mod.json` | メンションの候補用のユーザーモジュール (ユーザーの表 `app_users` を見る・書き込めない・項目は Id・表示名・メールだけ)。ユーザーのモジュール `AppUser` は自分の行しか読めない設計なので、候補には使えない |
+| `Design/Modules/Project.mod.json` | 「連絡」の欄 `Discussion` (RichTextField)・候補の一覧 `MentionCandidates` (レイアウトに置かない ListField。`Member` を表示名の順に読む)・届け方の設定 `MentionNotifiers` (名前 `Teams`・宛先の項目 `メール`) |
+
+- **Teams の宛先は、ユーザーの「メール」の項目です** (見本を小さくするため。メールアドレスと UPN が同じ組織の形)。違う組織では、ユーザーの表に Teams の宛先 (UPN かオブジェクト ID) の列を足し、候補用のモジュールにその項目を置いて、`AddressField` に指定します
+- 通知メールは設定していません (Teams だけに送ります)
+- 自分自身をメンションしても、通知は出ません (Extras の動き)。試すには、メンションする人とされる人の 2 人が要ります
+- メンションされる人が、通知を送る Teams アプリを入れていないと送れません (403)。送れなかった通知は、サーバーのログに出るだけです (届け方の名前・宛先のユーザー Id・結果・Microsoft Graph の文言)
+- シークレットは `appsettings` に書かず、環境変数で渡します。Teams アプリの通知の種類・タブがマニフェストの例 (`mentioned`・`app`) と違うときは、環境変数 `TeamsMention__ActivityType`・`TeamsMention__TabEntityId` で変えます
+
+実物で確かめる手順 (検証環境。SharePoint の側の操作と起動は、接続情報のある PowerShell で行います):
+
+1. 見本のリストに連絡の列を足す。付与用のアプリで `setup-sharepoint.ps1` をもう一度実行します (1 章と同じコマンド。リストと行はそのままで、「連絡の列を足しました」と出ます)。
+   画面で足すなら、`ClbSampleProjects` に、複数行テキスト (プレーン テキスト) の列を `Discussion` の名前で作ります
+2. メタ情報を更新し (3 章)、デザインを送る (5 章)。メタ情報を取り直すまで、デザインチェックは「カラム 'Discussion' が 'SharePoint.SampleProjects' に存在しません」と指摘します
+3. 通知を送るアプリの設定を環境変数に入れる: `M365Teams__TenantId`・`M365Teams__ClientId`・`M365Teams__ClientSecret` (か `M365Teams__ClientCertificateThumbprint`)・`M365Teams__TeamsAppId`。
+   検証環境では、`Set-M365TestEnvironment` ([TestEnvironment.md](TestEnvironment.md) の 4 章) が同じ名前で入れます
+4. `start-example.ps1` で起動する (「メンションの通知 (Teams): 送る」と出ます)。Teams のタブの中に出す形で試すなら `-TeamsTab` を付け、`M365Teams__TeamsAppId` をタブを持つ Teams アプリの ID にします (上の「Teams のタブの中に出す」)
+5. admin でログインし、「ユーザー」で、メンションされる人のユーザーを作る。「メール」に、その人の Teams の UPN (検証環境なら利用者 A) を入れます
+6. 「案件」の行を開き、「連絡」の欄で `@` を打って 5 の人を選び、保存する
+7. その人の Teams の「アクティビティ」に通知が出ること (文面はマニフェストの `templateText`。例なら「<admin の表示名> さんがあなたをメンションしました」。題は「案件 #<行の ID>」)、クリックでその案件の画面へ進むことを見る
+
+見るところ (実物でまだ分かっていないこと):
+
+- 保存した案件を開き直して、メンションが名前の印のまま出るか。SharePoint の複数行 (プレーン テキスト) の列が、RichTextField の HTML の文字をそのまま保存する前提です
+  (記号がそのまま保存されることは確認済みですが、HTML のタグでは見ていません。変わって保存されると、サーバーが本文からメンションを読み取れず、通知が出ません)
+- 通知が出ないときは、サーバーのログの `Mention notification` の行を見ます
+
 ## テンプレートとの違い
 
 Web アプリとデザイナは、Starter (https://github.com/Codeer-Software/Codeer.LowCode.Blazor.Starter) の Cookie 認証のホストを書き出したものです。違いは次だけです。
@@ -161,6 +207,8 @@ Web アプリとデザイナは、Starter (https://github.com/Codeer-Software/Co
 | `LowCodeApp.Server/Infrastructure/DataService.cs` | `DbAccessor` の `Connectors` に `SharePointConnector` を渡す (表の定義は、配られたデザインのメタ情報のファイル) |
 | `LowCodeApp.Server/Infrastructure/ExceptionHandlerUtils.cs` | 保存の失敗で SharePoint に残った行・書き込みの結果が分からないとき (`M365ErrorKind.WriteResultUnknown`)・SharePoint が保存を断ったとき (400) の文言 |
 | `LowCodeApp.Server/Infrastructure/TeamsTab.cs`・`CookieAuthentication.cs`・`Program.cs`・`LowCodeApp.Client/wwwroot/teams-tab.html` | Teams のタブの中に出すための設定と入口のページ (設定 `TeamsTab:Enabled` が有効のときだけ効く。上の「Teams のタブの中に出す」) |
-| `LowCodeApp.Server/LowCodeApp.Server.csproj` | `.Server` の参照 (利用者のアプリでは `PackageReference`) |
-| `LowCodeApp.Server/appsettings*.json` | データソース (Main = SQLite・SharePoint = Connector) |
+| `LowCodeApp.Server/Extras/ExtrasApiTable.cs`・`Extras/MentionNotifierTable.cs`・`Infrastructure/SystemConfig.cs` | メンションの通知を Teams に送る結線 (`MentionApi` と届け方の対応表・設定 `M365Teams`・`TeamsMention`。上の「メンションの通知を Teams に送る」) |
+| `LowCodeApp.Server/LowCodeApp.Server.csproj` | `.Server`・`.Extras` の参照 (利用者のアプリでは `PackageReference`) |
+| 3 つの csproj の Extras の版 | 届け方の口の入った版 (公開前の間は、手元で作った `0.41.0-local.1`) |
+| `LowCodeApp.Server/appsettings*.json` | データソース (Main = SQLite・SharePoint = Connector)・`M365Teams`・`TeamsMention` |
 | `LowCodeApp.Designer/App.xaml.cs`・`DbAccessorFactory.cs`・csproj | `SharePointDesignerInitializer` の 3 つの呼び出しと `.Designer` の参照 |

@@ -8,6 +8,10 @@
     デザイナの設定 (Design/designer.settings.Development.json) があれば、その ConnectionStrings:SharePoint を使う (メタ情報を取ったときと同じ接続)。
     無ければ、環境変数 ConnectionStrings__SharePoint を使う。接続文字列は表示しない。
 
+    メンションの通知を Teams に送るとき (Docs/Example.md の「メンションの通知を Teams に送る」) は、通知を送るアプリの登録と Teams アプリを、
+    環境変数 M365Teams__TenantId・M365Teams__ClientId・M365Teams__ClientSecret (か M365Teams__ClientCertificateThumbprint)・M365Teams__TeamsAppId で渡す。
+    無ければ、通知は送らない (ほかの動きは変わらない)。値は表示しない。
+
     先に Docs/Example.md の手順 (見本のリスト・デザイナの設定・DB・デプロイ) を済ませておく。止めるときは Ctrl+C。
 
     リポジトリを取り直した後の最初の起動では、差分なしでビルドし直す (前のビルドの中間ファイルが残ったまま差分ビルドをすると、
@@ -65,6 +69,8 @@ $env:ASPNETCORE_URLS = $appUrl
 
 Write-Host "アプリ: $appUrl/  (admin / admin でログイン)"
 if ($TeamsTab) { Write-Host "Teams のタブの入口: $appUrl/teams-tab.html" }
+$teamsNotice = if ($env:M365Teams__ClientId) { '送る (環境変数 M365Teams__* の設定を使う)' } else { '送らない (環境変数 M365Teams__ClientId が無い)' }
+Write-Host "メンションの通知 (Teams): $teamsNotice"
 $serverProject = Join-Path $exampleDirectory 'LowCodeApp.Server'
 $stampPath = Join-Path $serverProject 'obj/demo-build-commit.txt'
 $commit = (& git -C $exampleDirectory rev-parse HEAD 2>$null)
