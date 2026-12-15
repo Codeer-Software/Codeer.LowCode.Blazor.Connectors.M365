@@ -71,6 +71,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test -m:1
 4. [TODO.md](TODO.md) — 残っている作業
 5. [Example.md](Example.md) — サンプルのアプリの動かし方。[TestEnvironment.md](TestEnvironment.md) — 検証用のテナントの作り方と接続情報の置き方
 6. [M365-REQ-01.md](M365-REQ-01.md) — Microsoft Graph の挙動の調査の回答 (質問は [M365-ResearchRequest.md](M365-ResearchRequest.md)。番号が対応しています)
+7. [Retrospective.md](Retrospective.md) — 検証のふりかえり (想定と違っていたこと・予定から変えたこと・判断したこと)。次のコネクターを作る人は、これを先に読むと早いです
 
 `M365-API.md`・`M365-Design.md` は、作り始める前の外部の調査資料です。提案であって決定ではありません (食い違う所は CLAUDE.md が正)。
 
