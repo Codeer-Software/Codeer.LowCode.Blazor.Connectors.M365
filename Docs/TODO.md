@@ -97,7 +97,13 @@ Extras の側の口 (2026-12-14):
 - 新しいパッケージのプロジェクト `Source/Codeer.LowCode.Blazor.Connectors.M365.Extras` と、`IPersonalNotifier` を実装する `TeamsMentionNotifier`・`TeamsMentionNotifierSettings`。
   偽物の Microsoft Graph を相手にしたテスト (`TeamsMentionNotifierTest`。23 件) が成功。使い方は [Teams.md](Teams.md) の 5
 - 公開前の Extras は、手元だけの番号 (`0.41.0-local.1`) で作った nupkg を `Source/LocalPackages` に置いて参照している (作り方は `Source/LocalPackages/README.md`。参照先の設定は `Source/nuget.config`)。
-  **Extras が公開されたら**: csproj (`.Extras` と、Example の 3 つ = Extras・Extras.Server・Extras.Designer) の版の番号を公開の番号に直し、`Source/nuget.config` と `Source/LocalPackages` を消してから main に入れる
+  **Extras が公開されたら**: csproj (`.Extras` と、Example の 3 つ = Extras・Extras.Server・Extras.Designer) の版の番号を公開の番号に直し、`Source/nuget.config` と `Source/LocalPackages` を消してから main に入れる。
+  main に入れる前に、公開の番号で復元からやり直して、次を全部流す (公開版の Extras で通ったことを記録する):
+  - ビルド (`.Test` と Example のサーバーは dotnet CLI、`.Designer`・Example のデザイナ・`.DesignerTest` は VS の MSBuild)
+  - 偽物のテスト (144 件) とデザイナの GUI テスト (5 件)
+  - **実物の `Live/` の通し (33 件)**。33 件を通しては、まだ流していない (最後の通しは 2026-12-14 の 32 件。その後に足した 1 件は、2026-12-15 にその 1 件だけを流して成功)。
+    環境変数を入れた PowerShell から流す ([TestEnvironment.md](TestEnvironment.md) の 4 章)。検証用の Customers / Orders / Many が空であることが要り、利用者 A に通知が 1〜2 件届く。
+    結果は CLAUDE.md の「ビルド・テスト」と「確かめたこと」の件数の記述に反映する
 
 Example への組み込み (2026-12-15。同じブランチ。組み込んだものと手順は [Example.md](Example.md) の「メンションの通知を Teams に送る」):
 
