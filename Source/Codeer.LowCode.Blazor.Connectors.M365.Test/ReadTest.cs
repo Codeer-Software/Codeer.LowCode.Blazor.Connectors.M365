@@ -240,7 +240,21 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test
 
             Assert.That(greater.Select(Id), Is.EqualTo(new[] { "2" }));
             Assert.That(between.Select(Id), Is.EqualTo(new[] { "3" }));
-            Assert.That(CustomerLists.Select(Filter), Is.EqualTo(new[] { "fields/Area gt 1", "fields/Area ge 1 and fields/Area le 1.5" }));
+            Assert.That(CustomerLists.Select(Filter), Is.EqualTo(new[] { "fields/Area ge 1", "fields/Area ge 1 and fields/Area le 1.5" }));
+        }
+
+        [Test]
+        public async Task 数値のより大きいとより小さいは境界を含む比較に広げて渡しメモリで絞り直す()
+        {
+            //SharePoint の数値は倍精度で、境界が丸められると「より大きい」「より小さい」が合う行を落とすことがある。境界の行 (Area = 1・2) は SharePoint から返り、メモリで落ちる
+            var greater = await _h.ListAsync("Customer", Value("Area.Value", MatchComparison.GreaterThan, 1m));
+            var less = await _h.ListAsync("Customer", Value("Area.Value", MatchComparison.LessThan, 2m));
+            var between = await _h.ListAsync("Customer", MultiMatchCondition.And(Value("Area.Value", MatchComparison.GreaterThan, 1m), Value("Area.Value", MatchComparison.LessThan, 2m)));
+
+            Assert.That(greater.Select(Id), Is.EqualTo(new[] { "2" }));
+            Assert.That(less.Select(Id), Is.EquivalentTo(new[] { "1", "3" }));
+            Assert.That(between, Is.Empty);
+            Assert.That(CustomerLists.Select(Filter), Is.EqualTo(new[] { "fields/Area ge 1", "fields/Area le 2", "fields/Area ge 1 and fields/Area le 2" }));
         }
 
         [Test]

@@ -83,7 +83,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
 - デザインチェックは、デザイナの CLI でも流せる (`LowCodeApp.Designer.exe designcheck <デザインのフォルダ> --out <結果の json>`。指摘が無ければ終了コード 0。知らないコマンド名を渡すと画面が開く)。
   Example のデザインを確かめるときは、写しを作って流す (接続文字列は作り物でよい。SharePoint の表の定義はメタ情報のファイルから読む)
 - `.Extras`・`.Test`・Example (Extras・Extras.Server・Extras.Designer) は、公開前の Extras (`0.41.0-local.1`) を参照する。`Source/LocalPackages` に nupkg が無いと復元できない (作り方は `Source/LocalPackages/README.md`。Extras のブランチが進んだら番号を上げて作り直す)
-- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 144 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
+- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 145 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
   `Harness/TestDesign`: リストの列の定義 (Customers / Orders / Many) とモジュールのデザイン。データソース名は `SP`
@@ -158,7 +158,9 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
   行の ID として表せない値 (小数・0 以下) は渡さずメモリの評価に任せる。ユーザーの列の `〜LookupId` は実物で確かめていないので渡さない
 - 次に、同じ列の**値のどれか** (`ValuesNode` か、同じ列の `=` だけの or。`TryGetIndexedValues`) → 一致を `or` でつなぐ (`fields/X eq 'a' or fields/X eq 'b'`。複数の親に属する子の行・結合・一覧をまたぐ条件で集めた値)。
   20 個まで (`MaxFilterValues`)。超えるか、`$filter` に書けない値が 1 つでもあれば渡さない
-- 一致が無ければ、インデックス付きの **Number / Date / DateTime の列 1 つの比較** (`TryGetIndexedRange`。and の子の中で最初に見つかった列。同じ列の比較は `and` でつなぐ) → `fields/Area ge 1 and fields/Area lt 5`。
+- 一致が無ければ、インデックス付きの **Number / Date / DateTime の列 1 つの比較** (`TryGetIndexedRange`。and の子の中で最初に見つかった列。同じ列の比較は `and` でつなぐ) → `fields/Area ge 1 and fields/Area le 5`。
+  **数値の `>`・`<` は、境界を含む `ge`・`le` に広げて渡す** (2026-12-15。SharePoint の数値は倍精度の浮動小数点・メモリの比較は decimal なので、桁の多い境界が丸められると、そのままの `gt`・`lt` は合う行を落とすことがある。
+  境界の行はメモリで絞り直す。変えた後の `Live/` は流していない = 下の 2026-12-11 の確認は、`gt`・`lt` をそのまま渡していたときのもの)。日時の `gt`・`lt` はそのまま渡す (秒までの値どうしの比較で、丸めが無い)。
   日時は `fields/X ge '2026-12-31T15:00:00Z'` (一致も。秒未満のある値は渡さない)。日付だけの列は、サイトのタイムゾーンのその日の 0 時の時刻にし、**境界を 1 日ずつ広げて**渡す
   (`=` は `ge 前日 and le 翌日`。サイトの設定と `TimeZone` のずれ・夏時間で合う行を落とさないため。メモリで絞り直す)。文字の範囲は渡さない (SharePoint の文字の順がメモリの序数の比較と違う)。
   数値・日付・日時とも、実物で「渡す道と全部たどる道の結果が同じ」ことを確認済み (2026-12-11。東京のタイムゾーンのサイトで)
@@ -248,7 +250,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 ### 確かめたこと
 
-- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知・メンションの通知を Teams に出す届け方。144 件)
+- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知・メンションの通知を Teams に出す届け方。145 件)
 - 実物の 5,100 行のリストを相手にした自動テスト (`LiveBig/`。4 件。2026-12-11 に全部成功。名指しで流す)
 - 実物のテナントを相手にした自動テスト (`Live/`。32 件。2026-12-14 に全部成功。12/15 に 1 件足して 33 件になり、足した 1 件はその 1 件だけを流して成功。33 件を通しては流していない。下の「コネクターを実物につないだ」・「証明書での接続」・「リストだけのアプリでコネクターをつないだ」)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer`・Example・`.DesignerTest` のビルド (VS の MSBuild)
