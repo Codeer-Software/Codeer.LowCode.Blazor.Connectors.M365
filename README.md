@@ -61,7 +61,7 @@ var result = await notifier.SendAsync(new TeamsActivityNotification
 
 Teams アプリの用意・設定の項目・通知から画面を開く流れは [Docs/Teams.md](Docs/Teams.md) にあります。
 
-Codeer.LowCode.Blazor.Extras の RichTextField のメンションを Teams の通知にする部品 (`Codeer.LowCode.Blazor.Connectors.M365.Extras`。公開前) も、同じ文書の 5 にあります。
+Codeer.LowCode.Blazor.Extras の RichTextField のメンションを Teams の通知にする部品 (`Codeer.LowCode.Blazor.Connectors.M365.Extras`) も、同じ文書の 5 にあります。
 
 ## ライセンス
 

@@ -6,6 +6,7 @@
 		<Nullable>enable</Nullable>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 		<Version>0.1.0</Version>
+		<PackageIcon>IconNuget.png</PackageIcon>
 		<Authors>Codeer</Authors>
 		<Company>Codeer</Company>
 		<Description>Connects Codeer.LowCode.Blazor.Extras to Microsoft 365 for Elaphos. Delivers the mention notifications of the RichTextField to the Microsoft Teams activity feed of the mentioned users (an IPersonalNotifier built on Codeer.LowCode.Blazor.Connectors.M365.Server).</Description>
@@ -31,6 +32,7 @@
 	<ItemGroup>
 		<None Include="..\..\README.md" Pack="true" PackagePath="\" />
 		<None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+		<None Include="..\..\IconNuget.png" Pack="true" PackagePath="\" Visible="false" />
 	</ItemGroup>
 
 </Project>

@@ -10,7 +10,7 @@
 > 0.1.0 の主な動き (通知の送信・クリックで Teams アプリのタブが開いて値が渡ること) は、実物の Microsoft 365 のテナント (検証用のテナント 1 つ。Web 版とデスクトップ版の Teams) で確かめています。
 > まだ確かめていないこと (モバイル版の Teams など) は [TODO.md](TODO.md) にあります。
 > `TeamsNotifier` は通知を 1 つ送る部品です。アプリの出来事から送るには、ホストのコードから呼びます。
-> Extras の RichTextField のメンションから送る部品は、下の「5. メンションの通知を Teams に送る」にあります (公開前)。
+> Extras の RichTextField のメンションから送る部品は、下の「5. メンションの通知を Teams に送る」にあります。
 
 ## 使い方の流れ
 
@@ -166,7 +166,7 @@ if (result.Status != TeamsNotificationStatus.Sent) logger.LogWarning("{Message}"
 Codeer.LowCode.Blazor.Extras の RichTextField でメンションされた人に、Teams の通知を出せます。パッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` の `TeamsMentionNotifier` を、Extras の届け方の口 (`IPersonalNotifier`) に差し込みます。
 通知メールと一緒にも、Teams だけでも使えます。
 
-> **公開前です** (2026-12-14 時点)。届け方の口の入った Extras がまだ公開されていないので、このパッケージも公開していません。
+> Codeer.LowCode.Blazor.Extras.Server 0.42.0 以上が要ります (届け方の口 `IPersonalNotifier` の入った版)。
 > ここに書いてあるのは、偽物の Microsoft Graph を相手にしたテストで確かめた動きです。メンションから Teams に届いてクリックで元のレコードの画面が開くまでの通しは、2026-12-15 に Example で確かめました ([Example.md](Example.md) の「メンションの通知を Teams に送る」)。
 > 組み込んだ例は Example にあります ([Example.md](Example.md) の「メンションの通知を Teams に送る」)。
 

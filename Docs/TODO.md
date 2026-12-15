@@ -120,7 +120,7 @@ Extras の側の口 (2026-12-14):
 - 新しいパッケージのプロジェクト `Source/Codeer.LowCode.Blazor.Connectors.M365.Extras` と、`IPersonalNotifier` を実装する `TeamsMentionNotifier`・`TeamsMentionNotifierSettings`。
   偽物の Microsoft Graph を相手にしたテスト (`TeamsMentionNotifierTest`。23 件) が成功。使い方は [Teams.md](Teams.md) の 5
 - **main に入れた (2026-12-15)。** csproj (`.Extras` と、Example の 3 つ) の Extras を Extras 0.40.0 / Extras.Server 0.42.0 / Extras.Designer 0.40.0 に直し、`Source/nuget.config` と `Source/LocalPackages` を消した。
-  Example の本体も 1.4.1 に上げた (Extras が本体 1.4.1 を要るので、1.3.76 のままだと復元が NU1605 で止まる)。`.Server`・`.Designer` の本体の版 (1.3.76) は変えていない。
+  Example の本体も 1.4.1 に上げた (Extras が本体 1.4.1 を要るので、1.3.76 のままだと復元が NU1605 で止まる)。公開の準備で、`.Server`・`.Designer` の本体の版も 1.4.1 に上げ、パッケージに Elaphos のアイコンを入れた (ほかのコネクターと同じ)。
   この版の組み合わせで流したもの:
   - ビルド (`.Test` と Example のサーバーは dotnet CLI、Example のデザイナ・`.DesignerTest` は VS の MSBuild): 0 エラー
   - 偽物のテスト 145 件・デザイナの GUI テスト 5 件: 成功

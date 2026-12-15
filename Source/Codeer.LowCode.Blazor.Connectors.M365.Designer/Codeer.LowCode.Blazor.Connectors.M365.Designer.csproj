@@ -7,6 +7,7 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 		<Version>0.1.0</Version>
+		<PackageIcon>IconNuget.png</PackageIcon>
 		<Authors>Codeer</Authors>
 		<Company>Codeer</Company>
 		<Description>Designer support for Codeer.LowCode.Blazor.Connectors.M365.Server. Registers the specification document that AI assistants read when designing modules bound to SharePoint Online lists, and adds a menu that updates the SharePoint metadata file.</Description>
@@ -22,8 +23,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Codeer.LowCode.Blazor" Version="1.3.76" />
-		<PackageReference Include="Codeer.LowCode.Blazor.Designer" Version="1.3.76" />
+		<PackageReference Include="Codeer.LowCode.Blazor" Version="1.4.1" />
+		<PackageReference Include="Codeer.LowCode.Blazor.Designer" Version="1.4.1" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -33,6 +34,7 @@
 	<ItemGroup>
 		<None Include="..\..\README.md" Pack="true" PackagePath="\" />
 		<None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+		<None Include="..\..\IconNuget.png" Pack="true" PackagePath="\" Visible="false" />
 	</ItemGroup>
 
 	<!-- AI 用の仕様ドキュメント。SpecDocCatalog に登録して ai-refresh が _specs/<名前>.md に書き出す -->
