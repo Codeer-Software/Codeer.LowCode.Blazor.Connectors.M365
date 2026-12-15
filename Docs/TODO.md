@@ -97,6 +97,8 @@ Extras の側の口 (2026-12-14):
   ホストは `new MentionApi(mail, createSender, openScope, createNotifier)` の 4 つ目に対応表を渡す
 - こちらで確かめたこと: 依頼書の「要ること」1〜6 をソースで読み、受け入れの 1〜7 に当たるテストがあることを見て、手元でビルドして流した
   (`dotnet test … --filter "FullyQualifiedName~Mention|FullyQualifiedName~RichTextFieldDesignCheck"` で 148 件成功)。Extras のテストの全体・デザイナの編集の画面・ブラウザでの通しは見ていない
+- **Extras の担当に渡す指摘** (2026-12-15 のレビュー): [ExtrasNotifierReview.md](ExtrasNotifierReview.md)。直してほしいのは 1 件 (届け方の名前の前後の空白が設計チェックを通り、実行時に送られない)、
+  知らせておくのは裏の送信の並び方と要求の出し直し。版の番号は、人が決めることなので指摘に入れていない。まだ Extras の担当には渡していない (渡したら、ここに結果を書く)
 - こちらの実装が合わせること: **同じ届け方の `SendAsync` が別々の要求から同時に呼ばれる** (届け方は同時に呼ばれても動くこと)・`cancellationToken` は `CancellationToken.None` が渡る・
   Extras は時間切れも再送も掛けない・`Sent` 以外の `Message` はサーバーのログに出る・`RecipientAddress` は前後の空白を除いた値で、空の人は呼ばれない
 - **版の番号が上がっていない**: `feature/mention` をビルドしてできる nupkg は `Extras.0.38.0`・`Extras.Server.0.40.0`・`Extras.Designer.0.38.0` で、公開済みのものと同じ番号で中身が違う。
