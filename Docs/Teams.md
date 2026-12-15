@@ -166,7 +166,7 @@ Codeer.LowCode.Blazor.Extras の RichTextField でメンションされた人に
 通知メールと一緒にも、Teams だけでも使えます。
 
 > **公開前です** (2026-12-14 時点)。届け方の口の入った Extras がまだ公開されていないので、このパッケージも公開していません。
-> ここに書いてあるのは、偽物の Microsoft Graph を相手にしたテストで確かめた動きです。メンションから Teams に届くまでの通しは、実物ではまだ確かめていません。
+> ここに書いてあるのは、偽物の Microsoft Graph を相手にしたテストで確かめた動きです。メンションから Teams に届いてクリックで元のレコードの画面が開くまでの通しは、2026-12-15 に Example で確かめました ([Example.md](Example.md) の「メンションの通知を Teams に送る」)。
 > 組み込んだ例は Example にあります ([Example.md](Example.md) の「メンションの通知を Teams に送る」)。
 
 届け方の口の動き (いつ送るか・だれに届かないか・失敗の扱い) は、Extras の文書 (`docs/RichTextField.md` の「メール以外の届け方 (Teams など)」) にあります。ここには Teams の側のことを書きます。

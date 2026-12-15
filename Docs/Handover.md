@@ -22,7 +22,7 @@ Elaphos (旧称 Codeer.LowCode.Blazor・略称 CLB) を Microsoft 365 につな�
 |---|---|
 | `.Server` (SharePoint のコネクター・Teams の通知) | 実装済み |
 | `.Designer` (メニュー「Tools > SharePoint のメタ情報を更新」・デザインチェック・AI 用の仕様) | 実装済み。デザイナの画面で、メニューの更新が実物から取って成功し、デザインチェックに指摘が出ないことを確認 |
-| `.Extras` (Extras のメンションの通知を Teams に出す届け方 `TeamsMentionNotifier`) | 実装済み (ブランチ `feature/teams-mention`)。届け方の口の入った Extras が公開前なので、手元で作った nupkg を参照している (`Source/LocalPackages/README.md`)。Example への結線と実物での確認はまだ |
+| `.Extras` (Extras のメンションの通知を Teams に出す届け方 `TeamsMentionNotifier`) | 実装済み (ブランチ `feature/teams-mention`)。届け方の口の入った Extras が公開前なので、手元で作った nupkg を参照している (`Source/LocalPackages/README.md`)。Example への結線は済み (2026-12-15)。実物では、HTML の文字が複数行のプレーン テキストの列にそのまま保存されること・見本のリストへの連絡の列の追加・メタ情報の更新・デプロイ・起動と、画面でメンションして保存 → Teams に届く → クリックで案件の画面、までを確認 (2026-12-15)。残りは Extras の公開を待って main に入れること |
 | `.Test` の偽物のテスト | 144 件成功。相手は偽物の Microsoft Graph (応答の形は公開資料から作ったもの) |
 | 実物のテナントでの確認 | Microsoft Graph の挙動の実測 (CLAUDE.md の「実物のテナントで確かめたこと」) と、実物を相手にしたテスト (`Live/`) 32 件と、5,100 行のリストのテスト (`LiveBig/`。名指しで流す) 4 件が成功 |
 | Example (組み込みのサンプル) | 作成済み (`Docs/Example.md`)。ブラウザの画面での読み書き・集計まで確認 |

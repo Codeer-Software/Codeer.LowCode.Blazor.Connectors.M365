@@ -85,7 +85,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
   `Harness/TestDesign`: リストの列の定義 (Customers / Orders / Many) とモジュールのデザイン。データソース名は `SP`
-- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (33 件・1 分半。うち 1 件 = 複数行のプレーン テキストの列が HTML の文字をそのまま保存するか、は 2026-12-15 に足したもので、まだ流していない)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
+- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (33 件・1 分半。うち 1 件 = 複数行のプレーン テキストの列が HTML の文字をそのまま保存するか、は 2026-12-15 に足して、その 1 件だけを流して成功。33 件を通しては流していない)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
   `Live/LiveFixture` が検証用のサイトのリスト Customers / Orders / Many (画面で作っておく。3.7) に行を入れ、最後に消す。準備と結果の確かめは Microsoft Graph を直接呼ぶ (コネクターを通さない)。
   3 つのリストに最初から行があれば、消さずに失敗する (前の実行の残りを消すときだけ `M365Test__ClearLists=1`)。`LiveTeamsTest` は流すたびに宛先の利用者へ通知を 1 つ送る (証明書の拇印の環境変数もあれば 2 つ)。
   `LiveListScopedTest` は、リストだけのアプリの環境変数 (`M365Test__ListClientId`・`M365Test__ListSecret`) があるときだけ流れ、そのアプリに Customers への `write` が付与してあり Orders には付与していないことが前提。
@@ -208,7 +208,7 @@ Web アプリは `FromDeployedDesign`、デザイナは `FromProject` で読む�
 - **メンション (Extras の RichText) への結線はしていない。** `M365-Design.md` の 5 章の案 (Extras に通知先の口を足す) は Extras の変更が要る。メンションの機能は公開済み (Extras 0.38.0・Extras.Server 0.40.0・Extras.Designer 0.38.0 に型が入っていることを 2026-12-14 に確認) だが、公開されているのはメールでの通知で、届け方を足す口はまだ無い。
   2026-12-14 に、Teams へ送る処理はこのリポに置き、Extras には届け方を差し込む口だけを頼むと決めた (依頼書は `Docs/ExtrasNotifierRequest.md`。Extras の変更は Extras の担当がする。進め方と残りは `Docs/TODO.md` の 3)。
   同じ日に、その口が Extras のブランチ `feature/mention` に実装された (`IPersonalNotifier`・`RichTextFieldDesign.MentionNotifiers`・`MentionApi` の 4 つ目の引数。未公開で、版も上がっていない)。
-  このリポの側は、新しいパッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` の `TeamsMentionNotifier` を作った (下)。Example にも組み込んだ (2026-12-15。下)。実物での確認はまだ。
+  このリポの側は、新しいパッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` の `TeamsMentionNotifier` を作った (下)。Example にも組み込んだ (2026-12-15。下)。実物でも、Example の画面でメンションして保存 → Teams に届く → クリックで案件の画面、まで通った (2026-12-15。下の「実物のテナントで確かめたこと」)。
 - `TeamsMentionNotifier` (`.Extras`): `PersonalNotification` 1 つ → `TeamsActivityNotification` 1 つ。宛先 = `RecipientAddress` (オブジェクト ID か UPN)・文面の値 = 送った人の表示名 (空なら `UnknownSenderName`)・
   題 = `TopicTextFormat` (既定はモジュール名)・タブに渡す値 = `SubEntityIdFormat` (`{ModuleName}`・`{RecordId}`・`{FieldName}`。パスの 1 区切りとしてエンコードして入れる。空なら渡さない)。題とタブに渡す値は、ホストが関数 (`CreateTopicText`・`CreateSubEntityId`) でも作れる。
   本文・レコードの値は載せない (Extras が渡さない)。`Kind` が `Mention` 以外は送らずに `Failed`。例外を投げずに結果で返す (取り消しを除く)。状態を持たない (Extras は同じ届け方を別々の要求から同時に呼ぶ)。
@@ -436,6 +436,16 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
   **列の作成 (`POST lists/{id}/columns`) に `defaultValue` を付けても、201 で列はできるが既定値は付かない** (使い捨てのリストで、はい / いいえ (`"1"`・`"0"`)・テキスト・数値・選択肢・日付のみ (固定の日と `formula: "=[Today]"`) の 8 列。
   応答にも読み直した定義にも `defaultValue` が無く、値を送らずに作った行はどの列も項目なし)。既定値は SharePoint の画面で付ける。リストの作成 (`POST lists`) の `columns` に書いた場合は見ていない
 
+- 2026-12-15 の **複数行のプレーン テキストの列と HTML の文字** (`Live/LiveWriteTest` の「複数行のプレーンテキストの列はHTMLの文字をそのまま保存する」。その 1 件だけを流して成功。検証用の Customers の `Memo`):
+  コネクターの作成と更新で書いた HTML の文字 (タグ・属性の `"` と `'`・`<` `>`・`&nbsp;` `&amp;`・属性の中の `&amp;`・値の無い属性 `data-mention-all=""`・`\n`・末尾の `<div><br></div>`) が、
+  Microsoft Graph で直接読み直しても、コネクターで読み直しても **1 文字も変わらない** (書式つきの列のように div で包まれない・タグが消えない・文字の参照が直されない)。
+  RichTextField (Extras) の列は、複数行のプレーン テキストでよい (`SpecDocs/SharePoint.md` に書いた)。SharePoint の画面でその行がどう見えるか・画面で編集して保存した後の値は見ていない
+- 2026-12-15 の Example のメンションの通知の準備 (`Docs/Example.md` の手順の 1・2・4): 付与用のアプリで `setup-sharepoint.ps1` をもう一度実行すると、既にある `ClbSampleProjects` に連絡の列 `Discussion` だけが足された
+  (`POST lists/{id}/columns` に `text: { allowMultipleLines: true, textType: plain }`。リストと行はそのまま)。実行用のアプリでメタ情報を取り直すと `Discussion` が入り、
+  デザイナの CLI のデザインチェックが実物のメタ情報で指摘 0 件・デプロイ成功。環境変数 `M365Teams__*` を入れた `start-example.ps1` で起動し (「メンションの通知 (Teams): 送る」)、`http://localhost:5085/` が 200。
+  同じ日に、**画面での通しを担当者が確認** (手順の 5〜7): メンションされる人のユーザーを作り (メール = 利用者 A の UPN)、案件の「連絡」の欄でメンションして保存 → 利用者 A の Teams のアクティビティに通知が届く → クリックで案件の画面へ進む、まで全部通った。
+  RichTextField が実際に作る HTML (メンションの印・箇条書き・太字など) も、保存して開き直した表示に問題なし (Teams は Web 版・Example は同じ PC の `http://localhost:5085`)
+
 ### 公開資料で前提どおりと分かったこと (`Docs/M365-REQ-01.md`。実測ではない)
 
 - ファセットの綴り (`textType: richText`・`format: dateOnly`・`displayAs: checkBoxes`・`allowMultipleValues`・`allowMultipleSelection`) (2)
@@ -454,9 +464,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン (14・15)
 - リストの検証 (リスト全体の式。28。列の検証と一意の値は確認済み)。コネクターが 429・5xx を実物から受けたときの動き
 - コネクターの読み出しの `$batch` の中で実物が 429 を返したときの動き (準備用の `$batch` では起きて、1 つずつの送り直しで通った)
-- メンションの通し (Example): SharePoint の複数行 (プレーン テキスト) の列が RichTextField の HTML の文字 (メンションの印) をそのまま保存するか・保存 → Teams に届く → クリックで案件の画面。
-  今までにプレーン テキストの列で見た記号は `'` `&` `#` `%` だけ (画面で入れた値) で、`<` `>` `"` とタグの形は見ていない。
-  保存の所だけを確かめるテストを足してある (`Live/LiveWriteTest` の「複数行のプレーンテキストの列はHTMLの文字をそのまま保存する」。Customers の Memo に書いて Microsoft Graph で直接読み直す。まだ流していない)
+- メンションの通知 (通しは 2026-12-15 に確認済み。上) の残り: アプリを入れていない人をメンションしたとき・宛先のメールが UPN でない人・一度に複数の人・「全員」のメンションの見え方とサーバーのログ
 - Teams: デスクトップ版 / モバイル版の Teams でのクリック (Web 版は、ブラウザに開く形もタブの中に出す形も確認済み)・Example を公開のホストに置いてタブの中に出す形・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
 

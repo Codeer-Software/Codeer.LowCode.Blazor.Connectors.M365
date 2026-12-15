@@ -117,6 +117,18 @@ Example への組み込み (2026-12-15。同じブランチ。組み込んだも
   (`dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build --filter "FullyQualifiedName~HTML"`。`Live/LiveWriteTest` に 2026-12-15 に足した 1 件。検証用の Customers の Memo に、メンションの印のある HTML を作成と更新で書き、Microsoft Graph で直接読み直して 1 文字も変わらないことを見る)。
   そのまま保存されると分かったら、`SpecDocs/SharePoint.md` に「RichTextField の列は複数行のプレーン テキスト」と書く
 
+実物での確認の進み (2026-12-15):
+
+- **手順 0 (保存の所だけのテスト) は成功。** 複数行のプレーン テキストの列は、HTML の文字 (タグ・属性の `"` `'`・`<` `>`・`&nbsp;` `&amp;`・`\n`) を作成でも更新でも 1 文字も変えずに保存し、Microsoft Graph で直接読んでもコネクターで読んでも同じ。
+  `SpecDocs/SharePoint.md` の「列の種類とフィールド」に書いた
+- 手順 1: 付与用のアプリで `setup-sharepoint.ps1` をもう一度実行し、既にある `ClbSampleProjects` に連絡の列 `Discussion` が足された (リストと行はそのまま)
+- 手順 2: メタ情報の更新 (`Tools/UpdateMetadata`) で `Discussion` が入り、デザイナの CLI のデザインチェックが指摘 0 件・デプロイ成功
+- 手順 3・4: 環境変数 `M365Teams__*` を入れた PowerShell から `start-example.ps1` で起動 (「メンションの通知 (Teams): 送る」。`http://localhost:5085/` が 200)
+- **手順 5〜7 (画面での通し) も担当者が確認**: メンションされる人のユーザーを作る (メール = 利用者 A の UPN) → 案件の「連絡」でメンションして保存 → Teams に届く → クリックで案件の画面、まで全部通った。
+  RichTextField が実際に作る HTML (メンションの印・箇条書き・太字など) も、保存して開き直した表示に問題なし
+- これで実物での確認は済み。残りは Extras の公開を待って main に入れること (上の「Extras が公開されたら」)。
+  見ていないこと: アプリを入れていない人・メールが UPN でない人・一度に複数の人・「全員」のメンション、デスクトップ版 / モバイル版の Teams
+
 ## 4. Example・DesignerTest
 
 **Example は 2026-12-11 に作成** (`Docs/Example.md`。見本のリスト `ClbSampleCustomers`・`ClbSampleProjects` につないで起動し、ブラウザの画面で一覧・詳細・保存・新規作成・削除・集計まで確認)。残りは次のとおり。
