@@ -184,3 +184,31 @@ Example への組み込み (2026-12-15。同じブランチ。組み込んだも
 ## 5. 扱っていない列
 
 複数の参照・複数のユーザー・複数選択の書き込み・ハイパーリンク・添付ファイル・ドキュメント ライブラリ。
+
+## 6. レビューで出て、直していない指摘 (2026-12-15)
+
+2026-12-15 に、資料とソースを通して読んだレビューで出た指摘のうち、手を付けていないもの。どれも急がない (重大な不具合は無かった)。直すかどうかは決めていない。
+同じレビューで直したもの: 文書とコメントの古い記述・数値の範囲の境界 (上の 2)・`TimeZone` の注意書き ([SharePoint.md](SharePoint.md) の「保存」)。見送ったもの: 日付のみの列の検査 (上の 1)。
+Extras の側の指摘は [ExtrasNotifierReview.md](ExtrasNotifierReview.md)。
+
+コネクター (`.Server`・`.Designer`):
+
+- **decimal に入らない数値の行があると、そのリストが読めなくなる**: 数値の列の値が decimal の範囲を超えると (`1E+29` 以上など)、その行で「数値として読めない」の例外になり、その行を含む読み出しの全体が失敗する
+  (`SharePointValues.ConvertResult`。「読めない値は例外にして、別の値にしない」方針どおりの動き)。SharePoint の数値は倍精度なので、そういう値を保存できる。
+  直すなら、どう見せるか (空にする・文字で見せる) を決める必要がある。決めるまでは、利用者向けの文書に一言足すかどうかだけ
+- **OptimisticLockingField の `IncrementVersion` が true のデザインは、更新が例外になる**: 本体が版の列 `__spETag` を書く値に入れてくるので、読み取り専用の列への書き込みとして断る
+  (`SharePointConnector.CreateFields`。文言は `Column '__spETag' … is read-only and cannot be written.`)。本体の約束は「版を自分で進めるデータソースは、書く値の中の版の列を使わない」なので、
+  `__spETag` だけは黙って外す形にできる。`SpecDocs/SharePoint.md` と [SharePoint.md](SharePoint.md) が `IncrementVersion` は false と案内しているので、実害は小さい
+- **版を指定しない更新も、読んだ `eTag` を `If-Match` で送る** (`SharePointConnector.UpdateAsync`): 読んでから書くまでの間に別の更新が入ると、`ExpectedVersion` の無い更新も「更新できなかった」(false) になる。
+  安全側の動きで、約束の範囲内。**直さないでよいと見ている** (記録だけ)
+- **接続を設定ごとに作って、持ち続ける**: `SharePointConnection.FromDataSources` は、設定 (`GetIdentityKey`) ごとの接続 (`HttpClient` とトークン) を静的な表に入れ、外さない。
+  デザイナは、接続文字列を確かめるたびにこれを呼ぶ (`SharePointDesignerInitializer.ReadSettings`) ので、接続文字列を何度も書き換えると、古い設定の接続が残る。Web アプリでは設定が変わらないので増えない
+- **メタ情報は、今の App.zip から読む**: 要求が固定したデザインの版ではなく、その時点で配られているファイルを読む。デプロイし直した瞬間だけ、デザインとメタ情報の版がずれることがある
+
+Example (見本としての制限。利用者が自分のアプリに写すときに気づけるようにするかどうか):
+
+- 通知の題の設定 `TopicTextFormat` が「案件 #{RecordId}」で、どのモジュールのメンションでも「案件」になる (`appsettings.json`。見本は案件のモジュールにしか連絡の欄が無いので、今は困らない)
+- タブのページ (`teams-tab.html`・`Docs/TeamsApp/TabCheck/index.html`) は、渡された値が `/英数字と_/…` (3 区切りまで) の形のときだけアプリの中のパスとして使う。`-` と `%` を通さないので、
+  Id が GUID のモジュールや、URL エンコードされた値では、目的の画面に進まない (外のサイトへ飛ばさないための検査。緩めるなら、通す文字を増やすだけにする)
+- `MentionNotifierTable` の `Lazy` は、設定の誤りで届け方を作れなかったときの例外を持ち続ける (設定を直しても、アプリを起動し直すまで同じ例外。ログには毎回出る)
+- `-TeamsTab` は Cookie を `SameSite=None` にするので、別のサイトからの要求にも Cookie が付く。CSRF の対策は、ホストの antiforgery (コントローラーの `AutoValidateAntiforgeryToken`) だけに頼る形になる (任意の機能。公開のホストに置く前に確かめる)
