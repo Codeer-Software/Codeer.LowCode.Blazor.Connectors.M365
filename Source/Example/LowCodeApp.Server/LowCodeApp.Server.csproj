@@ -11,7 +11,7 @@
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Codeer.LowCode.Blazor.Extras.Server" Version="0.39.0" />
+    <PackageReference Include="Codeer.LowCode.Blazor.Extras.Server" Version="0.41.0-local.1" />
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.0" />
     <PackageReference Include="Azure.Identity" Version="1.21.0" />
     <PackageReference Include="Azure.Storage.Blobs" Version="12.30.1" />
@@ -24,5 +24,7 @@
   <ItemGroup>
     <!-- 利用者のアプリでは PackageReference Codeer.LowCode.Blazor.Connectors.M365.Server -->
     <ProjectReference Include="..\..\Codeer.LowCode.Blazor.Connectors.M365.Server\Codeer.LowCode.Blazor.Connectors.M365.Server.csproj" />
+    <!-- メンションの通知を Teams に出す届け方 (Extras/MentionNotifierTable.cs)。利用者のアプリでは PackageReference Codeer.LowCode.Blazor.Connectors.M365.Extras -->
+    <ProjectReference Include="..\..\Codeer.LowCode.Blazor.Connectors.M365.Extras\Codeer.LowCode.Blazor.Connectors.M365.Extras.csproj" />
   </ItemGroup>
 </Project>

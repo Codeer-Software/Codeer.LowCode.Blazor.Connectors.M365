@@ -9,7 +9,7 @@
 どちらも Microsoft Graph を、Microsoft Entra ID のアプリの登録 (アプリとしての許可) で呼びます。片方だけでも使えます。
 SharePoint・Teams の側へのプラグインの配備は要りません (Teams の通知には、通知を受け取るための Teams アプリの配布が要ります)。
 
-> 0.1.0 は、実物の Microsoft 365 のテナントでの確認がまだ済んでいません ([Docs/TODO.md](Docs/TODO.md))。
+> 0.1.0 の主な動き (リストの読み書き・Teams への通知) は、実物の Microsoft 365 のテナント (検証用のテナント 1 つ) で確かめています。まだ確かめていないことは [Docs/TODO.md](Docs/TODO.md) にあります。
 
 ## 使い方
 
@@ -60,6 +60,8 @@ var result = await notifier.SendAsync(new TeamsActivityNotification
 ```
 
 Teams アプリの用意・設定の項目・通知から画面を開く流れは [Docs/Teams.md](Docs/Teams.md) にあります。
+
+Codeer.LowCode.Blazor.Extras の RichTextField のメンションを Teams の通知にする部品 (`Codeer.LowCode.Blazor.Connectors.M365.Extras`。公開前) も、同じ文書の 5 にあります。
 
 ## ライセンス
 

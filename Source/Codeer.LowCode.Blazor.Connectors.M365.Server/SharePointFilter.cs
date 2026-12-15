@@ -81,7 +81,7 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
             return true;
         }
 
-        //インデックス付きの数値・日付・日時の列 1 つの比較 → $filter (最初に見つかった列。同じ列の比較は and でつなぐ: fields/X ge 1 and fields/X lt 5)。
+        //インデックス付きの数値・日付・日時の列 1 つの比較 → $filter (最初に見つかった列。同じ列の比較は and でつなぐ: fields/X ge 1 and fields/X le 5)。
         //文字の範囲は渡さない (SharePoint の文字の順は大文字・小文字・全角・半角を区別せず、メモリの比較 (序数) と違うので、合う行を落とすことがある)
         static bool TryGetIndexedRange(SharePointTableDefinition definition, List<FilterNode> conjuncts, TimeZoneInfo? timeZone, out string filter)
         {
@@ -100,7 +100,10 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
                 switch (column.Kind)
                 {
                     case SharePointColumnKind.Number:
-                        if (Operator(predicate.Operator) is { } op && predicate.Operator != PredicateOperator.Equal)
+                        //SharePoint の数値の列は倍精度の浮動小数点で、メモリの比較は decimal。桁の多い境界は倍精度に丸められるので、
+                        //「より大きい」「より小さい」をそのまま渡すと、丸めた境界と同じ値の行 (メモリの比較では合う行) を落とすことがある。
+                        //境界を含む比較 (ge・le) に広げて渡す (読んだ行はメモリで絞り直す)
+                        if (InclusiveOperator(predicate.Operator) is { } op)
                             parts.Add("fields/" + column.Name + " " + op + " " + SharePointValues.FormatNumber((decimal)converted));
                         break;
                     case SharePointColumnKind.DateTime:
@@ -147,6 +150,14 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
             PredicateOperator.LessThanOrEqual => "le",
             PredicateOperator.GreaterThan => "gt",
             PredicateOperator.GreaterThanOrEqual => "ge",
+            _ => null,
+        };
+
+        //数値の範囲の演算子。境界を含まない比較 (より大きい・より小さい) も、境界を含む比較にして渡す。一致は範囲にしない (一致の道で渡す)
+        static string? InclusiveOperator(PredicateOperator op) => op switch
+        {
+            PredicateOperator.LessThan or PredicateOperator.LessThanOrEqual => "le",
+            PredicateOperator.GreaterThan or PredicateOperator.GreaterThanOrEqual => "ge",
             _ => null,
         };
 

@@ -1,6 +1,6 @@
 # 引き継ぎ
 
-Codeer.LowCode.Blazor.Connectors.M365 の作業を引き継ぐ人が、最初に読む文書です (2026-12-11 時点)。
+Codeer.LowCode.Blazor.Connectors.M365 の作業を引き継ぐ人が、最初に読む文書です (2026-12-15 時点)。
 
 ## これは何か
 
@@ -22,8 +22,9 @@ Elaphos (旧称 Codeer.LowCode.Blazor・略称 CLB) を Microsoft 365 につな�
 |---|---|
 | `.Server` (SharePoint のコネクター・Teams の通知) | 実装済み |
 | `.Designer` (メニュー「Tools > SharePoint のメタ情報を更新」・デザインチェック・AI 用の仕様) | 実装済み。デザイナの画面で、メニューの更新が実物から取って成功し、デザインチェックに指摘が出ないことを確認 |
-| `.Test` の偽物のテスト | 121 件成功。相手は偽物の Microsoft Graph (応答の形は公開資料から作ったもの) |
-| 実物のテナントでの確認 | Microsoft Graph の挙動の実測 (CLAUDE.md の「実物のテナントで確かめたこと」) と、実物を相手にしたテスト (`Live/`) 32 件と、5,100 行のリストのテスト (`LiveBig/`。名指しで流す) 4 件が成功 |
+| `.Extras` (Extras のメンションの通知を Teams に出す届け方 `TeamsMentionNotifier`) | 実装済み (ブランチ `feature/teams-mention`)。届け方の口の入った Extras が公開前なので、手元で作った nupkg を参照している (`Source/LocalPackages/README.md`)。Example への結線は済み (2026-12-15)。実物では、HTML の文字が複数行のプレーン テキストの列にそのまま保存されること・見本のリストへの連絡の列の追加・メタ情報の更新・デプロイ・起動と、画面でメンションして保存 → Teams に届く → クリックで案件の画面、までを確認 (2026-12-15)。残りは Extras の公開を待って main に入れること |
+| `.Test` の偽物のテスト | 145 件成功。相手は偽物の Microsoft Graph (応答の形は公開資料から作ったもの) |
+| 実物のテナントでの確認 | Microsoft Graph の挙動の実測 (CLAUDE.md の「実物のテナントで確かめたこと」) と、実物を相手にしたテスト (`Live/`) 33 件 (32 件は 2026-12-14 に通しで成功。12/15 に足した 1 件は、その 1 件だけを流して成功。33 件を通しては流していない) と、5,100 行のリストのテスト (`LiveBig/`。名指しで流す) 4 件が成功 |
 | Example (組み込みのサンプル) | 作成済み (`Docs/Example.md`)。ブラウザの画面での読み書き・集計まで確認 |
 | デザイナの GUI テスト (`.DesignerTest`) | 作成済み (5 件が成功) |
 | NuGet への公開 | していない |
@@ -70,6 +71,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test -m:1
 4. [TODO.md](TODO.md) — 残っている作業
 5. [Example.md](Example.md) — サンプルのアプリの動かし方。[TestEnvironment.md](TestEnvironment.md) — 検証用のテナントの作り方と接続情報の置き方
 6. [M365-REQ-01.md](M365-REQ-01.md) — Microsoft Graph の挙動の調査の回答 (質問は [M365-ResearchRequest.md](M365-ResearchRequest.md)。番号が対応しています)
+7. [Retrospective.md](Retrospective.md) — 検証のふりかえり (想定と違っていたこと・予定から変えたこと・判断したこと)。次のコネクターを作る人は、これを先に読むと早いです
 
 `M365-API.md`・`M365-Design.md` は、作り始める前の外部の調査資料です。提案であって決定ではありません (食い違う所は CLAUDE.md が正)。
 
@@ -100,11 +102,12 @@ Microsoft Graph からの保存では、必須の列が空でも・選択肢に�
 実測は、その後にこのリポジトリの側で検証用のテナントを使って進めました。結果は CLAUDE.md の「実物のテナントで確かめたこと」に、REQ-01 の項目の番号つきで入っています。回答と実測が食い違う所は、実測が正です。
 まだ実物で見ていないものは、CLAUDE.md の「未確認」にあります。
 
-### メンションから Teams へは、まだつながっていない
+### メンションから Teams へは、公開前のブランチでつないである (実物で確認済み)
 
 `TeamsNotifier` は、ホストのコードから呼んで通知を 1 つ送る部品です。
-CLB のメンション (Extras の機能) が起きたら自動で Teams に送る、という結線はありません。Extras の側に通知先を足す口が要るためです。メンションの機能そのものは公開されています (Extras 0.38.0・Extras.Server 0.40.0。2026-12-14 に確認) が、公開されているのはメールでの通知で、届け方を足す口はまだありません。
-進め方は Extras の担当と決める必要があります。
+CLB のメンション (Extras の RichTextField) から Teams へ送る結線は、ブランチ `feature/teams-mention` にあります: Extras の届け方の口 (Extras のブランチ `feature/mention`。未公開) に、
+パッケージ `.Extras` の `TeamsMentionNotifier` を差し込む形で、Example にも組み込んであります ([Example.md](Example.md) の「メンションの通知を Teams に送る」)。
+2026-12-15 に、Example の画面でメンションして保存 → Teams に届く → クリックで案件の画面、まで実物で通りました。main に入れるのは、Extras が公開されてからです ([TODO.md](TODO.md) の 3)。
 
 ## 済んだこと
 
@@ -120,8 +123,8 @@ CLB のメンション (Extras の機能) が起きたら自動で Teams に送�
 残りは [TODO.md](TODO.md) にあります。主なものは次のとおりです。
 
 1. **書き込みの側は決着済み** (2026-12-14)。ユーザーの列 (1 人) は書けるようにしました。複数選択・複数の参照・書式つきの複数行は、Microsoft Graph では書けると確かめてありますが、見送りです (理由は [TODO.md](TODO.md) の 2)
-2. **残りの実測**。デスクトップ版 / モバイル版の Teams でのクリック・東京以外のタイムゾーンのサイトでの日付のみの列・リストの検証など (CLAUDE.md の「未確認」)
-3. **メンションの結線**。Extras の側に、届け方を足す口が要ります (上の「知っておくこと」)
+2. **残りの実測**。デスクトップ版の Teams でタブの中に出す形・東京以外のタイムゾーンのサイトでの日付のみの列・リストの検証など (CLAUDE.md の「未確認」)。モバイル版の Teams は確かめないと決めました (2026-12-15)
+3. **メンションの結線**。実物での通しは済みで、Extras の公開の後に main へ入れる作業が残っています (上の「知っておくこと」・[TODO.md](TODO.md) の 3)
 4. **NuGet への公開**。版は 0.1.0 のままで、まだ公開していません
 
 検証用のテナントを別に作り直すときは、[TestEnvironment.md](TestEnvironment.md) の手順を Claude Code に読ませて一緒に進められます。業務のデータのあるサイトは使いません。

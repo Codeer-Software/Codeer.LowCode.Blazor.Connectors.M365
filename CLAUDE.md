@@ -11,6 +11,7 @@ Elaphos を Microsoft 365 につなぐコネクター。2 つの機能を持つ 
 
 どちらも Microsoft Graph v1.0 を、Microsoft Entra ID のアプリの登録 (クライアント資格情報フロー) で呼ぶ。
 NuGet パッケージ `Codeer.LowCode.Blazor.Connectors.M365.Server` / `Codeer.LowCode.Blazor.Connectors.M365.Designer` (MIT) として配布する。
+Extras (Codeer.LowCode.Blazor.Extras) とつなぐ部品は、別のパッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` (メンションの通知を Teams に出す届け方。公開前。ブランチ `feature/teams-mention`)。
 
 - **ターゲット**: .NET 8.0 / C# (Nullable 有効, ImplicitUsings 有効)
 - **本体**: NuGet パッケージ `Codeer.LowCode.Blazor` で参照する (ビルドとテストはパッケージだけでできる)。
@@ -26,6 +27,8 @@ NuGet パッケージ `Codeer.LowCode.Blazor.Connectors.M365.Server` / `Codeer.L
 - **実物のテナントの検証環境**: `Docs/TestEnvironment.md` (テナント・アプリの登録・検証用のサイトとリスト・Teams の準備を、担当者と会話しながら作る手順と接続情報の置き方)。
   テナントそのものの作り方 (開発者プログラムのサンドボックス) と、どこまで済んだかは `Docs/Details/TestTenantSetup.md`
 - **手順書**: 人が手でやった作業の手順は、やったつど文書に残す (検証環境のことは上の 2 つに書き足す)。本題から外れる細かい手順は `Docs/Details/` に置く
+- **ふりかえり**: `Docs/Retrospective.md` (2026-12-07〜15 の検証で、想定と違っていたこと・予定から変えたこと・判断したこと・次のコネクターを作るときの注意。Connectors のシリーズの次のコネクターの参考用。
+  要点だけで、値や文言の細部はこのファイルの末尾が正。大きな判断や想定との違いが増えたら書き足す)
 - **調査資料**: `Docs/M365-API.md` (API 調査) / `Docs/M365-Design.md` (仕様案)。外部の調査者の提案で、このリポの決定ではない (食い違うところはこのファイルが優先)。
   `Docs/M365-ResearchRequest.md` は、実物で確かめたいことを外部の調査者に頼んだ依頼書。回答が `Docs/M365-REQ-01.md` (2026-12-07。**公開資料だけの回答でテナントでの実測は 0 件**。項目の番号は依頼書と同じ)。
   `Docs/M365-REQ-01-検証キット.zip` は、テナントが用意できたときに 1 つずつ送って確かめる要求 (`.http`) とマニフェストの例
@@ -48,12 +51,16 @@ Source/
 │   ├── QueryExecutor.cs                 # 計画の実行 (値を集める条件の読み替え・メモリでの絞り込み / 並び / ページ / 集計・結合)
 │   ├── SharePointValues.cs              # 値の変換 (Graph の JSON ⇔ .NET・比較)
 │   └── TeamsNotifier.cs + TeamsNotificationSettings / TeamsActivityNotification / TeamsNotificationResult / TeamsNotificationStatus   # Teams の通知 (公開)
+├── Codeer.LowCode.Blazor.Connectors.M365.Extras/   # Extras とつなぐ部品 (依存は .Server と Extras.Server)。SharePoint だけ使う人に Extras.Server の依存が付いてこないように分けてある
+│   └── TeamsMentionNotifier.cs + TeamsMentionNotifierSettings   # Extras の届け方の口 (IPersonalNotifier) の実装。メンションの通知を TeamsNotifier で送る (公開)
 ├── Codeer.LowCode.Blazor.Connectors.M365.Designer/ # デザイナ用 (WPF)。SpecDocs の登録・メタ情報の更新メニュー・デザイナ用のコネクター
 │   ├── SharePointDesignerInitializer.cs # Initialize(env) / Setup(env) / CreateConnectors(dataSources)。Pleasanter 版と同じ形
 │   └── SpecDocs/SharePoint.md           # AI が SharePoint のモジュールを設計するための仕様 (デザイン側のことだけを書く。Teams の通知はデザインに現れないので書かない)
 ├── Codeer.LowCode.Blazor.Connectors.M365.Test/     # NUnit。HTTP の偽物 (Harness/FakeGraph) のテストと、実物を相手にしたテスト (Live/。接続情報が無ければ飛ばす)
 ├── Codeer.LowCode.Blazor.Connectors.M365.DesignerTest/ # デザイナ (Example/LowCodeApp.Designer) を起動して Friendly で操作する GUI テスト (NUnit)。SharePoint は使わない
-└── Example/                                        # コネクターを組み込んだサンプル (Web アプリ・デザイナ・デザイン・見本のリストを作るスクリプト)。Docs/Example.md
+├── Example/                                        # コネクターを組み込んだサンプル (Web アプリ・デザイナ・デザイン・見本のリストを作るスクリプト)。Docs/Example.md
+├── nuget.config                                    # 公開前の Extras を使う間だけ。LocalPackages を参照先に足す (Extras が公開されたら消す)
+└── LocalPackages/                                  # 公開前の Extras を手元だけの番号で作った nupkg を置く (nupkg は Git に入らない。作り方は README.md)
 ```
 
 画面のフィールドのパッケージ (クライアント用) は無い。`Source/Example` は、コネクターを組み込んだサンプル (Starter の Cookie 認証のホスト + デザイナ + サンプルのデザイン + 見本のリストを作るスクリプト。動かし方は `Docs/Example.md`)。
@@ -73,11 +80,14 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
 - `.DesignerTest` も WPF なので VS の MSBuild でビルドし、`dotnet test <bin の DesignerTest.dll>` で流す (5 件・30 秒ほど。デザイナの画面が実際に立ち上がる。一時フォルダの空のプロジェクトを開き、ID は作り物で、Microsoft Graph には送らない)
 - dotnet CLI は `MSBUILDDISABLENODEREUSE=1` と `-m:1` を付け、終わったら `dotnet build-server shutdown` (残ったプロセスが dll をつかんで次のビルドが失敗する)
 - ソース (`.cs`・`.csproj`) の改行は CRLF
-- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 121 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
+- デザインチェックは、デザイナの CLI でも流せる (`LowCodeApp.Designer.exe designcheck <デザインのフォルダ> --out <結果の json>`。指摘が無ければ終了コード 0。知らないコマンド名を渡すと画面が開く)。
+  Example のデザインを確かめるときは、写しを作って流す (接続文字列は作り物でよい。SharePoint の表の定義はメタ情報のファイルから読む)
+- `.Extras`・`.Test`・Example (Extras・Extras.Server・Extras.Designer) は、公開前の Extras (`0.41.0-local.1`) を参照する。`Source/LocalPackages` に nupkg が無いと復元できない (作り方は `Source/LocalPackages/README.md`。Extras のブランチが進んだら番号を上げて作り直す)
+- 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 145 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
   `Harness/TestDesign`: リストの列の定義 (Customers / Orders / Many) とモジュールのデザイン。データソース名は `SP`
-- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (32 件・1 分半)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
+- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (33 件・1 分半。うち 1 件 = 複数行のプレーン テキストの列が HTML の文字をそのまま保存するか、は 2026-12-15 に足して、その 1 件だけを流して成功。33 件を通しては流していない)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
   `Live/LiveFixture` が検証用のサイトのリスト Customers / Orders / Many (画面で作っておく。3.7) に行を入れ、最後に消す。準備と結果の確かめは Microsoft Graph を直接呼ぶ (コネクターを通さない)。
   3 つのリストに最初から行があれば、消さずに失敗する (前の実行の残りを消すときだけ `M365Test__ClearLists=1`)。`LiveTeamsTest` は流すたびに宛先の利用者へ通知を 1 つ送る (証明書の拇印の環境変数もあれば 2 つ)。
   `LiveListScopedTest` は、リストだけのアプリの環境変数 (`M365Test__ListClientId`・`M365Test__ListSecret`) があるときだけ流れ、そのアプリに Customers への `write` が付与してあり Orders には付与していないことが前提。
@@ -91,7 +101,8 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
 
 ### 設定
 
-データソースの `DataSourceType` は `Connector`、`ConnectionString` が `Provider=SharePoint;` で始まるものを SharePoint として扱う (`SharePointConnectionSettings.FromDataSource`)。サイト 1 つ = データソース 1 つ。
+データソースの `DataSourceType` は `Connector` にする。コネクターは、`ConnectionString` の `Provider` が `SharePoint` のものを SharePoint として扱う
+(`SharePointConnectionSettings.FromDataSource`。見るのは `Provider` だけで、`DataSourceType` は見ない。`Provider` は先頭でなくてもよい)。サイト 1 つ = データソース 1 つ。
 
 ```
 Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientCertificateThumbprint=...);SiteId=contoso.sharepoint.com,<GUID>,<GUID>;Lists=Assets:<list-guid>,...;MaxRows=5000;TimeoutSeconds=100;TimeZone=Asia/Tokyo
@@ -108,7 +119,7 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
 
 `SharePointConnector` (`IDataSourceConnector`) / `SharePointConnection` (`FromDataSources`・`Settings`) / `SharePointConnectionSettings` / `SharePointMetadataFile` (`FromProject`・`FromDeployedDesign`・`UpdateAsync`) /
 `M365Exception`・`M365ErrorKind` / `TeamsNotifier`・`TeamsNotificationSettings`・`TeamsActivityNotification`・`TeamsNotificationResult`・`TeamsNotificationStatus`。
-ほかは internal (`GraphClient`・定義・計画・値の変換)。
+ほかは internal (`GraphClient`・定義・計画・値の変換)。`.Extras` の公開の型は `TeamsMentionNotifier`・`TeamsMentionNotifierSettings`。
 
 ### 表と列 (`SharePointTableDefinition.Parse`)
 
@@ -147,7 +158,10 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
   行の ID として表せない値 (小数・0 以下) は渡さずメモリの評価に任せる。ユーザーの列の `〜LookupId` は実物で確かめていないので渡さない
 - 次に、同じ列の**値のどれか** (`ValuesNode` か、同じ列の `=` だけの or。`TryGetIndexedValues`) → 一致を `or` でつなぐ (`fields/X eq 'a' or fields/X eq 'b'`。複数の親に属する子の行・結合・一覧をまたぐ条件で集めた値)。
   20 個まで (`MaxFilterValues`)。超えるか、`$filter` に書けない値が 1 つでもあれば渡さない
-- 一致が無ければ、インデックス付きの **Number / Date / DateTime の列 1 つの比較** (`TryGetIndexedRange`。and の子の中で最初に見つかった列。同じ列の比較は `and` でつなぐ) → `fields/Area ge 1 and fields/Area lt 5`。
+- 一致が無ければ、インデックス付きの **Number / Date / DateTime の列 1 つの比較** (`TryGetIndexedRange`。and の子の中で最初に見つかった列。同じ列の比較は `and` でつなぐ) → `fields/Area ge 1 and fields/Area le 5`。
+  **数値の `>`・`<` は、境界を含む `ge`・`le` に広げて渡す** (2026-12-15。SharePoint の数値は倍精度の浮動小数点・メモリの比較は decimal なので、桁の多い境界が丸められると、そのままの `gt`・`lt` は合う行を落とすことがある。
+  境界の行はメモリで絞り直す。境界と同じ値の行も SharePoint から受け取るので、その値の行が多いリスト (「0 より大きい」で 0 の行が多いなど) では読む行が増え、今まで通っていた問い合わせが `MaxRows` の例外になることがある
+  (黙って行を落とすより安全な側。`Docs/TODO.md` の 2)。変えた後の `Live/` は流していない = 下の 2026-12-11 の確認は、`gt`・`lt` をそのまま渡していたときのもの)。日時の `gt`・`lt` はそのまま渡す (秒までの値どうしの比較で、丸めが無い)。
   日時は `fields/X ge '2026-12-31T15:00:00Z'` (一致も。秒未満のある値は渡さない)。日付だけの列は、サイトのタイムゾーンのその日の 0 時の時刻にし、**境界を 1 日ずつ広げて**渡す
   (`=` は `ge 前日 and le 翌日`。サイトの設定と `TimeZone` のずれ・夏時間で合う行を落とさないため。メモリで絞り直す)。文字の範囲は渡さない (SharePoint の文字の順がメモリの序数の比較と違う)。
   数値・日付・日時とも、実物で「渡す道と全部たどる道の結果が同じ」ことを確認済み (2026-12-11。東京のタイムゾーンのサイトで)
@@ -163,7 +177,9 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
 ### 値 (`SharePointValues`)
 
 - 読む: `listItem.id` → `id`、`listItem.eTag` (無ければ `@odata.etag`) → `__spETag`、ほかは `fields` の中。値が無い・null・`""` は null。
-  数値は JSON の数値か数値の文字。日時は時差つきの文字 → UTC の DateTime。日付だけの列は同じ文字を `TimeZone` の暦の日に。読めない値は例外 (別の値にしない)
+  数値は JSON の数値か数値の文字。日時は時差つきの文字 → UTC の DateTime。日付だけの列は同じ文字を `TimeZone` の暦の日に。読めない値は例外 (別の値にしない)。
+  日付だけの列は、`TimeZone` に直した時刻が 0 時かどうかを見ない (`TimeZone` がサイトの設定と違うと、黙って 1 日ずれることがある。0 時でなければ例外にする検査は 2026-12-15 に見送った。
+  ほかのアプリが 0 時でない時刻を書いた行でリスト全体が読めなくなるおそれがあり、そういう値の保存のされ方が未確認のため。理由と確かめることは `Docs/TODO.md` の 1)
 - 書く: 数値は JSON の数値、日時は `yyyy-MM-ddTHH:mm:ssZ`、日付だけの列は `TimeZone` のその日の 0 時を UTC にした時刻、null は JSON の null
 
 ### 書き込み (`SharePointConnector`)
@@ -200,8 +216,14 @@ Web アプリは `FromDeployedDesign`、デザイナは `FromProject` で読む�
 - **メンション (Extras の RichText) への結線はしていない。** `M365-Design.md` の 5 章の案 (Extras に通知先の口を足す) は Extras の変更が要る。メンションの機能は公開済み (Extras 0.38.0・Extras.Server 0.40.0・Extras.Designer 0.38.0 に型が入っていることを 2026-12-14 に確認) だが、公開されているのはメールでの通知で、届け方を足す口はまだ無い。
   2026-12-14 に、Teams へ送る処理はこのリポに置き、Extras には届け方を差し込む口だけを頼むと決めた (依頼書は `Docs/ExtrasNotifierRequest.md`。Extras の変更は Extras の担当がする。進め方と残りは `Docs/TODO.md` の 3)。
   同じ日に、その口が Extras のブランチ `feature/mention` に実装された (`IPersonalNotifier`・`RichTextFieldDesign.MentionNotifiers`・`MentionApi` の 4 つ目の引数。未公開で、版も上がっていない)。
-  このリポの側 (新しいパッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` の `TeamsMentionNotifier`・Example の結線) はまだ作っていない。
-  いまはホストが自分のコードから呼ぶ部品だけ
+  このリポの側は、新しいパッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` の `TeamsMentionNotifier` を作った (下)。Example にも組み込んだ (2026-12-15。下)。実物でも、Example の画面でメンションして保存 → Teams に届く → クリックで案件の画面、まで通った (2026-12-15。下の「実物のテナントで確かめたこと」)。
+- `TeamsMentionNotifier` (`.Extras`): `PersonalNotification` 1 つ → `TeamsActivityNotification` 1 つ。宛先 = `RecipientAddress` (オブジェクト ID か UPN)・文面の値 = 送った人の表示名 (空なら `UnknownSenderName`)・
+  題 = `TopicTextFormat` (既定はモジュール名)・タブに渡す値 = `SubEntityIdFormat` (`{ModuleName}`・`{RecordId}`・`{FieldName}`。パスの 1 区切りとしてエンコードして入れる。空なら渡さない)。題とタブに渡す値は、ホストが関数 (`CreateTopicText`・`CreateSubEntityId`) でも作れる。
+  本文・レコードの値は載せない (Extras が渡さない)。`Kind` が `Mention` 以外は送らずに `Failed` (2026-12-15 に Extras の届け方の約束になった = 知らない種類は送らずに `Failed`。変えない)。例外を投げずに結果で返す (取り消しを除く)。状態を持たない (Extras は同じ届け方を別々の要求から同時に呼ぶ)。
+  設定は作るときに写して確かめる (誤りは `M365Exception`)。`.Server` の internal は使わない (公開の `TeamsNotifier` だけ)
+- Example への組み込み (2026-12-15。ブランチ `feature/teams-mention`。`Docs/Example.md` の「メンションの通知を Teams に送る」): サーバーの `ExtrasApiTable` に `MentionApi`、届け方の対応表は `Extras/MentionNotifierTable.cs`
+  (名前 `Teams`。設定 `M365Teams:ClientId` が空なら届け方なし)、設定は `M365Teams` (`TeamsNotificationSettings`。環境変数 `M365Teams__*` = `Live/` のテストと同じ名前) と `TeamsMention` (`TeamsMentionNotifierSettings`)。
+  デザインは、候補用のユーザーモジュール `Member` (`AppUser` は自分の行しか読めない)・案件の「連絡」の欄 `Discussion` (RichTextField。SharePoint の複数行のプレーン テキストの列)・候補の一覧 `MentionCandidates`。宛先の項目はユーザーの「メール」
 
 ## Designer
 
@@ -227,16 +249,18 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 公開リポジトリ。テナント名・ID・シークレット・証明書・接続文字列・利用者名の実物をコード・テスト・ドキュメント・ログ出力に書かない (例は `contoso` と作り物の GUID)
 - 文書 (README・Docs・CLAUDE.md・コメント) は日本語。会社名の表記は Codeer
 
-## 確認済み・未確認・未実装 (2026-12-14 時点)
+## 確認済み・未確認・未実装 (2026-12-15 時点)
 
 ### 確かめたこと
 
-- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知。121 件)
+- 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知・メンションの通知を Teams に出す届け方。145 件)
 - 実物の 5,100 行のリストを相手にした自動テスト (`LiveBig/`。4 件。2026-12-11 に全部成功。名指しで流す)
-- 実物のテナントを相手にした自動テスト (`Live/`。32 件。2026-12-14 に全部成功。下の「コネクターを実物につないだ」・「証明書での接続」・「リストだけのアプリでコネクターをつないだ」)
+- 実物のテナントを相手にした自動テスト (`Live/`。32 件。2026-12-14 に全部成功。12/15 に 1 件足して 33 件になり、足した 1 件はその 1 件だけを流して成功。33 件を通しては流していない。下の「コネクターを実物につないだ」・「証明書での接続」・「リストだけのアプリでコネクターをつないだ」)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer`・Example・`.DesignerTest` のビルド (VS の MSBuild)
 - デザイナの画面で、メニュー「SharePoint のメタ情報を更新」が実物から取って成功し、その後のデザインチェックに SharePoint 関係の指摘が出ないこと (2026-12-11。Example のデザインで担当者が確認)
-- デザイナの GUI テスト (`.DesignerTest`。5 件。2026-12-11 に全部成功): メタ情報が無いときのデザインチェックの案内と行のダブルクリック・メタ情報があるときは案内なし・`Lists` が空なら案内なし・
+- Example へのメンションの通知の組み込み (2026-12-15。実物には送っていない): Example のサーバー (dotnet CLI)・デザイナ (VS の MSBuild) のビルド、デザイナの CLI のデザインチェック
+  (メタ情報に連絡の列を足した写しで指摘 0 件・宛先の項目の名前を誤ると `RichTextFieldDesign:12`・メタ情報を取り直す前は `DesignCheckContext:13` = 列が無い)、作り物の設定でのサーバーの起動 (設定 `M365Teams`・`TeamsMention` の読み込み)
+- デザイナの GUI テスト (`.DesignerTest`。5 件。2026-12-11 に全部成功。Extras を上げた後の 2026-12-15 にも成功): メタ情報が無いときのデザインチェックの案内と行のダブルクリック・メタ情報があるときは案内なし・`Lists` が空なら案内なし・
   接続文字列が誤りでもプロジェクトを開けて、デザインチェックに誤りが 1 件 (シークレットは出ない)・メニューの更新はエラーの表示
 
 ### 実物のテナントで確かめたこと (2026-12-08〜14。開発者プログラムのサンドボックス)
@@ -339,7 +363,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 通知の `activityType` がマニフェストに無い名前のとき (2026-12-14): 400 `BadRequest` (`Specified activity with type '<名前>' could not be found in the app manifest.`)
 - Teams アプリを入れていない利用者への送信 (2026-12-14。56 の一部): 通知用のアプリ (API の許可なし・リソース固有の同意だけ) で、アプリを入れていない利用者 B 宛てに送ると **403 `Forbidden`**
   (`Missing role permissions on the request. API requires one of 'TeamsActivity.Send, TeamsActivity.Send.User'. Roles on the request ''. Resource specific consent grants on the request ''.`)。
-  同じ要求が利用者 A 宛てなら 204。宛先は、リストのユーザーの列が返す利用者 B の `Email` を UPN として使った。`TeamsNotifier` ではこれが `Failed`・`Forbidden` になる (実物の `TeamsNotifier` では流していない)
+  同じ要求が利用者 A 宛てなら 204。宛先は、リストのユーザーの列が返す利用者 B の `Email` を UPN として使った。`TeamsNotifier` ではこれが `Failed`・`Forbidden` になる (2026-12-15 に、Example のメンションの通知で実物の `TeamsNotifier` が `Failed` と同じ文言を返すことを確認。下。エラーの種類 `Forbidden` はログに出ないので見ていない)
 - テナント全体の `TeamsActivity.Send` (2026-12-14。56。通知用のアプリに一時的にアプリケーションの許可 `TeamsActivity.Send` を足して同意し、トークンの `roles` に入ったことを見てから送った): アプリを入れていない利用者 B 宛ては**やはり 403 `Forbidden`**
   (`Application with AAD App Id '<クライアント ID>' is not authorized to generate custom text notifications about '/v1.0/users/<UPN>/teamwork/…sendActivityNotification' to the recipient. Ensure that the expected Teams app is installed in the target scope (user, team, or chat).`)。
   アプリを入れている利用者 A 宛ては 204。公開資料のとおり、全体の許可でも宛先にアプリが入っていることが要る。**この文言にはクライアント ID と宛先の UPN が入る** (`TeamsNotificationResult.Message` にそのまま出る。シークレットは入らない)
@@ -420,6 +444,26 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
   **列の作成 (`POST lists/{id}/columns`) に `defaultValue` を付けても、201 で列はできるが既定値は付かない** (使い捨てのリストで、はい / いいえ (`"1"`・`"0"`)・テキスト・数値・選択肢・日付のみ (固定の日と `formula: "=[Today]"`) の 8 列。
   応答にも読み直した定義にも `defaultValue` が無く、値を送らずに作った行はどの列も項目なし)。既定値は SharePoint の画面で付ける。リストの作成 (`POST lists`) の `columns` に書いた場合は見ていない
 
+- 2026-12-15 の **複数行のプレーン テキストの列と HTML の文字** (`Live/LiveWriteTest` の「複数行のプレーンテキストの列はHTMLの文字をそのまま保存する」。その 1 件だけを流して成功。検証用の Customers の `Memo`):
+  コネクターの作成と更新で書いた HTML の文字 (タグ・属性の `"` と `'`・`<` `>`・`&nbsp;` `&amp;`・属性の中の `&amp;`・値の無い属性 `data-mention-all=""`・`\n`・末尾の `<div><br></div>`) が、
+  Microsoft Graph で直接読み直しても、コネクターで読み直しても **1 文字も変わらない** (書式つきの列のように div で包まれない・タグが消えない・文字の参照が直されない)。
+  RichTextField (Extras) の列は、複数行のプレーン テキストでよい (`SpecDocs/SharePoint.md` に書いた)。SharePoint の画面でその行がどう見えるか・画面で編集して保存した後の値は見ていない
+- 2026-12-15 の Example のメンションの通知の準備 (`Docs/Example.md` の手順の 1・2・4): 付与用のアプリで `setup-sharepoint.ps1` をもう一度実行すると、既にある `ClbSampleProjects` に連絡の列 `Discussion` だけが足された
+  (`POST lists/{id}/columns` に `text: { allowMultipleLines: true, textType: plain }`。リストと行はそのまま)。実行用のアプリでメタ情報を取り直すと `Discussion` が入り、
+  デザイナの CLI のデザインチェックが実物のメタ情報で指摘 0 件・デプロイ成功。環境変数 `M365Teams__*` を入れた `start-example.ps1` で起動し (「メンションの通知 (Teams): 送る」)、`http://localhost:5085/` が 200。
+  同じ日に、**画面での通しを担当者が確認** (手順の 5〜7): メンションされる人のユーザーを作り (メール = 利用者 A の UPN)、案件の「連絡」の欄でメンションして保存 → 利用者 A の Teams のアクティビティに通知が届く → クリックで案件の画面へ進む、まで全部通った。
+  RichTextField が実際に作る HTML (メンションの印・箇条書き・太字など) も、保存して開き直した表示に問題なし (Teams は Web 版・Example は同じ PC の `http://localhost:5085`)
+- 2026-12-15 の **メンションの通知が届かない場合・複数の人・「全員」・保存し直し** (`Docs/Example.md` の「通し以外の場合」の表の 1〜6。担当者が Example の画面で操作し、サーバーのログの `Mention notification` の行を読み合わせた。通知用のアプリはリソース固有の同意だけ):
+  - Teams アプリを入れていない人 (利用者 B): 保存は成功し、通知は出ない。ログに `Mention notification by 'Teams' to user '<Example のユーザーの Id>' failed: Failed: Microsoft Teams: Missing role permissions on the request. API requires one of 'TeamsActivity.Send, TeamsActivity.Send.User'. … (HTTP 403, Forbidden, request-id …)`
+    (`TeamsNotifier` の結果は `Failed`。12/14 に Microsoft Graph へ直接送ったときと同じ文言)。**この文言にクライアント ID と宛先の UPN は入らない** (入るのは、テナント全体の `TeamsActivity.Send` を付けたときの別の文言)
+  - テナントのドメインの中の、存在しない人のアドレス: **利用者 B と同じ 403 `Forbidden`・同じ文言** (404 にならない)。ログからは「アプリを入れていない人」と見分けられない。別のドメインのアドレスは見ていない
+  - メールがアドレスの形でない人 (`@` の無い文字): Microsoft Graph に送らずに失敗 (ログに `RecipientUserId must be the Microsoft Entra object id (GUID) or the user principal name of the user.`。HTTP のステータスも `request-id` も無い)。メールが空の人: 届け方が呼ばれず、ログにも出ない
+  - 1 回の保存で 5 人 (利用者 A・利用者 B・存在しない人・形でない人・空の人): 利用者 A に 1 件だけ届き、ほかの人の失敗 (ログに 3 行) で止まらない。成功した送信はログに出ない
+  - 「全員」: 候補の全員が宛先になり、結果は 5 人のときと同じ。**送った人は「全員」でも外れる** (利用者 A のメールを持つユーザーでログインして「全員」で送ると、利用者 A には届かず、ほかの 3 人の失敗の行は出る)
+  - 保存し直し: 人を足さずに本文を変えて保存しても送り直さない (ログに行が増えない)。人を足した保存では、足した人にだけ送る (メンション済みの人の行は出ない)
+- 2026-12-15 の **デスクトップ版の Teams** (表の 7。53): 利用者 A のデスクトップ版の Teams で、メンションの通知 (文面は Web 版と同じ) → クリックでタブに確認用のページ → 「アプリで開く」でブラウザに Example の案件の画面、まで通った
+  (同じ PC・Example は `http://localhost:5085`。担当者が確認)。タブの中に Example を出す形 (`-TeamsTab`) は、デスクトップ版では見ていない
+
 ### 公開資料で前提どおりと分かったこと (`Docs/M365-REQ-01.md`。実測ではない)
 
 - ファセットの綴り (`textType: richText`・`format: dateOnly`・`displayAs: checkBoxes`・`allowMultipleValues`・`allowMultipleSelection`) (2)
@@ -435,14 +479,14 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 「実物のテナントで確かめたこと」に無い Microsoft Graph の応答・挙動の全部 (「公開資料で前提どおり」も実物では見ていない)。調査の回答で「確認できず」「条件による」のまま残ったもののうち、違っていると動きが変わるもの:
 
 - `$expand=fields` だけで全部の列が返るか (`ClbTest` では返り、名指し (B10b・B10c) とも値が同じ。ほかの列の種類・列の多いリストはまだ。10)。いまは返らなかった列を空として読む
-- 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン (14・15)
+- 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン、日付のみの列に時刻つきの値 (サイトの 0 時でない時刻) を書いたときの保存のされ方 (14・15)
 - リストの検証 (リスト全体の式。28。列の検証と一意の値は確認済み)。コネクターが 429・5xx を実物から受けたときの動き
 - コネクターの読み出しの `$batch` の中で実物が 429 を返したときの動き (準備用の `$batch` では起きて、1 つずつの送り直しで通った)
-- Teams: デスクトップ版 / モバイル版の Teams でのクリック (Web 版は、ブラウザに開く形もタブの中に出す形も確認済み)・Example を公開のホストに置いてタブの中に出す形・
+- メンションの通知の残り (通し・届かない場合・複数の人・「全員」・保存し直しは 2026-12-15 に確認済み。上): 宛先のメールがテナントと別のドメインのアドレスの人
+- Teams: モバイル版の Teams でのクリック (確かめない = 2026-12-15 に担当者が決めた。Web 版は、ブラウザに開く形もタブの中に出す形も確認済み。デスクトップ版は、ブラウザに開く形だけ確認済みで、タブの中に出す形は見ていない)・Example を公開のホストに置いてタブの中に出す形・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
 
 ### 未実装
 
-- メンションの通知を Teams に送る結線 (上)
 - 絞り込み・並びを SharePoint に任せる範囲の拡大 (`Docs/TODO.md` の 2)
 - 複数の参照 / ユーザー・複数選択の書き込み・ハイパーリンク・添付ファイル・ドキュメント ライブラリ

@@ -9,6 +9,8 @@ using Codeer.LowCode.Blazor.Extras.Server.Auth;
 using Codeer.LowCode.Blazor.Extras.Server.AuditLog;
 using Codeer.LowCode.Blazor.Extras.Server.WebApi;
 using Codeer.LowCode.Blazor.Extras.Server.Jobs;
+using Codeer.LowCode.Blazor.Connectors.M365.Extras;
+using Codeer.LowCode.Blazor.Connectors.M365.Server;
 
 namespace LowCodeApp.Server.Infrastructure
 {
@@ -64,6 +66,10 @@ namespace LowCodeApp.Server.Infrastructure
         public ServiceAccount[] ServiceAccounts { get; set; } = [];
         //外部 Web API (WebApiField) の接続先
         public WebApiSettings WebApi { get; set; } = new();
+        //Teams の通知を送るアプリの登録と Teams アプリ (メンションの通知を Teams に出す届け方。実体は Extras/MentionNotifierTable が組み立てる)。シークレットは appsettings に書かず、環境変数 M365Teams__ClientSecret などで渡す
+        public TeamsNotificationSettings M365Teams { get; set; } = new();
+        //メンションの通知の作り方 (通知の種類・題・クリックで開く画面)
+        public TeamsMentionNotifierSettings TeamsMention { get; set; } = new();
         public SystemConfigForFront ForFront() => new SystemConfigForFront { CanScriptDebug = CanScriptDebug, UseHotReload = UseHotReload };
     }
 }

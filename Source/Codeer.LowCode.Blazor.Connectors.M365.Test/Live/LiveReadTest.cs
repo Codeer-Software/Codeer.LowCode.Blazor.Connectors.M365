@@ -198,7 +198,7 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
                 //同じ列の値のどれか (fields/X eq … or fields/X eq …)。文字は大文字・小文字の違う行をメモリで落とす
                 MultiMatchCondition.Or(Value("Code.Value", MatchComparison.Equal, "K-001"), Value("Code.Value", MatchComparison.Equal, "O'K&#%"), Value("Code.Value", MatchComparison.Equal, "none")),
                 MultiMatchCondition.Or(Value("Area.Value", MatchComparison.Equal, 10m), Value("Area.Value", MatchComparison.Equal, 30m)),
-                //インデックス付きの数値の範囲 (fields/Area gt 10・ge … and … lt …)。値の無い行は入らない
+                //インデックス付きの数値の範囲 (境界を含む比較に広げて渡る: fields/Area ge 10・le 10・ge … and … le …)。値の無い行は入らない
                 Value("Area.Value", MatchComparison.GreaterThan, 10m),
                 Value("Area.Value", MatchComparison.LessThanOrEqual, 10m),
                 MultiMatchCondition.And(Value("Area.Value", MatchComparison.GreaterThanOrEqual, 10m), Value("Area.Value", MatchComparison.LessThan, 20m)),

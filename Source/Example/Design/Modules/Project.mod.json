@@ -141,6 +141,45 @@
     },
     {
       "Text": "",
+      "RelativeField": "Discussion",
+      "Name": "DiscussionLabel",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LabelFieldDesign"
+    },
+    {
+      "DbColumn": "Discussion",
+      "MentionListField": "MentionCandidates",
+      "MentionDisplayNameField": "表示名",
+      "MentionDisplayNameSubField": "メール",
+      "MentionNotifiers": {
+        "Items": [
+          {
+            "Name": "Teams",
+            "AddressField": "メール"
+          }
+        ]
+      },
+      "DisplayName": "連絡",
+      "Name": "Discussion",
+      "TypeFullName": "Codeer.LowCode.Blazor.Extras.Designs.RichTextFieldDesign"
+    },
+    {
+      "SearchCondition": {
+        "SortConditions": [
+          {
+            "Variable": "表示名.Value"
+          }
+        ],
+        "ModuleName": "Member",
+        "Condition": {
+          "Name": "",
+          "TypeFullName": "Codeer.LowCode.Blazor.Repository.Match.MultiMatchCondition"
+        }
+      },
+      "Name": "MentionCandidates",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.ListFieldDesign"
+    },
+    {
+      "Text": "",
       "RelativeField": "RegisteredAt",
       "Name": "CreatedLabel",
       "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LabelFieldDesign"
@@ -379,6 +418,31 @@
               {
                 "Layout": {
                   "FieldName": "Memo",
+                  "Name": "",
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                }
+              }
+            ]
+          },
+          {
+            "Margin": {
+              "Bottom": 0
+            },
+            "Columns": [
+              {
+                "Layout": {
+                  "FieldName": "DiscussionLabel",
+                  "Name": "",
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                }
+              }
+            ]
+          },
+          {
+            "Columns": [
+              {
+                "Layout": {
+                  "FieldName": "Discussion",
                   "Name": "",
                   "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
                 }
