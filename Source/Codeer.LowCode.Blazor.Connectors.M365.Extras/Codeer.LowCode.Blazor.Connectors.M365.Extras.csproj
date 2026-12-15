@@ -21,8 +21,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<!-- 届け方の口 (IPersonalNotifier) の入った Extras.Server はまだ公開されていない。出るまでは、Extras のブランチを手元だけの番号で作った nupkg を使う (LocalPackages/README.md)。公開されたら、その版の番号に直す -->
-		<PackageReference Include="Codeer.LowCode.Blazor.Extras.Server" Version="0.41.0-local.1" />
+		<PackageReference Include="Codeer.LowCode.Blazor.Extras.Server" Version="0.42.0" />
 	</ItemGroup>
 
 	<ItemGroup>

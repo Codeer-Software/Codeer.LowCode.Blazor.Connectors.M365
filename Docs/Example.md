@@ -163,7 +163,7 @@ pwsh Source/Example/Data/start-example.ps1 -TeamsTab
 
 **2026-12-15 時点: 組み込みは済みで、実物で下の手順の 0〜7 を全部確かめました (HTML の文字が列にそのまま保存されること・連絡の列の追加・メタ情報の更新・デプロイ・起動・画面でメンションして保存 → Teams に届く → クリックで案件の画面。Teams は Web 版)。
 箇条書き・太字などを入れた「連絡」も、保存して開き直した表示に問題はありませんでした。**
-届け方の口の入った Extras が公開前なので、ビルドには、手元で作った nupkg を `Source/LocalPackages` に置くことが要ります (`Source/LocalPackages/README.md`)。
+Extras は、届け方の口の入った版 (Extras 0.40.0 / Extras.Server 0.42.0 / Extras.Designer 0.40.0) を参照しています。
 
 組み込んであるもの:
 
@@ -247,6 +247,6 @@ Web アプリとデザイナは、Starter (https://github.com/Codeer-Software/Co
 | `LowCodeApp.Server/Infrastructure/TeamsTab.cs`・`CookieAuthentication.cs`・`Program.cs`・`LowCodeApp.Client/wwwroot/teams-tab.html` | Teams のタブの中に出すための設定と入口のページ (設定 `TeamsTab:Enabled` が有効のときだけ効く。上の「Teams のタブの中に出す」) |
 | `LowCodeApp.Server/Extras/ExtrasApiTable.cs`・`Extras/MentionNotifierTable.cs`・`Infrastructure/SystemConfig.cs` | メンションの通知を Teams に送る結線 (`MentionApi` と届け方の対応表・設定 `M365Teams`・`TeamsMention`。上の「メンションの通知を Teams に送る」) |
 | `LowCodeApp.Server/LowCodeApp.Server.csproj` | `.Server`・`.Extras` の参照 (利用者のアプリでは `PackageReference`) |
-| 3 つの csproj の Extras の版 | 届け方の口の入った版 (公開前の間は、手元で作った `0.41.0-local.1`) |
+| 3 つの csproj の Extras の版 | 届け方の口の入った版 (Extras 0.40.0 / Extras.Server 0.42.0 / Extras.Designer 0.40.0 以上) |
 | `LowCodeApp.Server/appsettings*.json` | データソース (Main = SQLite・SharePoint = Connector)・`M365Teams`・`TeamsMention` |
 | `LowCodeApp.Designer/App.xaml.cs`・`DbAccessorFactory.cs`・csproj | `SharePointDesignerInitializer` の 3 つの呼び出しと `.Designer` の参照 |

@@ -11,7 +11,7 @@ Elaphos を Microsoft 365 につなぐコネクター。2 つの機能を持つ 
 
 どちらも Microsoft Graph v1.0 を、Microsoft Entra ID のアプリの登録 (クライアント資格情報フロー) で呼ぶ。
 NuGet パッケージ `Codeer.LowCode.Blazor.Connectors.M365.Server` / `Codeer.LowCode.Blazor.Connectors.M365.Designer` (MIT) として配布する。
-Extras (Codeer.LowCode.Blazor.Extras) とつなぐ部品は、別のパッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` (メンションの通知を Teams に出す届け方。公開前。ブランチ `feature/teams-mention`)。
+Extras (Codeer.LowCode.Blazor.Extras) とつなぐ部品は、別のパッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` (メンションの通知を Teams に出す届け方。2026-12-15 に main へ入れた)。
 
 - **ターゲット**: .NET 8.0 / C# (Nullable 有効, ImplicitUsings 有効)
 - **本体**: NuGet パッケージ `Codeer.LowCode.Blazor` で参照する (ビルドとテストはパッケージだけでできる)。
@@ -58,9 +58,7 @@ Source/
 │   └── SpecDocs/SharePoint.md           # AI が SharePoint のモジュールを設計するための仕様 (デザイン側のことだけを書く。Teams の通知はデザインに現れないので書かない)
 ├── Codeer.LowCode.Blazor.Connectors.M365.Test/     # NUnit。HTTP の偽物 (Harness/FakeGraph) のテストと、実物を相手にしたテスト (Live/。接続情報が無ければ飛ばす)
 ├── Codeer.LowCode.Blazor.Connectors.M365.DesignerTest/ # デザイナ (Example/LowCodeApp.Designer) を起動して Friendly で操作する GUI テスト (NUnit)。SharePoint は使わない
-├── Example/                                        # コネクターを組み込んだサンプル (Web アプリ・デザイナ・デザイン・見本のリストを作るスクリプト)。Docs/Example.md
-├── nuget.config                                    # 公開前の Extras を使う間だけ。LocalPackages を参照先に足す (Extras が公開されたら消す)
-└── LocalPackages/                                  # 公開前の Extras を手元だけの番号で作った nupkg を置く (nupkg は Git に入らない。作り方は README.md)
+└── Example/                                        # コネクターを組み込んだサンプル (Web アプリ・デザイナ・デザイン・見本のリストを作るスクリプト)。Docs/Example.md
 ```
 
 画面のフィールドのパッケージ (クライアント用) は無い。`Source/Example` は、コネクターを組み込んだサンプル (Starter の Cookie 認証のホスト + デザイナ + サンプルのデザイン + 見本のリストを作るスクリプト。動かし方は `Docs/Example.md`)。
@@ -82,7 +80,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
 - ソース (`.cs`・`.csproj`) の改行は CRLF
 - デザインチェックは、デザイナの CLI でも流せる (`LowCodeApp.Designer.exe designcheck <デザインのフォルダ> --out <結果の json>`。指摘が無ければ終了コード 0。知らないコマンド名を渡すと画面が開く)。
   Example のデザインを確かめるときは、写しを作って流す (接続文字列は作り物でよい。SharePoint の表の定義はメタ情報のファイルから読む)
-- `.Extras`・`.Test`・Example (Extras・Extras.Server・Extras.Designer) は、公開前の Extras (`0.41.0-local.1`) を参照する。`Source/LocalPackages` に nupkg が無いと復元できない (作り方は `Source/LocalPackages/README.md`。Extras のブランチが進んだら番号を上げて作り直す)
+- `.Extras`・`.Test`・Example は、届け方の口の入った Extras (Extras 0.40.0 / Extras.Server 0.42.0 / Extras.Designer 0.40.0) を参照する (2026-12-15 に、手元だけの番号の nupkg と `Source/nuget.config`・`Source/LocalPackages` をやめた)。Example の本体は 1.4.1 (Extras が本体 1.4.1 を要るので、1.3.76 のままだと復元が NU1605 で止まる)
 - 偽物 (`Harness/FakeGraph` = HttpMessageHandler) のテストは 145 件で、1 秒ほど。偽物は「送った要求の形とエラーの扱い」を確かめるためのもので、実物の代わりではない。
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。

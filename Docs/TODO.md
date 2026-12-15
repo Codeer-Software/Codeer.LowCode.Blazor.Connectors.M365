@@ -115,16 +115,16 @@ Extras の側の口 (2026-12-14):
 - **版の番号が上がっていない**: `feature/mention` をビルドしてできる nupkg は `Extras.0.38.0`・`Extras.Server.0.40.0`・`Extras.Designer.0.38.0` で、公開済みのものと同じ番号で中身が違う。
   そのまま手元の参照先に置くと、同じ番号の公開版と取り違える (NuGet のキャッシュは番号で見るので、どちらか先に入った方が使われる)。出るまでの間は、別の番号を付けて作る (`dotnet pack -p:Version=<手元だけの番号>`) か、Extras の側で版を上げてもらう
 
-できたもの (2026-12-14。ブランチ `feature/teams-mention`。main には、Extras が公開されてから入れる):
+できたもの (2026-12-14。2026-12-15 に main へ入れた):
 
 - 新しいパッケージのプロジェクト `Source/Codeer.LowCode.Blazor.Connectors.M365.Extras` と、`IPersonalNotifier` を実装する `TeamsMentionNotifier`・`TeamsMentionNotifierSettings`。
   偽物の Microsoft Graph を相手にしたテスト (`TeamsMentionNotifierTest`。23 件) が成功。使い方は [Teams.md](Teams.md) の 5
-- 公開前の Extras は、手元だけの番号 (`0.41.0-local.1`) で作った nupkg を `Source/LocalPackages` に置いて参照している (作り方は `Source/LocalPackages/README.md`。参照先の設定は `Source/nuget.config`)。
-  **Extras が公開されたら**: csproj (`.Extras` と、Example の 3 つ = Extras・Extras.Server・Extras.Designer) の版の番号を公開の番号に直し、`Source/nuget.config` と `Source/LocalPackages` を消してから main に入れる。
-  main に入れる前に、公開の番号で復元からやり直して、次を全部流す (公開版の Extras で通ったことを記録する):
-  - ビルド (`.Test` と Example のサーバーは dotnet CLI、`.Designer`・Example のデザイナ・`.DesignerTest` は VS の MSBuild)
-  - 偽物のテスト (145 件) とデザイナの GUI テスト (5 件)
-  - **実物の `Live/` の通し (33 件)**。33 件を通しては、まだ流していない (最後の通しは 2026-12-14 の 32 件。その後に足した 1 件は、2026-12-15 にその 1 件だけを流して成功)。
+- **main に入れた (2026-12-15)。** csproj (`.Extras` と、Example の 3 つ) の Extras を Extras 0.40.0 / Extras.Server 0.42.0 / Extras.Designer 0.40.0 に直し、`Source/nuget.config` と `Source/LocalPackages` を消した。
+  Example の本体も 1.4.1 に上げた (Extras が本体 1.4.1 を要るので、1.3.76 のままだと復元が NU1605 で止まる)。`.Server`・`.Designer` の本体の版 (1.3.76) は変えていない。
+  この版の組み合わせで流したもの:
+  - ビルド (`.Test` と Example のサーバーは dotnet CLI、Example のデザイナ・`.DesignerTest` は VS の MSBuild): 0 エラー
+  - 偽物のテスト 145 件・デザイナの GUI テスト 5 件: 成功
+  - **実物の `Live/` の通し (33 件) は、この版の組み合わせではまだ流していない (残り)。** 33 件を通しては、まだ流していない。33 件を通しては、まだ流していない (最後の通しは 2026-12-14 の 32 件。その後に足した 1 件は、2026-12-15 にその 1 件だけを流して成功)。
     環境変数を入れた PowerShell から流す ([TestEnvironment.md](TestEnvironment.md) の 4 章)。検証用の Customers / Orders / Many が空であることが要り、利用者 A に通知が 1〜2 件届く。
     結果は CLAUDE.md の「ビルド・テスト」と「確かめたこと」の件数の記述に反映する
 
