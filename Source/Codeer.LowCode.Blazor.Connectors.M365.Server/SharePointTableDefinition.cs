@@ -27,7 +27,7 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
         public SharePointColumnKind Kind { get; init; }
         /// <summary>書き込めない列 (行の ID・版・SharePoint が決める列・集計値・複数の値の列・書式つきテキスト)。</summary>
         public bool IsReadOnly { get; init; }
-        /// <summary>必須の列 (SharePoint が保存のときに確かめる)。</summary>
+        /// <summary>必須の列 (定義に持つだけ。Microsoft Graph の書き込みは必須を確かめないので、止めるのはデザインのフィールドの IsRequired)。</summary>
         public bool IsRequired { get; init; }
         /// <summary>インデックス付きの列。SharePoint に条件を渡して絞れるのはこの列だけ。</summary>
         public bool IsIndexed { get; init; }
@@ -95,7 +95,7 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Server
                     Name = column.Name,
                     NetTypeFullName = netType.FullName!,
                     RawDbTypeName = rawType,
-                    //必須の列も null を許す列として見せる (空の値はそのまま SharePoint に送る。必須かどうかは SharePoint が保存のときに確かめる)
+                    //必須の列も null を許す列として見せる (空の値はそのまま SharePoint に送る。Microsoft Graph は必須を確かめないので、必須にしたい項目はデザインのフィールドの IsRequired で止める)
                     IsNullable = true,
                     //日付と時刻の列は UTC の時点 (デザイナが DateTimeField の SaveAsUtc を既定でオンにする)
                     IsUtcInstant = column.Kind == SharePointColumnKind.DateTime,

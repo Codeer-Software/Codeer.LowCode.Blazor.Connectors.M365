@@ -82,7 +82,7 @@
 
 Extras の側の口 (2026-12-14):
 
-- Extras のブランチ `feature/mention` に実装された (コミット `fda6f26`。プッシュ・版上げはまだ)。結論は依頼書の末尾の「Extras からの回答」。
+- Extras のブランチ `feature/mention` に実装された (コミット `fda6f26`。プッシュ済み = 2026-12-15 にリモートのブランチが同じコミットを指していることを確認。版上げはまだ)。結論は依頼書の末尾の「Extras からの回答」。
   型は提案のまま (`Codeer.LowCode.Blazor.Extras.Server.Notification` の `IPersonalNotifier` ほか)。デザインは `"MentionNotifiers": { "Items": [ { "Name": "Teams", "AddressField": "…" } ] }`。
   ホストは `new MentionApi(mail, createSender, openScope, createNotifier)` の 4 つ目に対応表を渡す
 - こちらで確かめたこと: 依頼書の「要ること」1〜6 をソースで読み、受け入れの 1〜7 に当たるテストがあることを見て、手元でビルドして流した

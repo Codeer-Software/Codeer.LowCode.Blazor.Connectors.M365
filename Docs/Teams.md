@@ -7,7 +7,8 @@
 - Microsoft Graph (v1.0) の `sendActivityNotification` を、Microsoft Entra ID のアプリの登録で呼びます
 - SharePoint のコネクターとは別に使えます (SharePoint の設定は要りません)
 
-> 0.1.0 は、実物の Microsoft 365 のテナントでの確認がまだ済んでいません。この文書は実装の動きと Microsoft の公開資料の内容を書いたもので、実物で確かめた結果ではありません ([TODO.md](TODO.md))。
+> 0.1.0 の主な動き (通知の送信・クリックで Teams アプリのタブが開いて値が渡ること) は、実物の Microsoft 365 のテナント (検証用のテナント 1 つ。Web 版とデスクトップ版の Teams) で確かめています。
+> まだ確かめていないこと (モバイル版の Teams など) は [TODO.md](TODO.md) にあります。
 > `TeamsNotifier` は通知を 1 つ送る部品です。アプリの出来事から送るには、ホストのコードから呼びます。
 > Extras の RichTextField のメンションから送る部品は、下の「5. メンションの通知を Teams に送る」にあります (公開前)。
 
@@ -127,7 +128,7 @@ if (result.Status != TeamsNotificationStatus.Sent) logger.LogWarning("{Message}"
 | `Status` | 内容 |
 |---|---|
 | `Sent` | Microsoft Graph が受け付けた (利用者が読んだこと・端末に出たことまでは分かりません) |
-| `Failed` | 送れなかった。`ErrorKind` と `Message` に理由 (`Forbidden`・`NotFound` は、宛先の利用者が Teams アプリを入れていない・許可が無いときにも返ります) |
+| `Failed` | 送れなかった。`ErrorKind` と `Message` に理由 (`Forbidden` は、宛先の利用者が Teams アプリを入れていない・許可が無いときに返ります。テナントのドメインの中の、存在しない利用者のアドレス宛ても同じ `Forbidden` で、見分けは付きません) |
 | `Unknown` | 送ったが応答を受け取れなかった (受け付けられたかどうかは分かりません) |
 
 `Message` は Microsoft Graph の文言をそのまま含みます。**宛先の UPN とアプリのクライアント ID が入ることがあります** (宛先の利用者が Teams アプリを入れていないときの文言など。シークレットとトークンは入りません)。

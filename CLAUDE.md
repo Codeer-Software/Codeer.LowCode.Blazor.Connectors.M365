@@ -101,7 +101,8 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
 
 ### 設定
 
-データソースの `DataSourceType` は `Connector`、`ConnectionString` が `Provider=SharePoint;` で始まるものを SharePoint として扱う (`SharePointConnectionSettings.FromDataSource`)。サイト 1 つ = データソース 1 つ。
+データソースの `DataSourceType` は `Connector` にする。コネクターは、`ConnectionString` の `Provider` が `SharePoint` のものを SharePoint として扱う
+(`SharePointConnectionSettings.FromDataSource`。見るのは `Provider` だけで、`DataSourceType` は見ない。`Provider` は先頭でなくてもよい)。サイト 1 つ = データソース 1 つ。
 
 ```
 Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientCertificateThumbprint=...);SiteId=contoso.sharepoint.com,<GUID>,<GUID>;Lists=Assets:<list-guid>,...;MaxRows=5000;TimeoutSeconds=100;TimeZone=Asia/Tokyo
@@ -249,7 +250,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 - 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知・メンションの通知を Teams に出す届け方。144 件)
 - 実物の 5,100 行のリストを相手にした自動テスト (`LiveBig/`。4 件。2026-12-11 に全部成功。名指しで流す)
-- 実物のテナントを相手にした自動テスト (`Live/`。32 件。2026-12-14 に全部成功。下の「コネクターを実物につないだ」・「証明書での接続」・「リストだけのアプリでコネクターをつないだ」)
+- 実物のテナントを相手にした自動テスト (`Live/`。32 件。2026-12-14 に全部成功。12/15 に 1 件足して 33 件になり、足した 1 件はその 1 件だけを流して成功。33 件を通しては流していない。下の「コネクターを実物につないだ」・「証明書での接続」・「リストだけのアプリでコネクターをつないだ」)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer`・Example・`.DesignerTest` のビルド (VS の MSBuild)
 - デザイナの画面で、メニュー「SharePoint のメタ情報を更新」が実物から取って成功し、その後のデザインチェックに SharePoint 関係の指摘が出ないこと (2026-12-11。Example のデザインで担当者が確認)
 - Example へのメンションの通知の組み込み (2026-12-15。実物には送っていない): Example のサーバー (dotnet CLI)・デザイナ (VS の MSBuild) のビルド、デザイナの CLI のデザインチェック
