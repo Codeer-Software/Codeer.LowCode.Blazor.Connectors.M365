@@ -123,3 +123,32 @@ Connectors.M365 の側で変えることはありません (対応表が `"Teams
 - **こちらの側**: 変えることは無い (Example の対応表は `"Teams"` の完全な一致のまま)。手元の nupkg (`0.41.0-local.1`) は直す前の `fda6f26` から作ったもので、この修正は入っていない
 - **確かめていないこと**: デザイナの編集の画面の実操作 (回答と同じ)・前後に空白のある名前のデザインを、こちらの Example で動かすこと
 - `0caad48` は、確かめた時点ではプッシュされていない (手元の Extras のリポで読んだ)。版の番号も上がっていない
+
+## 文書の確認と、足すとよい点 (2026-12-15。Extras の担当へ)
+
+届け方の口の使い方が、Extras の文書だけで分かるかを、頼んだ側で読みました (Extras のコミット `0caad48` の文書)。
+**アプリを作る人にも、ほかのコネクターを作る人にも、今の文書で足ります。** 下の 4 点は、足すとよい小さな点です (どれも無くても使えます。足すかどうかは Extras の担当が決めてください)。
+
+### 読んだ文書と、分かること
+
+| 読む人 | 文書 | 分かること |
+|---|---|---|
+| アプリを作る人 | `docs/RichTextField.md` の「メール以外の届け方 (Teams など)」の「設定」「動き」 | デザインの設定 (`MentionNotifiers` の名前と宛先の項目)・JSON の形・だれに届かないか・失敗の扱い・監査ログ |
+| アプリを作る人 | 同じ節の「ホストの結線 (サーバー)」と、README の `ExtrasApiTable` の見本 | `MentionApi` の 4 つ目の引数に対応表を渡すこと・対応表 (`MentionNotifierTable`) の書き方 |
+| アプリを作る人 (デザイナの AI) | `FieldDocs/RichTextFieldDesign.md` の「メール以外の届け方」 | 設定の手順・JSON の例・設計チェックの番号・「名前がホストに登録されているかはユーザーに確かめる」こと |
+| コネクターを作る人 | `docs/RichTextField.md` の「届け方を作る (`IPersonalNotifier`)」 | インターフェース・渡される値・返す値・届け方の側の約束 (要求のスコープのサービスを使えない・同時に呼ばれる・再送と時間の上限は届け方が持つ・`Message` に個人の情報を入れない) |
+| コネクターを作る人 | `docs/MentionNotification.md` の「メール以外の届け方を差し込む口」 | 形を決めた理由・依存の向き (コネクター → Extras.Server)・レビューで決めたこと |
+| コネクターを作る人 | ソースの doc コメント (`Notification/IPersonalNotifier.cs`・`PersonalNotification.cs`) | 型と各項目の説明 |
+
+Teams に固有のこと (アプリの登録・Teams アプリ・宛先に入れる値・設定の項目) は、Connectors.M365 の `Docs/Teams.md` の 5 章と `Docs/Example.md` にあり、そこから Extras の文書へ案内しています。
+
+### 足すとよい点
+
+| | 点 | 提案 | いつ |
+|---|---|---|---|
+| 1 | **実装の見本が無い。** 文書にあるのはインターフェースだけで、実装した型の例が無い | 「届け方を作る」に、実装の例として Connectors.M365 の `TeamsMentionNotifier` (`Source/Codeer.LowCode.Blazor.Connectors.M365.Extras/TeamsMentionNotifier.cs`) への案内を 1 行足す | Connectors.M365 の側が main に入った後 (今はブランチ `feature/teams-mention` にある) |
+| 2 | **知らない種類 (`Kind`) の通知を受けた届け方がどうするかが、約束に無い。** 型はメンション専用の名前ではなく、将来は承認フローなどからも使える作りなので、種類が増えたときに、コネクターごとに動きがばらつく | 届け方の側の約束に 1 行足す。Connectors.M365 の `TeamsMentionNotifier` は、`Mention` 以外を送らずに `Failed` で返している (例外にしない)。これを約束にするなら、こちらは変えずに済む | 種類を増やす前までに |
+| 3 | **どの版から使えるかが書かれていない** (版の番号がまだ決まっていないため) | 「メール以外の届け方」の節の書き出しと README に、Extras・Extras.Server・Extras.Designer の版の番号を足す | 公開のとき |
+| 4 | **doc コメントが NuGet パッケージに入らない。** Extras の csproj は doc コメントのファイルを出力していないので (`GenerateDocumentationFile` の指定が無い)、パッケージを参照しただけの人には IntelliSense に説明が出ない | `Extras.Server` だけでも doc コメントのファイルを出力する (doc コメントの無い公開の型に警告 CS1591 が出るので、合わせて抑えることになる)。今回の追加に限らない、Extras 全体の作りの話なので、今回は見送ってもよい | 任意 |
+
+確かめたのは文書の読みだけです (文書のとおりに、白紙のホストやコネクターを作ってみることはしていません。こちらの Example と `TeamsMentionNotifier` は、依頼書と Extras の文書を読んで作り、実物で動いています)。
