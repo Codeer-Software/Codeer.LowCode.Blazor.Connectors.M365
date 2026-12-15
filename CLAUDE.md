@@ -355,7 +355,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 通知の `activityType` がマニフェストに無い名前のとき (2026-12-14): 400 `BadRequest` (`Specified activity with type '<名前>' could not be found in the app manifest.`)
 - Teams アプリを入れていない利用者への送信 (2026-12-14。56 の一部): 通知用のアプリ (API の許可なし・リソース固有の同意だけ) で、アプリを入れていない利用者 B 宛てに送ると **403 `Forbidden`**
   (`Missing role permissions on the request. API requires one of 'TeamsActivity.Send, TeamsActivity.Send.User'. Roles on the request ''. Resource specific consent grants on the request ''.`)。
-  同じ要求が利用者 A 宛てなら 204。宛先は、リストのユーザーの列が返す利用者 B の `Email` を UPN として使った。`TeamsNotifier` ではこれが `Failed`・`Forbidden` になる (実物の `TeamsNotifier` では流していない)
+  同じ要求が利用者 A 宛てなら 204。宛先は、リストのユーザーの列が返す利用者 B の `Email` を UPN として使った。`TeamsNotifier` ではこれが `Failed`・`Forbidden` になる (2026-12-15 に、Example のメンションの通知で実物の `TeamsNotifier` が `Failed` と同じ文言を返すことを確認。下。エラーの種類 `Forbidden` はログに出ないので見ていない)
 - テナント全体の `TeamsActivity.Send` (2026-12-14。56。通知用のアプリに一時的にアプリケーションの許可 `TeamsActivity.Send` を足して同意し、トークンの `roles` に入ったことを見てから送った): アプリを入れていない利用者 B 宛ては**やはり 403 `Forbidden`**
   (`Application with AAD App Id '<クライアント ID>' is not authorized to generate custom text notifications about '/v1.0/users/<UPN>/teamwork/…sendActivityNotification' to the recipient. Ensure that the expected Teams app is installed in the target scope (user, team, or chat).`)。
   アプリを入れている利用者 A 宛ては 204。公開資料のとおり、全体の許可でも宛先にアプリが入っていることが要る。**この文言にはクライアント ID と宛先の UPN が入る** (`TeamsNotificationResult.Message` にそのまま出る。シークレットは入らない)
@@ -445,6 +445,16 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
   デザイナの CLI のデザインチェックが実物のメタ情報で指摘 0 件・デプロイ成功。環境変数 `M365Teams__*` を入れた `start-example.ps1` で起動し (「メンションの通知 (Teams): 送る」)、`http://localhost:5085/` が 200。
   同じ日に、**画面での通しを担当者が確認** (手順の 5〜7): メンションされる人のユーザーを作り (メール = 利用者 A の UPN)、案件の「連絡」の欄でメンションして保存 → 利用者 A の Teams のアクティビティに通知が届く → クリックで案件の画面へ進む、まで全部通った。
   RichTextField が実際に作る HTML (メンションの印・箇条書き・太字など) も、保存して開き直した表示に問題なし (Teams は Web 版・Example は同じ PC の `http://localhost:5085`)
+- 2026-12-15 の **メンションの通知が届かない場合・複数の人・「全員」・保存し直し** (`Docs/Example.md` の「まだ確かめていない場合」の表の 1〜6。担当者が Example の画面で操作し、サーバーのログの `Mention notification` の行を読み合わせた。通知用のアプリはリソース固有の同意だけ):
+  - Teams アプリを入れていない人 (利用者 B): 保存は成功し、通知は出ない。ログに `Mention notification by 'Teams' to user '<Example のユーザーの Id>' failed: Failed: Microsoft Teams: Missing role permissions on the request. API requires one of 'TeamsActivity.Send, TeamsActivity.Send.User'. … (HTTP 403, Forbidden, request-id …)`
+    (`TeamsNotifier` の結果は `Failed`。12/14 に Microsoft Graph へ直接送ったときと同じ文言)。**この文言にクライアント ID と宛先の UPN は入らない** (入るのは、テナント全体の `TeamsActivity.Send` を付けたときの別の文言)
+  - テナントのドメインの中の、存在しない人のアドレス: **利用者 B と同じ 403 `Forbidden`・同じ文言** (404 にならない)。ログからは「アプリを入れていない人」と見分けられない。別のドメインのアドレスは見ていない
+  - メールがアドレスの形でない人 (`@` の無い文字): Microsoft Graph に送らずに失敗 (ログに `RecipientUserId must be the Microsoft Entra object id (GUID) or the user principal name of the user.`。HTTP のステータスも `request-id` も無い)。メールが空の人: 届け方が呼ばれず、ログにも出ない
+  - 1 回の保存で 5 人 (利用者 A・利用者 B・存在しない人・形でない人・空の人): 利用者 A に 1 件だけ届き、ほかの人の失敗 (ログに 3 行) で止まらない。成功した送信はログに出ない
+  - 「全員」: 候補の全員が宛先になり、結果は 5 人のときと同じ。**送った人は「全員」でも外れる** (利用者 A のメールを持つユーザーでログインして「全員」で送ると、利用者 A には届かず、ほかの 3 人の失敗の行は出る)
+  - 保存し直し: 人を足さずに本文を変えて保存しても送り直さない (ログに行が増えない)。人を足した保存では、足した人にだけ送る (メンション済みの人の行は出ない)
+- 2026-12-15 の **デスクトップ版の Teams** (表の 7。53): 利用者 A のデスクトップ版の Teams で、メンションの通知 (文面は Web 版と同じ) → クリックでタブに確認用のページ → 「アプリで開く」でブラウザに Example の案件の画面、まで通った
+  (同じ PC・Example は `http://localhost:5085`。担当者が確認)。タブの中に Example を出す形 (`-TeamsTab`) は、デスクトップ版では見ていない
 
 ### 公開資料で前提どおりと分かったこと (`Docs/M365-REQ-01.md`。実測ではない)
 
@@ -464,8 +474,8 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン (14・15)
 - リストの検証 (リスト全体の式。28。列の検証と一意の値は確認済み)。コネクターが 429・5xx を実物から受けたときの動き
 - コネクターの読み出しの `$batch` の中で実物が 429 を返したときの動き (準備用の `$batch` では起きて、1 つずつの送り直しで通った)
-- メンションの通知 (通しは 2026-12-15 に確認済み。上) の残り: アプリを入れていない人をメンションしたとき・宛先のメールが UPN でない人・一度に複数の人・「全員」のメンションの見え方とサーバーのログ
-- Teams: デスクトップ版 / モバイル版の Teams でのクリック (Web 版は、ブラウザに開く形もタブの中に出す形も確認済み)・Example を公開のホストに置いてタブの中に出す形・
+- メンションの通知の残り (通し・届かない場合・複数の人・「全員」・保存し直しは 2026-12-15 に確認済み。上): 宛先のメールがテナントと別のドメインのアドレスの人
+- Teams: モバイル版の Teams でのクリック (確かめない = 2026-12-15 に担当者が決めた。Web 版は、ブラウザに開く形もタブの中に出す形も確認済み。デスクトップ版は、ブラウザに開く形だけ確認済みで、タブの中に出す形は見ていない)・Example を公開のホストに置いてタブの中に出す形・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
 
 ### 未実装
