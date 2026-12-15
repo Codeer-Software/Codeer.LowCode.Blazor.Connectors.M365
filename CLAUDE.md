@@ -85,7 +85,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
   `Harness/TestDesign`: リストの列の定義 (Customers / Orders / Many) とモジュールのデザイン。データソース名は `SP`
-- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (32 件・1 分半)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
+- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (33 件・1 分半。うち 1 件 = 複数行のプレーン テキストの列が HTML の文字をそのまま保存するか、は 2026-12-15 に足したもので、まだ流していない)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
   `Live/LiveFixture` が検証用のサイトのリスト Customers / Orders / Many (画面で作っておく。3.7) に行を入れ、最後に消す。準備と結果の確かめは Microsoft Graph を直接呼ぶ (コネクターを通さない)。
   3 つのリストに最初から行があれば、消さずに失敗する (前の実行の残りを消すときだけ `M365Test__ClearLists=1`)。`LiveTeamsTest` は流すたびに宛先の利用者へ通知を 1 つ送る (証明書の拇印の環境変数もあれば 2 つ)。
   `LiveListScopedTest` は、リストだけのアプリの環境変数 (`M365Test__ListClientId`・`M365Test__ListSecret`) があるときだけ流れ、そのアプリに Customers への `write` が付与してあり Orders には付与していないことが前提。
@@ -454,7 +454,9 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 行の値の形: 文字・日付以外の集計値、日付のみの列に東京以外のタイムゾーン (14・15)
 - リストの検証 (リスト全体の式。28。列の検証と一意の値は確認済み)。コネクターが 429・5xx を実物から受けたときの動き
 - コネクターの読み出しの `$batch` の中で実物が 429 を返したときの動き (準備用の `$batch` では起きて、1 つずつの送り直しで通った)
-- メンションの通し (Example): SharePoint の複数行 (プレーン テキスト) の列が RichTextField の HTML の文字 (メンションの印) をそのまま保存するか・保存 → Teams に届く → クリックで案件の画面
+- メンションの通し (Example): SharePoint の複数行 (プレーン テキスト) の列が RichTextField の HTML の文字 (メンションの印) をそのまま保存するか・保存 → Teams に届く → クリックで案件の画面。
+  今までにプレーン テキストの列で見た記号は `'` `&` `#` `%` だけ (画面で入れた値) で、`<` `>` `"` とタグの形は見ていない。
+  保存の所だけを確かめるテストを足してある (`Live/LiveWriteTest` の「複数行のプレーンテキストの列はHTMLの文字をそのまま保存する」。Customers の Memo に書いて Microsoft Graph で直接読み直す。まだ流していない)
 - Teams: デスクトップ版 / モバイル版の Teams でのクリック (Web 版は、ブラウザに開く形もタブの中に出す形も確認済み)・Example を公開のホストに置いてタブの中に出す形・
   リソース固有の同意の成立の条件のうちセットアップ ポリシーでの配布 (55)・`actor` を送ったときの応答 (51)
 

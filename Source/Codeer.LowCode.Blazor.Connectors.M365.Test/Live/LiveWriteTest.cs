@@ -108,6 +108,35 @@ namespace Codeer.LowCode.Blazor.Connectors.M365.Test.Live
             Assert.That(Field<BooleanFieldData>(read, "Active")!.Value, Is.False);
         }
 
+        /// <summary>
+        /// 複数行 (プレーン テキスト) の列は、HTML の文字を書き換えずに保存する (書式つきの列は ExternalClass の div で包む)。
+        /// Extras の RichTextField はこの種類の列に HTML を入れ、サーバーが保存した本文からメンションの印 (data-mention-id) を読むので、1 文字でも変わると通知が出ない。
+        /// </summary>
+        [Test]
+        public async Task 複数行のプレーンテキストの列はHTMLの文字をそのまま保存する()
+        {
+            const string html = "<div>こんにちは <span class=\"mention\" data-mention-id=\"12\">@山田</span>&nbsp;と <b>太字</b> &amp; "
+                + "<a href=\"https://example.com/?a=1&amp;b=2\" target=\"_blank\">リンク</a></div><div><br></div>";
+            const string changed = "<p><span data-mention-all=\"\" class='mention'>@全員</span> 1 < 2 > 0</p>\n<ul><li>項目</li></ul>";
+
+            //作成
+            var result = await _h.AddAsync("Customer", e =>
+            {
+                e.Fields["Name"] = new TextFieldData { Value = "HTML の文字" };
+                e.Fields["Memo"] = new TextFieldData { Value = html };
+            });
+            AssertSucceeded(result);
+            var id = result.DestinationId;
+            _created.Add(("Customers", id));
+            Assert.That((await LiveFixture.GetFieldsAsync("Customers", id))["Memo"]!.GetValue<string>(), Is.EqualTo(html));
+            Assert.That(Field<TextFieldData>(await _h.GetAsync("Customer", id), "Memo")!.Value, Is.EqualTo(html));
+
+            //更新
+            AssertSucceeded(await _h.UpdateAsync("Customer", id, e => e.Fields["Memo"] = new TextFieldData { Value = changed }));
+            Assert.That((await LiveFixture.GetFieldsAsync("Customers", id))["Memo"]!.GetValue<string>(), Is.EqualTo(changed));
+            Assert.That(Field<TextFieldData>(await _h.GetAsync("Customer", id), "Memo")!.Value, Is.EqualTo(changed));
+        }
+
         [Test]
         public async Task 日時はUTCで参照はIDで書く()
         {

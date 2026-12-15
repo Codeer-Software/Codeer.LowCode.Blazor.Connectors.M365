@@ -113,6 +113,8 @@ Example への組み込み (2026-12-15。同じブランチ。組み込んだも
 - 実物での確認 (担当者が、接続情報のある PowerShell で。手順は Example.md): 見本のリストに連絡の列を足す → メタ情報の更新 → デプロイ → 利用者 A をメンションして保存 → Teams に届く → クリックで案件の詳細が開く
   (リンクの形 `/Main/Project/<行の ID>` は確認済み)
 - そのとき見ること: SharePoint の複数行 (プレーン テキスト) の列が RichTextField の HTML の文字をそのまま保存するか (変わると、サーバーが本文からメンションを読み取れない)。
+  今までにプレーン テキストの列で見た記号は `'` `&` `#` `%` だけで、`<` `>` `"` とタグの形は見ていない。**Example を通す前に、保存の所だけを確かめるテストを流す**
+  (`dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build --filter "FullyQualifiedName~HTML"`。`Live/LiveWriteTest` に 2026-12-15 に足した 1 件。検証用の Customers の Memo に、メンションの印のある HTML を作成と更新で書き、Microsoft Graph で直接読み直して 1 文字も変わらないことを見る)。
   そのまま保存されると分かったら、`SpecDocs/SharePoint.md` に「RichTextField の列は複数行のプレーン テキスト」と書く
 
 ## 4. Example・DesignerTest

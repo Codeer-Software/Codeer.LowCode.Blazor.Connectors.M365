@@ -182,6 +182,13 @@ pwsh Source/Example/Data/start-example.ps1 -TeamsTab
 
 実物で確かめる手順 (検証環境。SharePoint の側の操作と起動は、接続情報のある PowerShell で行います):
 
+0. 先に、保存の所だけを確かめるテストを流す (下の「見るところ」の 1 つ目。失敗したら、この先に進んでも通知は出ません)
+
+   ```powershell
+   dotnet test Source/Codeer.LowCode.Blazor.Connectors.M365.Test --filter "FullyQualifiedName~HTML"
+   ```
+
+   検証用のリスト Customers の Memo (複数行・プレーン テキスト) に、メンションの印のある HTML を書いて、Microsoft Graph で直接読み直します。「スキップ」になったら、接続情報の環境変数が入っていません
 1. 見本のリストに連絡の列を足す。付与用のアプリで `setup-sharepoint.ps1` をもう一度実行します (1 章と同じコマンド。リストと行はそのままで、「連絡の列を足しました」と出ます)。
    画面で足すなら、`ClbSampleProjects` に、複数行テキスト (プレーン テキスト) の列を `Discussion` の名前で作ります
 2. メタ情報を更新し (3 章)、デザインを送る (5 章)。メタ情報を取り直すまで、デザインチェックは「カラム 'Discussion' が 'SharePoint.SampleProjects' に存在しません」と指摘します
@@ -195,7 +202,7 @@ pwsh Source/Example/Data/start-example.ps1 -TeamsTab
 見るところ (実物でまだ分かっていないこと):
 
 - 保存した案件を開き直して、メンションが名前の印のまま出るか。SharePoint の複数行 (プレーン テキスト) の列が、RichTextField の HTML の文字をそのまま保存する前提です
-  (記号がそのまま保存されることは確認済みですが、HTML のタグでは見ていません。変わって保存されると、サーバーが本文からメンションを読み取れず、通知が出ません)
+  (プレーン テキストの列で `'` `&` `#` `%` がそのまま保存されることは確認済みですが、`<` `>` `"` とタグの形では見ていません。変わって保存されると、サーバーが本文からメンションを読み取れず、通知が出ません。手順の 0 のテストがこれを見ます)
 - 通知が出ないときは、サーバーのログの `Mention notification` の行を見ます
 
 ## テンプレートとの違い
