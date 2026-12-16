@@ -1,6 +1,6 @@
 # 引き継ぎ
 
-Codeer.LowCode.Blazor.Connectors.M365 の作業を引き継ぐ人が、最初に読む文書です (2026-12-15 時点)。
+Codeer.LowCode.Blazor.Connectors.M365 の作業を引き継ぐ人が、最初に読む文書です (2026-12-16 時点)。
 
 ## これは何か
 
@@ -102,7 +102,7 @@ Microsoft Graph からの保存では、必須の列が空でも・選択肢に�
 実測は、その後にこのリポジトリの側で検証用のテナントを使って進めました。結果は CLAUDE.md の「実物のテナントで確かめたこと」に、REQ-01 の項目の番号つきで入っています。回答と実測が食い違う所は、実測が正です。
 まだ実物で見ていないものは、CLAUDE.md の「未確認」にあります。
 
-### メンションから Teams へは、公開前のブランチでつないである (実物で確認済み)
+### メンションから Teams へは、`.Extras` の届け方でつないである (実物で確認済み)
 
 `TeamsNotifier` は、ホストのコードから呼んで通知を 1 つ送る部品です。
 CLB のメンション (Extras の RichTextField) から Teams へ送る結線は、Extras の届け方の口 (Extras 0.40.0 / Extras.Server 0.42.0 / Extras.Designer 0.40.0 から) に、

@@ -211,15 +211,15 @@ Web アプリは `FromDeployedDesign`、デザイナは `FromProject` で読む�
 - `templateParameters` の名前 `actor` は Teams の予約 (アプリ専用の呼び出しではアプリの名前が入る。REQ-01 の 51)。例・ひな型は `senderName`
 - `SendAsync` は例外を投げずに結果 (`Sent` / `Failed` / `Unknown`) で返す (ホストのサービスは失敗で例外を投げない)。作るとき (`new`) の設定の誤りと、cancellationToken での取り消し (OperationCanceledException) だけは例外。やり直しの待ち時間は取り消しを見ない
 - やり直すのは 429 だけ。応答なし・5xx は `Unknown`
-- **メンション (Extras の RichText) への結線はしていない。** `M365-Design.md` の 5 章の案 (Extras に通知先の口を足す) は Extras の変更が要る。メンションの機能は公開済み (Extras 0.38.0・Extras.Server 0.40.0・Extras.Designer 0.38.0 に型が入っていることを 2026-12-14 に確認) だが、公開されているのはメールでの通知で、届け方を足す口はまだ無い。
+- **メンション (Extras の RichText) への結線は、`TeamsNotifier` には無い (別のパッケージ `.Extras` の `TeamsMentionNotifier` がする。下)。** 経緯: `M365-Design.md` の 5 章の案 (Extras に通知先の口を足す) は Extras の変更が要る。メンションの機能は公開済み (Extras 0.38.0・Extras.Server 0.40.0・Extras.Designer 0.38.0 に型が入っていることを 2026-12-14 に確認) だが、そのとき公開されていたのはメールでの通知で、届け方を足す口は無かった。
   2026-12-14 に、Teams へ送る処理はこのリポに置き、Extras には届け方を差し込む口だけを頼むと決めた (依頼書は `Docs/ExtrasNotifierRequest.md`。Extras の変更は Extras の担当がする。進め方と残りは `Docs/TODO.md` の 3)。
-  同じ日に、その口が Extras のブランチ `feature/mention` に実装された (`IPersonalNotifier`・`RichTextFieldDesign.MentionNotifiers`・`MentionApi` の 4 つ目の引数。未公開で、版も上がっていない)。
+  同じ日に、その口が Extras のブランチ `feature/mention` に実装された (`IPersonalNotifier`・`RichTextFieldDesign.MentionNotifiers`・`MentionApi` の 4 つ目の引数。その後、Extras 0.40.0 / Extras.Server 0.42.0 / Extras.Designer 0.40.0 として公開された)。
   このリポの側は、新しいパッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` の `TeamsMentionNotifier` を作った (下)。Example にも組み込んだ (2026-12-15。下)。実物でも、Example の画面でメンションして保存 → Teams に届く → クリックで案件の画面、まで通った (2026-12-15。下の「実物のテナントで確かめたこと」)。
 - `TeamsMentionNotifier` (`.Extras`): `PersonalNotification` 1 つ → `TeamsActivityNotification` 1 つ。宛先 = `RecipientAddress` (オブジェクト ID か UPN)・文面の値 = 送った人の表示名 (空なら `UnknownSenderName`)・
   題 = `TopicTextFormat` (既定はモジュール名)・タブに渡す値 = `SubEntityIdFormat` (`{ModuleName}`・`{RecordId}`・`{FieldName}`。パスの 1 区切りとしてエンコードして入れる。空なら渡さない)。題とタブに渡す値は、ホストが関数 (`CreateTopicText`・`CreateSubEntityId`) でも作れる。
   本文・レコードの値は載せない (Extras が渡さない)。`Kind` が `Mention` 以外は送らずに `Failed` (2026-12-15 に Extras の届け方の約束になった = 知らない種類は送らずに `Failed`。変えない)。例外を投げずに結果で返す (取り消しを除く)。状態を持たない (Extras は同じ届け方を別々の要求から同時に呼ぶ)。
   設定は作るときに写して確かめる (誤りは `M365Exception`)。`.Server` の internal は使わない (公開の `TeamsNotifier` だけ)
-- Example への組み込み (2026-12-15。ブランチ `feature/teams-mention`。`Docs/Example.md` の「メンションの通知を Teams に送る」): サーバーの `ExtrasApiTable` に `MentionApi`、届け方の対応表は `Extras/MentionNotifierTable.cs`
+- Example への組み込み (2026-12-15。ブランチ `feature/teams-mention` で作り、同じ日に main へ入れた。`Docs/Example.md` の「メンションの通知を Teams に送る」): サーバーの `ExtrasApiTable` に `MentionApi`、届け方の対応表は `Extras/MentionNotifierTable.cs`
   (名前 `Teams`。設定 `M365Teams:ClientId` が空なら届け方なし)、設定は `M365Teams` (`TeamsNotificationSettings`。環境変数 `M365Teams__*` = `Live/` のテストと同じ名前) と `TeamsMention` (`TeamsMentionNotifierSettings`)。
   デザインは、候補用のユーザーモジュール `Member` (`AppUser` は自分の行しか読めない)・案件の「連絡」の欄 `Discussion` (RichTextField。SharePoint の複数行のプレーン テキストの列)・候補の一覧 `MentionCandidates`。宛先の項目はユーザーの「メール」
 
@@ -247,7 +247,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 - 公開リポジトリ。テナント名・ID・シークレット・証明書・接続文字列・利用者名の実物をコード・テスト・ドキュメント・ログ出力に書かない (例は `contoso` と作り物の GUID)
 - 文書 (README・Docs・CLAUDE.md・コメント) は日本語。会社名の表記は Codeer
 
-## 確認済み・未確認・未実装 (2026-12-15 時点)
+## 確認済み・未確認・未実装 (2026-12-16 時点)
 
 ### 確かめたこと
 
