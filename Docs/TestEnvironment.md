@@ -14,7 +14,7 @@
 - 秘密 (クライアント シークレット・証明書の秘密鍵・アクセス トークン・接続文字列の全体) は、担当者に聞かず、会話に貼らせず、表示しません。秘密を含む環境変数の値を出力するコマンド (`echo $env:...`・`Get-ChildItem env:`・`set` など) を使いません
 - テナント名・ID・利用者名の実物は、リポジトリのファイル・コミット・ログに書きません。書いてよいのはリポジトリの外の設定ファイル (4 章) だけです
 - 書き込みの要求は、この手順で作った検証用のサイトにだけ送ります
-- この手順で分かった Microsoft Graph の挙動 (前提と違った所) は、担当者に伝えてから [CLAUDE.md](../CLAUDE.md) の「確認済み・未確認・未実装」と [TODO.md](TODO.md) に REQ-01 の番号で反映します
+- この手順で分かった Microsoft Graph の挙動 (前提と違った所) は、担当者に伝えてから [VerifiedBehavior.md](VerifiedBehavior.md) の当てはまる章に REQ-01 の番号を添えて書きます ([TODO.md](TODO.md) の 1 にあった項目なら、そこから消します)
 
 ## 1. この環境でできるようになること
 
@@ -368,7 +368,7 @@ REQ-01 の試験で要るときに足します。どれも構築の完了には�
 3. 担当者: Claude Code を終了し、`Set-M365TestEnvironment -Grant -Read` を実行して、`claude --continue` で戻る
 4. Claude Code: 読み取りだけのアプリで、リストの一覧・列の定義・行の読み出しが 200 になること、実行用のアプリで作った使い捨ての行に対する作成・更新・削除が断られて行が変わらないことを見て、行を消す
 
-結果: 読み出しは 200、作成・更新・削除は 403 `accessDenied` ([CLAUDE.md](../CLAUDE.md) の「実物のテナントで確かめたこと」)。
+結果: 読み出しは 200、作成・更新・削除は 403 `accessDenied` ([VerifiedBehavior.md](VerifiedBehavior.md) の 1 章)。
 
 #### リストだけのアプリ (2026-12-14 に実施)
 
@@ -383,7 +383,7 @@ REQ-01 の試験で要るときに足します。どれも構築の完了には�
 3. 担当者: Claude Code を終了し、`Set-M365TestEnvironment -Grant -Read -List` を実行して、`claude --continue` で戻る
 4. Claude Code: リストだけのアプリで、付与したリストの読み書きと、付与していないリスト (`ClbTest`)・サイトのリストの一覧がどう返るかを見て、使い捨てのリストを付与用のアプリで消す
 
-結果: 付与したリストは読み書きとも通る。付与していないリストの行の一覧は 200 で 0 行、書き込みは 403 ([CLAUDE.md](../CLAUDE.md) の「実物のテナントで確かめたこと」)。
+結果: 付与したリストは読み書きとも通る。付与していないリストの行の一覧は 200 で 0 行、書き込みは 403 ([VerifiedBehavior.md](VerifiedBehavior.md) の 1 章)。
 `ClbTest`・`ClbTestParent` には付与しません (権限の継承が切れるため)。
 
 コネクターをこのアプリでつなぐテスト (`Live/LiveListScopedTest`。2026-12-14 に実施) のために、検証用の **Customers にだけ** `write` を付与して残してあります (Orders・Many には付与しません。付与していないリストが 0 行に見えることを確かめるため)。
@@ -576,7 +576,7 @@ claude                             # このリポジトリのフォルダで
 
 ## 5. 最初に確かめること
 
-[TODO.md](TODO.md) の 1 の順に、検証キットの要求で確かめます。
+検証キットの要求で、1 つずつ確かめます。この検証用のテナントで確かめた結果は [VerifiedBehavior.md](VerifiedBehavior.md)、まだ確かめていないものは [TODO.md](TODO.md) の 1 にあります (最初に確かめた順と経過は [Details/WorkLog.md](Details/WorkLog.md) の 1)。
 
 1. 検証キットの zip を**リポジトリの外** (`$HOME\.clb-m365-test\REQ-01\`) に展開する (Claude Code)。`M365-REQ-01.http` の先頭の `@tenant`・`@host`・`@site`・`@list`・`@otherList`・`@runtimeId`・`@recipient`・`@upn`・`@catalogId`・`@manifestId`・`@parentId`・`@memberId` を実際の値にする (秘密ではない。トークンは環境変数から読む)
 2. 担当者が `Set-M365KitTokens` を実行し、同じ PowerShell から `code "$HOME\.clb-m365-test\REQ-01"` で VS Code を開く (`{{$processEnv ...}}` は VS Code のプロセスの環境変数を読む。空のままなら VS Code をこの PowerShell から開き直す)
@@ -597,7 +597,7 @@ claude                             # このリポジトリのフォルダで
 
 - 1 件ごとに、REQ-01 の「証跡 1 件の書式」で記録します。生の応答はリポジトリの外 (担当者が決めた場所) に置きます
 - リポジトリの文書に貼るときは、ID・名前 (テナント・サイト・リスト・行の ID、eTag の GUID、利用者名・UPN) を伏せます。同じ値には同じ伏せ字を当てます (`<list-id>`・`<item-1>`・`"{<guid-1>},3"` など)。`Authorization` ヘッダー・トークン・シークレットは書きません
-- 前提と違った所は、担当者に伝えてから CLAUDE.md の「確認済み・未確認・未実装」と TODO.md に番号で反映し、コード・偽物の応答の形を直す作業に移ります ([Handover.md](Handover.md) の「次にやること」3)
+- 前提と違った所は、担当者に伝えてから VerifiedBehavior.md の当てはまる章に番号を添えて書き、コード・偽物の応答の形を直す作業に移ります ([Handover.md](Handover.md) の「機能を足す・直すときの進め方」)
 
 ## 6. つまずく所
 

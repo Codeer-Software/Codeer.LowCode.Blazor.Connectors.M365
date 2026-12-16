@@ -3,7 +3,7 @@
 Microsoft 365 のコネクターを実物のテナントで確かめた期間 (2026-12-07 から 15) で、想定と違っていたこと・予定から変えたこと・判断したことをまとめた文書です。
 Connectors のシリーズで次のコネクターを作る人が、同じ所でつまずかないために書いています。
 
-- ここに書くのは要点だけです。値や文言の細部は [CLAUDE.md](../CLAUDE.md) の「確認済み・未確認・未実装」、経過は [TODO.md](TODO.md) にあります
+- ここに書くのは要点だけです。値や文言の細部は [VerifiedBehavior.md](VerifiedBehavior.md)、経過は [Details/WorkLog.md](Details/WorkLog.md)、残っていることは [TODO.md](TODO.md) にあります
 - かっこの中の番号 (例: 27) は、調査の依頼書 [M365-ResearchRequest.md](M365-ResearchRequest.md) の項目の番号です
 - 1〜3 章は、このコネクターで実際にあったことです。4 章は、そこから Microsoft 365 以外のサービスにも当てはまりそうなことだけを抜き出したものです
 
