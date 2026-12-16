@@ -85,7 +85,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test --no-build
   偽物の応答の形は公開資料の読みで作ってある (実物で確かめたものではない)
 - `Harness/FakeHarness`: 偽物 + 本物のコネクター + 本体の `ModuleDataIO` (`RecordingDbAccessor` の `Connectors` に渡す)。本体が渡す問い合わせがどんな要求になるかを確かめる。
   `Harness/TestDesign`: リストの列の定義 (Customers / Orders / Many) とモジュールのデザイン。データソース名は `SP`
-- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (33 件・1 分半。うち 1 件 = 複数行のプレーン テキストの列が HTML の文字をそのまま保存するか、は 2026-12-15 に足して、その 1 件だけを流して成功。33 件を通しては流していない)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
+- `Live/`: 実物の SharePoint・Teams を相手にしたテスト (33 件・1 分半。2026-12-16 に、公開版の Extras と本体 1.4.1 の main で 33 件を通しで流して全部成功・スキップなし)。環境変数 `ConnectionStrings__SharePoint` (Teams は `M365Teams__*`。`Docs/TestEnvironment.md` の 4 章) が無ければ飛ばす (`Assert.Ignore`)。
   `Live/LiveFixture` が検証用のサイトのリスト Customers / Orders / Many (画面で作っておく。3.7) に行を入れ、最後に消す。準備と結果の確かめは Microsoft Graph を直接呼ぶ (コネクターを通さない)。
   3 つのリストに最初から行があれば、消さずに失敗する (前の実行の残りを消すときだけ `M365Test__ClearLists=1`)。`LiveTeamsTest` は流すたびに宛先の利用者へ通知を 1 つ送る (証明書の拇印の環境変数もあれば 2 つ)。
   `LiveListScopedTest` は、リストだけのアプリの環境変数 (`M365Test__ListClientId`・`M365Test__ListSecret`) があるときだけ流れ、そのアプリに Customers への `write` が付与してあり Orders には付与していないことが前提。
@@ -159,7 +159,7 @@ Provider=SharePoint;TenantId=...;ClientId=...;ClientSecret=...(または ClientC
 - 一致が無ければ、インデックス付きの **Number / Date / DateTime の列 1 つの比較** (`TryGetIndexedRange`。and の子の中で最初に見つかった列。同じ列の比較は `and` でつなぐ) → `fields/Area ge 1 and fields/Area le 5`。
   **数値の `>`・`<` は、境界を含む `ge`・`le` に広げて渡す** (2026-12-15。SharePoint の数値は倍精度の浮動小数点・メモリの比較は decimal なので、桁の多い境界が丸められると、そのままの `gt`・`lt` は合う行を落とすことがある。
   境界の行はメモリで絞り直す。境界と同じ値の行も SharePoint から受け取るので、その値の行が多いリスト (「0 より大きい」で 0 の行が多いなど) では読む行が増え、今まで通っていた問い合わせが `MaxRows` の例外になることがある
-  (黙って行を落とすより安全な側。`Docs/TODO.md` の 2)。変えた後の `Live/` は流していない = 下の 2026-12-11 の確認は、`gt`・`lt` をそのまま渡していたときのもの)。日時の `gt`・`lt` はそのまま渡す (秒までの値どうしの比較で、丸めが無い)。
+  (黙って行を落とすより安全な側。`Docs/TODO.md` の 2)。変えた後の `Live/` は 2026-12-16 に通しで流して成功 (`LiveBig/` は変えた後に流していない)。下の 2026-12-11 の確認は、`gt`・`lt` をそのまま渡していたときのもの)。日時の `gt`・`lt` はそのまま渡す (秒までの値どうしの比較で、丸めが無い)。
   日時は `fields/X ge '2026-12-31T15:00:00Z'` (一致も。秒未満のある値は渡さない)。日付だけの列は、サイトのタイムゾーンのその日の 0 時の時刻にし、**境界を 1 日ずつ広げて**渡す
   (`=` は `ge 前日 and le 翌日`。サイトの設定と `TimeZone` のずれ・夏時間で合う行を落とさないため。メモリで絞り直す)。文字の範囲は渡さない (SharePoint の文字の順がメモリの序数の比較と違う)。
   数値・日付・日時とも、実物で「渡す道と全部たどる道の結果が同じ」ことを確認済み (2026-12-11。東京のタイムゾーンのサイトで)
@@ -253,7 +253,7 @@ Pleasanter 版と同じ形 (`SharePointDesignerInitializer`)。
 
 - 偽物の Microsoft Graph を相手にした自動テスト (設定・列の定義・読み出し・書き込み・接続・メタ情報・Teams の通知・メンションの通知を Teams に出す届け方。145 件)
 - 実物の 5,100 行のリストを相手にした自動テスト (`LiveBig/`。4 件。2026-12-11 に全部成功。名指しで流す)
-- 実物のテナントを相手にした自動テスト (`Live/`。32 件。2026-12-14 に全部成功。12/15 に 1 件足して 33 件になり、足した 1 件はその 1 件だけを流して成功。33 件を通しては流していない。下の「コネクターを実物につないだ」・「証明書での接続」・「リストだけのアプリでコネクターをつないだ」)
+- 実物のテナントを相手にした自動テスト (`Live/`。33 件。2026-12-16 に、main (公開版の Extras 0.40.0 / Extras.Server 0.42.0 / Extras.Designer 0.40.0・本体 1.4.1) で通しで流して全部成功・スキップなし = 証明書・リストだけのアプリのテストも流れた。その前の通しは 2026-12-14 の 32 件。下の「コネクターを実物につないだ」・「証明書での接続」・「リストだけのアプリでコネクターをつないだ」)
 - `.Server`・`.Test` のビルド (dotnet CLI)、`.Designer`・Example・`.DesignerTest` のビルド (VS の MSBuild)
 - デザイナの画面で、メニュー「SharePoint のメタ情報を更新」が実物から取って成功し、その後のデザインチェックに SharePoint 関係の指摘が出ないこと (2026-12-11。Example のデザインで担当者が確認)
 - Example へのメンションの通知の組み込み (2026-12-15。実物には送っていない): Example のサーバー (dotnet CLI)・デザイナ (VS の MSBuild) のビルド、デザイナの CLI のデザインチェック
