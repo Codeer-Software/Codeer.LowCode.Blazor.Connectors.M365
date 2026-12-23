@@ -122,6 +122,8 @@ pwsh Source/Example/Data/start-example.ps1
 - SharePoint が保存を断ったとき (1 行テキストに 255 文字を超える値・一意の値の列でほかの行と同じ値・列の検証に合わない値など) は、「SharePointが保存を受け付けませんでした。入力した値 (文字数・形式・ほかの行との値の重複・列の検証) を確かめてください。」と出ます
   (Microsoft Graph は、列の検証のときだけどの列かを言い、ほかは言いません。画面で見たのは文字数の超過のときで、値の重複・列の検証のときの画面は見ていません)。
   その後ろに、開発の環境では Microsoft Graph の文言 (`SharePoint: Invalid request (HTTP 400, …)`)、本番の環境では「サーバーでエラーが発生しました。(Id: …)」が続き、原文はログに出ます
+- 本番の環境で画面に「サーバーでエラーが発生しました。(Id: …)」と出たときは、その Id でサーバーのログの行を引けます。読み出しなどの失敗は「Request failed. TraceIdentifier=… 例外の型: 例外の文言」、保存の失敗は「Submit failed. TraceIdentifier=…」の行に、画面の Id と同じ値が出ます。
+  例外の全文 (スタックトレース) は ASP.NET Core が出す別の行にあります (その行には、ログにスコープを出す設定にしない限り Id が付きません)
 - SharePoint への書き込みはトランザクションに入りません。保存が途中で失敗すると、書き込み済みの行は残ります (画面のエラーの文言に、残った行が出ます)
 - DB とデザインの置き場所は `LowCodeApp.Server/appsettings.Development.json` (`ConnectionStrings:Main`・`DesignFileDirectory`) です
 

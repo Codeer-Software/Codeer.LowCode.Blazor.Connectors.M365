@@ -338,6 +338,9 @@ Microsoft Graph (SharePoint のリスト・Teams の通知) が実際にどう�
   (メタ情報に連絡の列を足した写しで指摘 0 件・宛先の項目の名前を誤ると `RichTextFieldDesign:12`・メタ情報を取り直す前は `DesignCheckContext:13` = 列が無い)、作り物の設定でのサーバーの起動 (設定 `M365Teams`・`TeamsMention` の読み込み)
 - デザイナの GUI テスト (`.DesignerTest`。5 件。2026-12-11 に全部成功。Extras を上げた後の 2026-12-15 にも成功): メタ情報が無いときのデザインチェックの案内と行のダブルクリック・メタ情報があるときは案内なし・`Lists` が空なら案内なし・
   接続文字列が誤りでもプロジェクトを開けて、デザインチェックに誤りが 1 件 (シークレットは出ない)・メニューの更新はエラーの表示
+- Example のホストの例外の処理 (2026-12-23。SharePoint・DB には触っていない): `ExceptionHandlerUtils.UseExceptionHandlerSendToFront` だけを小さなホスト (Kestrel・既定のログの設定) に組み込み、本番の設定 (`Production`) で動かした。
+  未処理の例外の応答は「サーバーでエラーが発生しました。(Id: …)」で、ログの「Request failed. TraceIdentifier=… 例外の型: 例外の文言」の行の値が、応答の Id と同じだった。ASP.NET Core が出す例外の全文の行には Id が無い。
+  本体の例外 (`LowCodeException`) では、この行は出ない。開発の設定でも行は出る。Example の全体を本番の設定で起動して、SharePoint の読み出しを失敗させる確かめはしていない (`Docs/TODO.md` の 1)
 
 ## 11. 公開資料で前提どおりと分かったこと (実測ではない)
 

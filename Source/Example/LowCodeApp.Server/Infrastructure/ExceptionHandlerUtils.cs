@@ -18,7 +18,8 @@ namespace LowCodeApp.Server.Infrastructure
         /// <summary>開発時か (Program.cs が入れる)。リクエストの外で動くジョブが、原文を返してよいかを決めるのに使う。</summary>
         public static bool IsDevelopment { get; set; }
 
-        //未処理の例外 (一覧の読み出しなど)。原文は UseExceptionHandler がログに出す
+        //未処理の例外 (一覧の読み出しなど)。原文 (例外の全文) は UseExceptionHandler がログに出す。
+        //その行には、ログにスコープを出す設定でないと要求の Id が付かないので、画面に出す Id (TraceIdentifier) と例外の文言を結ぶ行を、ここで 1 行出す
         public static void UseExceptionHandlerSendToFront(this WebApplication app)
         {
             app.UseExceptionHandler(errorApp =>
@@ -27,6 +28,11 @@ namespace LowCodeApp.Server.Infrastructure
                 {
                     var ex = context.Features.Get<IExceptionHandlerPathFeature>()?.Error;
                     if (ex == null) return;
+                    if (!IsUserFacing(ex))
+                    {
+                        context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(ExceptionHandlerUtils))
+                            .LogError("Request failed. TraceIdentifier={TraceIdentifier} {ExceptionType}: {ExceptionMessage}", context.TraceIdentifier, ex.GetType().FullName, ex.GetMessages().ReplaceLineEndings(" / "));
+                    }
                     context.Response.ContentType = "text/plain";
                     context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
                     await context.Response.WriteAsync(ToClientMessage(ex, context));

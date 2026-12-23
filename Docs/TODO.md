@@ -24,7 +24,7 @@ SharePoint:
 - 桁の多い数値を、Microsoft Graph がどういう文字で返すか (下の 2 の「数値の境界」の狭い形の前提)
 - 付与が `read` だけのアプリでコネクターをつないだときの見え方 (例外の種類)。Microsoft Graph に直接送ったときの 403 は確認済み
 - 複数行のプレーン テキストの列に入れた HTML の文字が、SharePoint の画面でどう見えるか・画面で編集して保存した後の値
-- Example: 本番の環境 (`ASPNETCORE_ENVIRONMENT` が `Development` でない) での保存の失敗の文言・値の重複や列の検証で断られたときの画面
+- Example: 本番の環境 (`ASPNETCORE_ENVIRONMENT` が `Development` でない) での保存の失敗の文言・値の重複や列の検証で断られたときの画面・読み出しの失敗で、画面の Id からログの行を引けること (ホストの例外の処理だけを動かして確かめた。Example の全体では見ていない。`Docs/VerifiedBehavior.md` の 10 章)
 
 Teams:
 
