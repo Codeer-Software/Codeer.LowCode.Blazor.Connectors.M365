@@ -57,6 +57,7 @@ Elaphos (旧称 Codeer.LowCode.Blazor・略称 CLB) を Microsoft 365 につな�
 | [M365-API.md](M365-API.md)・[M365-Design.md](M365-Design.md) | 作り始める前の、外部の調査者の資料。提案であって決定ではありません (食い違う所は CLAUDE.md が正) |
 | [M365-ResearchRequest.md](M365-ResearchRequest.md)・[M365-REQ-01.md](M365-REQ-01.md)・`M365-REQ-01-検証キット.zip` | Microsoft Graph の挙動の調査の依頼と回答 (番号が対応)。回答は公開資料だけで、テナントでの実測はありません。実測は VerifiedBehavior.md にあり、食い違う所は実測が正です |
 | [ExtrasNotifierRequest.md](ExtrasNotifierRequest.md)・[ExtrasNotifierReview.md](ExtrasNotifierReview.md) | Extras に届け方の口を足してもらったときの依頼書と、レビューのやり取り (どちらも対応済み) |
+| [GoogleWorkspace-to-M365.md](GoogleWorkspace-to-M365.md) | GoogleWorkspace のコネクターの側から届いた、Example のホストのログの直しの依頼書と、こちらの回答 (対応済み) |
 | [Details/ClbTestRows.md](Details/ClbTestRows.md) | 検証用のリストに画面で入れた行の値の表 |
 
 ## 準備
