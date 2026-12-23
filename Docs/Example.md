@@ -130,7 +130,8 @@ pwsh Source/Example/Data/start-example.ps1
 ## Teams のタブの中に出す (任意)
 
 Teams の通知のクリックで、Teams の個人用タブの中 (iframe) にこのアプリの目的の行の画面を出す形です。**2026-12-14 に、Web 版の Teams (アプリを動かしている PC のブラウザ) で、タブの中でのログイン・取引先と案件の画面・通知のクリックから案件の詳細の画面が出る所まで確かめました。**
-デスクトップ版・モバイル版の Teams と、公開のホストに置いた形は確かめていません。
+**2026-12-23 に、メンションの通知 (下の「メンションの通知を Teams に送る」) のクリックから、デスクトップ版と Web 版の両方で確かめました。アクティビティの一覧を左に残したまま、右に案件の詳細の画面が出ます。**
+モバイル版の Teams と、公開のホストに置いた形は確かめていません。
 通知からブラウザで開く形 (確認済み) は [TestEnvironment.md](TestEnvironment.md) の 3.9 にあります。
 
 ```powershell
@@ -197,7 +198,8 @@ Extras は、届け方の口の入った版 (Extras 0.40.0 / Extras.Server 0.42.
 2. メタ情報を更新し (3 章)、デザインを送る (5 章)。メタ情報を取り直すまで、デザインチェックは「カラム 'Discussion' が 'SharePoint.SampleProjects' に存在しません」と指摘します
 3. 通知を送るアプリの設定を環境変数に入れる: `M365Teams__TenantId`・`M365Teams__ClientId`・`M365Teams__ClientSecret` (か `M365Teams__ClientCertificateThumbprint`)・`M365Teams__TeamsAppId`。
    検証環境では、`Set-M365TestEnvironment` ([TestEnvironment.md](TestEnvironment.md) の 4 章) が同じ名前で入れます
-4. `start-example.ps1` で起動する (「メンションの通知 (Teams): 送る」と出ます)。Teams のタブの中に出す形で試すなら `-TeamsTab` を付け、`M365Teams__TeamsAppId` をタブを持つ Teams アプリの ID にします (上の「Teams のタブの中に出す」)
+4. `start-example.ps1` で起動する (「メンションの通知 (Teams): 送る」と出ます)。Teams のタブの中に出す形で試すなら `-TeamsTab` を付け、環境変数 `M365Teams__TeamsAppId` をタブを持つ Teams アプリの ID に、`TeamsMention__TabEntityId` をそのタブの `entityId` (検証環境では `example`) にします (上の「Teams のタブの中に出す」)。
+   デザイナの設定 (2 章) が無い PC では、`Set-M365TestEnvironment` の接続文字列がそのまま使われます。その `Lists` には見本のリストが無いので、先に `$M365Test.Lists` を見本のリストのもの (`SampleCustomers:<ID>,SampleProjects:<ID>`) にしてから実行します
 5. admin でログインし、「ユーザー」で、メンションされる人のユーザーを作る。「メール」に、その人の Teams の UPN (検証環境なら利用者 A) を入れます
 6. 「案件」の行を開き、「連絡」の欄で `@` を打って 5 の人を選び、保存する
 7. その人の Teams の「アクティビティ」に通知が出ること (文面はマニフェストの `templateText`。例なら「<admin の表示名> さんがあなたをメンションしました」。題は「案件 #<行の ID>」)、クリックでその案件の画面へ進むことを見る
