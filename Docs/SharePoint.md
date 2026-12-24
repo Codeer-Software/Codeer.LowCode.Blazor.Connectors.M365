@@ -11,28 +11,110 @@ SharePoint Online のリストを Elaphos のデータソースにします。�
 
 ## 使い方の流れ
 
-1. Microsoft 365 の側の準備 (アプリの登録・サイトへの許可)
+1. Microsoft 365 の側の準備 (管理者の作業: アプリの登録・許可と同意・サイトへの付与)
 2. データソースに接続を書く
 3. アプリとデザイナに組み込む
 4. デザイナでメタ情報を更新して、モジュールを作る
 
 ## 1. Microsoft 365 の側の準備
 
-- **アプリの登録**: Microsoft Entra ID にアプリを登録し、クライアント シークレットか証明書を作ります
-- **許可**: Microsoft Graph の**アプリケーションの許可**を付け、管理者の同意をします。
-  使うサイトだけに絞るには `Sites.Selected` を付け、対象のサイトへの書き込み (読むだけなら読み取り) をそのアプリに付与します。
-  テナントの全部のサイトを読み書きできる `Sites.ReadWrite.All` でも動きますが、業務のアプリには広すぎます
-- **リストごとに絞る許可 (`Lists.SelectedOperations.Selected`) を使うときの注意**: この許可では、付与していないリストを読んでもエラーにならず、**行が 1 つも無いリストのように見えます** (列の定義は返ります。行の作成は権限のエラーになります)。
-  接続の `Lists` に書いたリストの全部に付与したことを確かめてください。一覧が空のときは、まず付与を疑います。リストに付与すると、そのリストの権限はサイトからの継承が切れます。
-  コネクターをこの許可でつないだときも同じです (付与したリストは読み書きでき、付与していないリストはエラーにならず 0 行に見えます)
-- **サイトの ID とリストの ID を控える**: 接続に書くのは Microsoft Graph のサイトの ID (`ホスト名,GUID,GUID` の形) とリストの ID (GUID) です。
-  サイトの ID は Graph エクスプローラーで `GET https://graph.microsoft.com/v1.0/sites/{ホスト名}:/sites/{サイトのパス}` を呼ぶと `id` に返ります。
-  リストの ID は `GET https://graph.microsoft.com/v1.0/sites/{サイトの ID}/lists?$select=id,name,displayName` の `id` です。
-  SharePoint の画面からは、リストを開いて 歯車 > リストの設定 の URL の `List=%7B...%7D` の中 (波かっこを除いた GUID) で分かります
-- **サイトのタイムゾーンを控える**: 「日付のみ」の列を使うなら、サイトの設定 > 地域の設定 のタイムゾーンを接続に書きます (違う値を書くと、エラーにならずに日付が 1 日ずれることがあります)
+Microsoft 365 の管理者の作業です。管理センターの画面での操作と、Microsoft Graph に送る要求があります。
 
-SharePoint で読み書きする主体は、このアプリの登録です (SharePoint の画面では更新者がアプリの名前になります)。
-アプリにログインした利用者ごとの権限は、モジュールの権限設定で決めます。SharePoint の行ごとの権限は、利用者ごとには効きません。
+- 検証用のテナントでは、全体管理者のアカウントで操作しました。もっと狭い役割で足りるかは確かめていません
+  (Microsoft の資料では、Microsoft Graph のアプリケーションの許可への管理者の同意には、特権ロール管理者か全体管理者が要ります)
+- 画面の項目の名前は、Microsoft が変えることがあります
+- 下で「実行用のアプリ」と呼ぶのは、アプリ (Elaphos で作った Web アプリ) が SharePoint につなぐのに使うアプリの登録です
+
+### 手順
+
+1. **アプリの登録を作る** (Microsoft Entra 管理センターの「アプリの登録」)。これが実行用のアプリです。
+   アプリケーション (クライアント) ID と、テナントの ID かドメイン名を控えます。リダイレクト URI は要りません
+2. **資格情報を入れる** (その登録の「証明書とシークレット」)。クライアント シークレットを作るか、証明書 (公開鍵) を上げます。
+   - シークレットの値は、作った直後にしか見られません。その場で控えて、アプリを組み込む人に安全な方法で渡します
+   - どちらにも期限があります。切れると、アプリはサインインできなくなります。切れる前に新しいものを入れて、アプリの設定を書き換えます
+   - 運用環境では証明書を勧めます。証明書 (秘密鍵つき) は、アプリを動かすマシンの証明書ストアに入れます (下の「2. データソース」の `ClientCertificateThumbprint`)
+3. **許可を足して、管理者の同意をする** (その登録の「API のアクセス許可」)。Microsoft Graph の**アプリケーションの許可** `Sites.Selected` を足し、管理者の同意をします。
+   「委任されたアクセス許可」の側の同じ名前の許可ではありません
+4. **使うサイトへの読み書きを、実行用のアプリに付与する** (下の「サイトへの付与」)。**この作業の画面は、管理センターにありません**
+5. **サイトの ID とリストの ID を控える**。接続に書くのは、Microsoft Graph のサイトの ID (`ホスト名,GUID,GUID` の形) とリストの ID (GUID) です。
+   下の付与のスクリプトが、どちらも表示します。リストの ID は、SharePoint の画面でも分かります (リストを開いて 歯車 > リストの設定 の URL の `List=%7B...%7D` の中。波かっこを除いた GUID)
+6. **サイトのタイムゾーンを控える**。「日付のみ」の列を使うなら、サイトの設定 > 地域の設定 のタイムゾーンを接続に書きます (違う値を書くと、エラーにならずに日付が 1 日ずれることがあります)
+7. **行の多いリストでは、絞り込みに使う列にインデックスを付ける** (SharePoint のリストの設定)。どの列に付けるかは、アプリを作る人と決めます (下の「動き」の「一覧・検索」)
+
+控えた値 (テナント・クライアント ID・シークレットか証明書・サイトの ID・リストの ID・タイムゾーン) を、アプリを組み込む人に渡します。その人が「2. データソース」の接続に書きます。
+
+### サイトへの付与
+
+`Sites.Selected` は、同意しただけでは、どのサイトも読めません。使うサイトごとに、実行用のアプリへの付与が要ります。付与は、Microsoft Graph に次の要求を送ってします (成功は 201)。
+
+```http
+POST https://graph.microsoft.com/v1.0/sites/{サイトの ID}/permissions
+Content-Type: application/json
+
+{ "roles": ["write"], "grantedToIdentities": [ { "application": { "id": "<実行用のアプリのクライアント ID>", "displayName": "<実行用のアプリの名前>" } } ] }
+```
+
+- `roles` は、書き込むなら `write`、読むだけなら `read` です。`read` だけのアプリは、作成・更新・削除が権限のエラーになります
+- この要求を送るには、サイトを管理できる強い許可が要ります。検証用のテナントでは、**付与のためだけのアプリの登録**をもう 1 つ作り (アプリケーションの許可 `Sites.FullControl.All` + 管理者の同意)、そのアプリで送りました。
+  `Sites.FullControl.All` はテナントの全部のサイトを操作できる許可です。**実行用のアプリには付けません。** 付与が済んだら、付与用のアプリのシークレットを消すか、登録ごと消します
+- 管理者が自分のアカウントで、Graph エクスプローラーから同じ要求を送る方法もあります (Microsoft の資料による方法で、このリポジトリでは確かめていません)
+
+付与用のアプリで、サイトの ID を調べ、付与し、リストの ID を表示する PowerShell の例です。
+
+```powershell
+# PowerShell 7 で実行します。シークレットは、画面に出さずに入力します
+$tenant          = 'contoso.onmicrosoft.com'                 # テナントのドメイン名か ID
+$grantClientId   = '<付与用のアプリのクライアント ID>'
+$runtimeClientId = '<実行用のアプリのクライアント ID>'
+$runtimeName     = '<実行用のアプリの名前>'
+$sitePath        = 'contoso.sharepoint.com:/sites/Assets'    # サイトの URL が https://contoso.sharepoint.com/sites/Assets のとき
+
+$secret = Read-Host '付与用のアプリのシークレット' -MaskInput
+$token = (Invoke-RestMethod -Method Post "https://login.microsoftonline.com/$tenant/oauth2/v2.0/token" -Body @{
+    grant_type = 'client_credentials'; client_id = $grantClientId; client_secret = $secret; scope = 'https://graph.microsoft.com/.default' }).access_token
+$headers = @{ Authorization = "Bearer $token" }
+
+# サイトの ID (接続の SiteId に書く値)
+$siteId = (Invoke-RestMethod "https://graph.microsoft.com/v1.0/sites/$sitePath" -Headers $headers).id
+$siteId
+
+# 実行用のアプリに、このサイトへの書き込みを付与する (読むだけなら 'read')
+$body = @{ roles = @('write'); grantedToIdentities = @(@{ application = @{ id = $runtimeClientId; displayName = $runtimeName } }) } | ConvertTo-Json -Depth 5
+Invoke-RestMethod -Method Post "https://graph.microsoft.com/v1.0/sites/$siteId/permissions" -Headers $headers -ContentType 'application/json; charset=utf-8' -Body $body
+
+# リストの ID (接続の Lists に書く値)
+(Invoke-RestMethod "https://graph.microsoft.com/v1.0/sites/$siteId/lists?`$select=id,name,displayName" -Headers $headers).value | Format-Table displayName, name, id
+```
+
+要求の形 (サイトの解決・付与・リストの一覧) は、検証用のテナントで通したものです。上のスクリプトそのものは、構文を確かめただけで、テナントには流していません。
+
+付与を確かめるには、実行用のアプリの接続でデザイナのメニュー **Tools > SharePoint のメタ情報を更新** を実行します (付与が無いと、権限のエラーになります)。
+付与の一覧 (`GET .../sites/{サイトの ID}/permissions`) と取り消し (`DELETE .../sites/{サイトの ID}/permissions/{付与の ID}`) は、Microsoft の資料にある要求です (このリポジトリでは確かめていません)。
+
+### リストごとに絞る許可を使うときの注意
+
+サイトでなくリストごとに絞る許可 (`Lists.SelectedOperations.Selected`) でも、コネクターは動きます。ただし、この許可では、付与していないリストを読んでもエラーにならず、**行が 1 つも無いリストのように見えます** (列の定義は返ります。行の作成は権限のエラーになります)。
+
+- 接続の `Lists` に書いたリストの全部に付与したことを確かめてください。一覧が空のときは、まず付与を疑います
+- リストに付与すると、そのリストの権限はサイトからの継承が切れます
+
+### うまくつながらないとき
+
+| 起きること | 原因 |
+|---|---|
+| サインインできない (`Authentication`) | テナント・クライアント ID・シークレット・証明書の誤り。シークレット・証明書の期限が切れたときも、ここに当たる見込みです (期限切れは確かめていません) |
+| 読み出しが権限のエラー (`Forbidden`。Microsoft Graph の `accessDenied`) | そのサイトへの付与が無い (別のサイトに付与している)。管理者の同意が無いときも、権限のエラーになる見込みです (確かめていません) |
+| 読めるが、保存が権限のエラー | 付与が `read` だけ |
+| エラーにならず、一覧が空 | リストごとに絞る許可で、そのリストに付与していない |
+| 許可・付与を直したのに変わらない | アプリとデザイナは、取ったトークンをしばらく使い回します。起動し直してから確かめます |
+
+### 止めたいとき・知っておくこと
+
+- アプリからの読み書きを止めるには、サイトへの付与を取り消すか、実行用のアプリのシークレット・証明書を消します。
+  シークレットを消しても、発行済みのトークンがその場で使えなくなるとは限りません (Microsoft の資料の読み。トークンの期限は 1 時間ほどです)
+- SharePoint で読み書きする主体は、実行用のアプリです (SharePoint の画面では、更新者がアプリの名前になります)。
+  アプリにログインした利用者ごとの権限は、モジュールの権限設定で決めます。SharePoint の行ごとの権限は、利用者ごとには効きません
+- テナントの全部のサイトを読み書きできる `Sites.ReadWrite.All` でも動きますが、業務のアプリには広すぎます
 
 ## 2. データソース
 
