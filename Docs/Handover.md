@@ -47,6 +47,7 @@ Elaphos (旧称 Codeer.LowCode.Blazor・略称 CLB) を Microsoft 365 につな�
 | 残っていること・決めて見送ったこと | [TODO.md](TODO.md) |
 | 検証用のテナントの作り方・接続情報の置き方・実物のテストの流し方 | [TestEnvironment.md](TestEnvironment.md)・[Details/TestTenantSetup.md](Details/TestTenantSetup.md) |
 | デザイナの AI に渡す仕様 (SharePoint のモジュールの設計のしかた) | `Source/Codeer.LowCode.Blazor.Connectors.M365.Designer/SpecDocs/SharePoint.md` |
+| Google Workspace のコネクターとの違いと使い分け | [ComparisonWithGoogleWorkspace.md](ComparisonWithGoogleWorkspace.md) |
 | 次のコネクターを作る人への注意 (想定と違っていたこと・判断したこと) | [Retrospective.md](Retrospective.md) |
 
 次の文書は記録です。作業を始めるだけなら、読まなくて構いません。

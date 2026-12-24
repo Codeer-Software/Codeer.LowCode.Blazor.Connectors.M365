@@ -9,6 +9,8 @@
 どちらも Microsoft Graph を、Microsoft Entra ID のアプリの登録 (アプリとしての許可) で呼びます。片方だけでも使えます。
 SharePoint・Teams の側へのプラグインの配備は要りません (Teams の通知には、通知を受け取るための Teams アプリの配布が要ります)。
 
+Google Workspace 版 (Google スプレッドシート・Google Chat の通知) との違いと使い分けは、[Docs/ComparisonWithGoogleWorkspace.md](Docs/ComparisonWithGoogleWorkspace.md) にあります。
+
 > 0.1.0 の主な動き (リストの読み書き・Teams への通知) は、実物の Microsoft 365 のテナント (検証用のテナント 1 つ) で確かめています。まだ確かめていないことは [Docs/TODO.md](Docs/TODO.md) にあります。
 
 ## Microsoft 365 の管理者がすること
