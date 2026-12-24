@@ -118,7 +118,7 @@ Invoke-RestMethod -Method Post "https://graph.microsoft.com/v1.0/sites/$siteId/p
 
 ## 2. データソース
 
-アプリの `appsettings.json` とデザイナの設定の DataSources に、DB と同じ並びで書きます。`ConnectionString` を `Provider=SharePoint;` で始めたものが SharePoint のデータソースです。
+アプリの `appsettings.json` とデザイナの設定の DataSources に、DB と同じ並びで書きます (デザイナの側のファイルと書き方は、下の「デザイナの設定に書く」)。`ConnectionString` を `Provider=SharePoint;` で始めたものが SharePoint のデータソースです。
 
 ```json
 {
@@ -151,6 +151,39 @@ Invoke-RestMethod -Method Post "https://graph.microsoft.com/v1.0/sites/$siteId/p
 - 書き方の誤りは既定値にせずエラーにします
 - 接続文字列は DB の接続文字列と同じ扱いにしてください (デザインのファイルやリポジトリに入れない。運用環境では環境変数やシークレット ストアから渡す)。
   運用環境ではシークレットより証明書を勧めます
+
+### デザイナの設定に書く
+
+デザイナの設定は、デザインのプロジェクトのフォルダ (`app.clprj` のある所) に置く 2 つのファイルです。デザイナは、起動のときに 2 つを読んで合わせます
+(本体のマニュアルの [designer.settings](https://github.com/Codeer-Software/Codeer.LowCode.Blazor.Manual/blob/main/JP/designer/designer_settings.md))。
+
+`designer.settings.json` (チームで共有するファイル。Git に入れます) には、データソースの名前と種類だけを書きます。
+
+```json
+{
+  "DataSources": [
+    { "Name": "Main", "DataSourceType": "SQLite" },
+    { "Name": "SharePoint", "DataSourceType": "Connector" }
+  ]
+}
+```
+
+`designer.settings.Development.json` (自分の PC だけのファイル。Git に入れません) の `ConnectionStrings` に、データソースの名前をキーにして、接続文字列を書きます。
+
+```json
+{
+  "ConnectionStrings": {
+    "SharePoint": "Provider=SharePoint;TenantId=contoso.onmicrosoft.com;ClientId=<クライアント ID>;ClientSecret=<シークレット>;SiteId=contoso.sharepoint.com,<GUID>,<GUID>;Lists=Assets:<リストの ID>,Inspections:<リストの ID>;TimeZone=Asia/Tokyo"
+  }
+}
+```
+
+- ファイルを書き換えたら、デザイナを開き直します (設定を読むのは起動のときです)
+- 接続文字列にシークレットが入るので、`designer.settings.Development.json` は `.gitignore` に入れて、リポジトリの外に出しません
+- データソースの名前 (上の例の `SharePoint`) は、アプリの側と同じにします。モジュールは、データソースを名前で指します
+- Elaphos のテンプレートから作ったアプリ (サーバー) も、同じ分け方です。`appsettings.json` の `DataSources` に名前と種類を書き、接続文字列は設定の `ConnectionStrings:<データソースの名前>` で渡します
+  (環境変数なら `ConnectionStrings__SharePoint`)
+- サンプルのデザインでの実例は、[Example.md](Example.md) の「2. デザイナの設定を作る」にあります
 
 ## 3. 組み込み
 
@@ -217,6 +250,18 @@ protected override void OnStartup(StartupEventArgs e)
 ## 4. モジュールを作る
 
 デザイナで、SharePoint のデータソースの表からモジュールを作ります (DB のテーブルから作るのと同じ手順)。
+
+デザイナでの操作の順:
+
+1. デザイナの設定に SharePoint のデータソースを書いて (上の「デザイナの設定に書く」)、デザイナでプロジェクトを開く
+2. メニュー **Tools > SharePoint のメタ情報を更新** を実行する。リストの列の定義を SharePoint から取って、プロジェクトに保存します (上の「メタ情報はファイルから読む」)
+3. モジュールを足し、データソースに SharePoint のデータソースを、テーブルに `Lists` で付けた表名を選んで、フィールドを足す
+   (画面の操作は、本体のマニュアルの [はじめてのモジュール作成](https://github.com/Codeer-Software/Codeer.LowCode.Blazor.Manual/blob/main/JP/tutorials/first_module.md) の Step 2・3 と同じです)
+4. デザインチェック (メニュー **etc. > デザインチェック**) をして、デプロイする。メタ情報のファイルも、デザインと一緒に配られます
+
+メタ情報がまだ無いとき・接続文字列に誤りがあるときは、デザインチェックが案内を出します。
+
+モジュールに書く値:
 
 - モジュールの DbTable は `Lists` で付けた表名
 - フィールドの DbColumn は SharePoint の列の**内部名** (表示名ではありません。日本語の名前で作った列は `_x62c5__x5f53_` のような名前になっています)
