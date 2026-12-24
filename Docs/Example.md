@@ -134,6 +134,16 @@ Teams の通知のクリックで、Teams の個人用タブの中 (iframe) に�
 モバイル版の Teams と、公開のホストに置いた形は確かめていません。
 通知からブラウザで開く形 (確認済み) は [TestEnvironment.md](TestEnvironment.md) の 3.9 にあります。
 
+<img src="Images/Users/teams-tab-example-detail.png" alt="Teams の通知をクリックして、タブの中に案件の詳細の画面が出た所" width="800">
+
+デスクトップ版の Teams で、メンションの通知をクリックした所です。左にアクティビティの一覧が残り、右のタブの中に、その案件の詳細の画面が出ています。
+いちばん下の「連絡」の欄に、メンション (`@` の付いた名前) が入っています (名前は、Microsoft が開発者向けのテナントに入れている見本の利用者のものです)。
+
+<img src="Images/Users/teams-tab-example-list.png" alt="Teams のタブの中に出した、サンプルアプリの案件の一覧" width="640">
+
+こちらは通知からではなく、Teams の左のバーのアプリのアイコンから、Teams アプリを直接開いた所です (案件の一覧を出しています)。
+通知から開いたときと違って、アクティビティの一覧は出ません。違いは [Teams.md](Teams.md) の「通知から開くときと、Teams アプリを直接開くとき」にあります。
+
 ```powershell
 pwsh Source/Example/Data/start-example.ps1 -TeamsTab
 ```
@@ -143,10 +153,18 @@ pwsh Source/Example/Data/start-example.ps1 -TeamsTab
   antiforgery が付ける `X-Frame-Options: SAMEORIGIN` を止め、`Content-Security-Policy: frame-ancestors` で iframe の親を Teams のホストに絞ります。無効 (既定) のときは、テンプレートと同じ動きです
 - タブの入口は `/teams-tab.html` です。通知の `SubEntityId` がアプリの中のパス (`/Main/Project/2` の形) ならその画面へ、無ければ最初の画面へ進みます。
   ログインしていなければログインの画面になり、ログインの後に目的の画面へ戻ります
+
+  <img src="Images/Users/teams-activity-and-tab-login.png" alt="Teams の通知をクリックして、タブの中にログインの画面が出た所" width="640">
+
+  Web 版の Teams で通知をクリックした所です。左にアクティビティの一覧が残り、右のタブの中に、ログインの画面が出ています
+
 - Teams アプリのマニフェストの `staticTabs` に、`contentUrl` が `https://localhost:7137/teams-tab.html` のタブを足し、`validDomains` に `localhost:7137` を足します。通知の `TabEntityId` は、そのタブの `entityId` にします
 - 開けるのは、アプリを動かしている PC の Teams だけです (ほかの PC・モバイルには、公開の HTTPS のホストが要ります)
 - サード パーティの Cookie を止める設定のブラウザでは、タブの中でログインを保てません (公開資料の読みで、実物では試していません)
 - タブを最初に出すとき、ブラウザーが「このデバイス上の他のアプリとサービスにアクセスする」の確認を出します (公開のサイト = Teams のページが `localhost` を読み込むため)。許可すると出ます
+
+  <img src="Images/Users/teams-tab-local-network-prompt.png" alt="ブラウザーが出す、このデバイス上の他のアプリとサービスへのアクセスの確認" width="480">
+
 - 通知を送る Teams アプリと、タブを持つ Teams アプリは別でも構いません。通知の `TeamsAppId` をタブを持つアプリの ID にすれば、クリックでそのアプリのタブが開きます (検証では、通知用のアプリに触らないように、タブだけの別のアプリを足しました)
 
 確かめたときの手順 (2026-12-14。検証用のテナント):
@@ -163,6 +181,11 @@ pwsh Source/Example/Data/start-example.ps1 -TeamsTab
 ## メンションの通知を Teams に送る (任意)
 
 案件の詳細の「連絡」の欄 (Extras の RichTextField) で `@` を打って人を選び、保存すると、その人の Teams の「アクティビティ」に通知が出ます。通知のクリックで、その案件の画面へ進みます。
+
+<img src="Images/Users/teams-activity-mention.png" alt="メンションされた人の Teams に出た通知" width="420">
+
+メンションされた人の Teams (デスクトップ版) です。いちばん上が、案件の「連絡」でメンションしたときの通知です (題の「案件 #6」は、モジュール名と行の ID)。
+「連絡」の欄にメンションを入れた画面と、通知をクリックした後の画面の図は、上の「Teams のタブの中に出す」にあります。
 
 **2026-12-15 時点: 組み込みは済みで、実物で下の手順の 0〜7 を全部確かめました (HTML の文字が列にそのまま保存されること・連絡の列の追加・メタ情報の更新・デプロイ・起動・画面でメンションして保存 → Teams に届く → クリックで案件の画面。Teams は Web 版)。
 箇条書き・太字などを入れた「連絡」も、保存して開き直した表示に問題はありませんでした。**

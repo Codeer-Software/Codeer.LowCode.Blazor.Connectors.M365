@@ -7,6 +7,11 @@
 - Microsoft Graph (v1.0) の `sendActivityNotification` を、Microsoft Entra ID のアプリの登録で呼びます
 - SharePoint のコネクターとは別に使えます (SharePoint の設定は要りません)
 
+<img src="Images/Users/teams-activity-mention.png" alt="Teams のアクティビティに出た通知" width="420">
+
+利用者の Teams (デスクトップ版) に届いた通知です。いちばん上が、サンプルアプリの案件でメンションされたときの通知です (下の 5)。
+太字の文面はマニフェストの `templateText` から作られ、その下の「案件 #6」が通知の題 (`TopicText`) です。
+
 > 0.1.0 の主な動き (通知の送信・クリックで Teams アプリのタブが開いて値が渡ること) は、実物の Microsoft 365 のテナント (検証用のテナント 1 つ。Web 版とデスクトップ版の Teams) で確かめています。
 > まだ確かめていないこと (モバイル版の Teams など) は [TODO.md](TODO.md) にあります。
 > `TeamsNotifier` は通知を 1 つ送る部品です。アプリの出来事から送るには、ホストのコードから呼びます。
@@ -25,6 +30,12 @@
 
 Microsoft Entra 管理センターの「アプリの登録」でアプリを登録し、クライアント シークレットか証明書を作ります (SharePoint のコネクターと同じ登録でも、別の登録でも構いません)。
 シークレットと証明書には期限があります。切れると通知を送れなくなるので、切れる前に入れ替えます。
+
+<img src="Images/Admin/entra-app-registration-menu.png" alt="Microsoft Entra 管理センターのメニューと、アプリの登録を 1 つ開いたときのメニュー" width="420">
+
+左が Microsoft Entra 管理センターのメニュー、右が、登録を 1 つ開いたときのメニューです (検証用のテナント)。
+シークレットと証明書は「証明書とシークレット」、下のアプリケーション ID の URI は「API の公開」、アプリケーションの許可は「API のアクセス許可」で設定します。
+クライアント ID の場所と、シークレットを作った直後の画面の図は、[SharePoint.md](SharePoint.md) の「1. Microsoft 365 の側の準備」の手順 1・2 にあります (どちらも同じ画面です)。
 
 リソース固有の同意 (下の表の 1 つ目) で送るときは、その登録の「API の公開」で、アプリケーション ID の URI を設定します。Teams アプリのマニフェストの `webApplicationInfo.resource` に、同じ値を書きます (下の 2)。
 
@@ -61,6 +72,7 @@ Microsoft Entra 管理センターの「アプリの登録」でアプリを登�
 ### 管理者の画面の操作
 
 画面の場所は、検証用のテナントで見たものです (Microsoft が変えることがあります)。
+検証用のテナントでは、Teams 管理センターが英語で出たので、下の図は英語です (画面の言語は、テナントの作り方・サインインしている人の言語の設定で変わります)。
 
 | 作業 | 画面 |
 |---|---|
@@ -73,6 +85,18 @@ Microsoft Entra 管理センターの「アプリの登録」でアプリを登�
 - 入れていない人に送ると、送信は失敗します (Microsoft Graph の 403)。テナントに居ない人に送ったときと同じ応答で、見分けられません
 - マニフェストを直すときは、`version` を上げた zip を作り、「アプリの管理」でそのアプリを開いて更新します。利用者の Teams に新しい版が出るまで、少し掛かります
 - 管理者が上げた直後は、利用者の「組織向けに開発」に出ないことがあります。サインアウトして入り直すと出ました
+
+<img src="Images/Admin/teams-admin-app-details.png" alt="Teams 管理センターで、上げたアプリを開いた画面" width="800">
+
+Teams 管理センターの「アプリの管理」(Manage apps) で、上げたアプリを開いた画面です (英語で出たときの画面。ID の値は伏せてあります)。
+
+- `App ID` が、控える「アプリ ID」です (下の `TeamsAppId` に書く値)
+- `External app ID` は別の値です。取り違えないでください (マニフェストの `id` に当たる値です。Microsoft の資料の読みで、値を突き合わせてはいません)
+- マニフェストを直したときの新しい版の zip は、「New version」の Upload file から上げます
+
+<img src="Images/Users/teams-store-add-app.png" alt="利用者の Teams で、組織のアプリを開いた画面" width="640">
+
+利用者の Teams (Web 版) で、ストアからそのアプリを開いた画面です。「追加」を押すと入ります。
 
 ### 通知のリンクに書くアプリの ID (`TeamsAppId`)
 
@@ -183,6 +207,23 @@ if (result.Status != TeamsNotificationStatus.Sent) logger.LogWarning("{Message}"
 - アプリの画面をタブの中 (iframe) にそのまま出すには、アプリの側の設定が要ります (`Content-Security-Policy` の `frame-ancestors` に Teams のホスト・セッションの Cookie を `SameSite=None; Secure`・Microsoft Entra ID などの外部のログインの画面は iframe に出せないので Teams の SDK の認証の口を使う。アプリが自分で出すログインの画面 (Cookie 認証のフォーム) は、タブの中でそのまま使えました。
   Example で確かめた形は [Example.md](Example.md) の「Teams のタブの中に出す」)。まずは「アプリをブラウザで開く」リンクを出すだけのページにするのが簡単です
 
+<img src="Images/Users/teams-tab-example-detail.png" alt="Teams の通知をクリックして、タブの中にアプリの画面が出た所" width="800">
+
+アプリの画面をタブの中にそのまま出した例です (サンプルアプリ。デスクトップ版の Teams)。
+通知をクリックすると、左にアクティビティの一覧が残ったまま、右のタブの中に、通知の `SubEntityId` で指した行の画面が出ます。
+
+### 通知から開くときと、Teams アプリを直接開くとき
+
+個人用のタブは、通知が無くても開けます。利用者が Teams アプリを入れると、Teams の左のバーにそのアプリのアイコンが出て、そこから同じタブを開けるためです。開くページ (`contentUrl`) は同じで、違うのは次の所です。
+
+| | 通知をクリックして開く | Teams アプリを直接開く |
+|---|---|---|
+| 入口 | 「アクティビティ」の通知 | 左のバーの、その Teams アプリのアイコン |
+| Teams の画面 | アクティビティの一覧が左に残り、その右にタブが出る (上の図) | タブだけが出る (アクティビティの一覧は出ない) |
+| ページに渡る値 | 通知の `SubEntityId` | 無い |
+
+タブのページは、値が無いときの行き先 (最初の画面など) も用意します。サンプルアプリは、値があればその行の画面へ、無ければ最初の画面へ進みます ([Example.md](Example.md) の「Teams のタブの中に出す」に、直接開いたときの図があります)。
+
 ## 5. メンションの通知を Teams に送る
 
 Codeer.LowCode.Blazor.Extras の RichTextField でメンションされた人に、Teams の通知を出せます。パッケージ `Codeer.LowCode.Blazor.Connectors.M365.Extras` の `TeamsMentionNotifier` を、Extras の届け方の口 (`IPersonalNotifier`) に差し込みます。
@@ -208,6 +249,13 @@ RichTextField の `MentionNotifiers` (デザイナのプロパティ「メンシ
 |---|---|
 | 名前 (`Name`) | ホストの対応表に並べた名前 (下の例では `Teams`) |
 | 宛先の項目 (`AddressField`) | 利用者のマスタの、Teams の宛先の項目の名前 |
+
+<img src="Images/Admin/designer-mention-notifiers-property.png" alt="デザイナの RichTextField のプロパティ「メンションの届け方 (メール以外)」" width="300">
+
+<img src="Images/Admin/designer-mention-notifiers-dialog.png" alt="届け方の名前と宛先の項目を入れる画面" width="560">
+
+デザイナの画面です。RichTextField のプロパティの「メンションの届け方 (メール以外)」にある「設定を開く」を押すと、届け方の名前と宛先の項目を入れる画面が出ます
+(この例は、名前が `Teams`、宛先の項目がユーザーの「メール」です)。
 
 ### ホストの結線 (サーバー)
 

@@ -107,6 +107,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test -m:1
 | テストの件数・ビルドの手順 | CLAUDE.md の「ビルド・テスト」と、この文書の「いまの状態」 |
 | 残したこと・決めて見送ったこと | TODO.md |
 | 人が手でやった手順 (テナント・アプリの登録・Teams の画面の操作など) | TestEnvironment.md。本題から外れる細かい手順は `Docs/Details/` |
+| 画面の図 (スクリーンショット) | `Docs/Images/` (`Admin/` = 管理センターとデザイナの画面・`Users/` = 利用者の Teams の画面)。SharePoint.md・Teams.md・Example.md の手順の所に入れる。実物の ID・テナント名・アカウント名・シークレットの値が写っていれば、伏せた写しを作って入れる (伏せる前の画像はリポジトリに置かない)。README.md には入れない (NuGet のパッケージの説明にもなり、そこでは相対パスの画像が出ない) |
 | 残す価値のある経過 (決めた理由・うまくいかなかった道) | Details/WorkLog.md の末尾 |
 
 CLB の本体・Extras に足りない口があるときは、このリポジトリから直接は変えません。依頼書を書いて、それぞれの担当に渡します (例: [ExtrasNotifierRequest.md](ExtrasNotifierRequest.md))。
