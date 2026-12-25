@@ -25,7 +25,7 @@
   "validDomains": [ "<アプリのホスト名>" ],
   "webApplicationInfo": {
     "id": "<アプリの登録のアプリケーション (クライアント) ID。TeamsNotificationSettings.ClientId と同じ値>",
-    "resource": "api://<アプリのホスト名>/<アプリの登録のアプリケーション (クライアント) ID>"
+    "resource": "api://<アプリの登録のアプリケーション (クライアント) ID>"
   },
   "authorization": {
     "permissions": {

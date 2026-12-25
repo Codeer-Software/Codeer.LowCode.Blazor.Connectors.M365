@@ -71,7 +71,7 @@
 |---|---|
 | `id` | この Teams アプリのマニフェストの ID (新しく作った GUID)。アプリの登録のクライアント ID とは別の値にします |
 | `webApplicationInfo.id` | アプリの登録のアプリケーション (クライアント) ID。`TeamsNotificationSettings.ClientId` と同じ値 |
-| `webApplicationInfo.resource` | アプリの登録のアプリケーション ID の URI (上の 1)。既定の形 `api://<クライアント ID>` で構いません |
+| `webApplicationInfo.resource` | アプリの登録のアプリケーション ID の URI (上の 1)。ひな型は、既定の形 `api://<クライアント ID>` にしてあります。アプリの登録に別の値を設定したときは、その値を書きます |
 | `staticTabs[].entityId` | 個人用のタブの ID。通知の `TabEntityId` に同じ値を書きます |
 | `staticTabs[].contentUrl` | 通知から開くページの URL (下の 4) |
 | `validDomains` | そのページのホスト名 |
@@ -84,7 +84,6 @@ zip を作るときの細かい所:
 - `id` に書く GUID は、PowerShell の `[guid]::NewGuid()` で作れます
 - アイコンは、決まった大きさの PNG なら、単色の画像でも上げられます
 - zip には、マニフェスト (`manifest.json` の名前にします) とアイコン 2 つを、直接入れます (フォルダーごと zip にすると、zip の直下になりません)
-- ひな型の `webApplicationInfo.resource` は `api://<アプリのホスト名>/<クライアント ID>` の形ですが、書くのは、アプリの登録に設定したアプリケーション ID の URI と同じ値です (上の 1 で、初めから入っている値のまま保存したなら `api://<クライアント ID>`)
 - 通知から開くページの置き場所がまだ決まっていないときは、`contentUrl`・`validDomains`・`developer` の URL に仮のホスト名を書いて、先に「通知が届くか」までを確かめられます。ページを置いたら、ホスト名を直し、`version` を上げた zip で更新します
 
 上げた Teams アプリを、通知を受け取る利用者に入れてもらいます。
