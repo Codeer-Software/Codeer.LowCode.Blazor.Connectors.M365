@@ -308,7 +308,7 @@ Microsoft Graph (SharePoint のリスト・Teams の通知) が実際にどう�
   タブの中に Example のログインの画面が出て、**タブの中で Cookie 認証のログインができ**、取引先・案件の画面を見られた (Teams の SDK の認証の口は使っていない)。
   **通知用のアプリの通知の `webUrl` を別の Teams アプリのタブにしても 204** で、クリックでそのアプリのタブに切り替わり、`subEntityId` (`/Main/Project/2`) の画面 (案件 2 の詳細) がタブの中に出た (Teams は Web 版・同じ PC。利用者 A の画面で担当者が確認)。
   タブを出す前に、ブラウザーが「このデバイス上の他のアプリとサービスにアクセスする」の確認を出した (許可して進めた)。再読み込みの後もログインが残るか・サード パーティの Cookie を止めたブラウザ・公開のホストは見ていない
-- 2026-12-15 の **メンションの通知が届かない場合・複数の人・「全員」・保存し直し** (`Docs/Example.md` の「通し以外の場合」の表の 1〜6。担当者が Example の画面で操作し、サーバーのログの `Mention notification` の行を読み合わせた。通知用のアプリはリソース固有の同意だけ):
+- 2026-12-15 の **メンションの通知が届かない場合・複数の人・「全員」・保存し直し** (`Docs/Details/ExampleMentionCases.md` の表の 1〜6。担当者が Example の画面で操作し、サーバーのログの `Mention notification` の行を読み合わせた。通知用のアプリはリソース固有の同意だけ):
   - Teams アプリを入れていない人 (利用者 B): 保存は成功し、通知は出ない。ログに `Mention notification by 'Teams' to user '<Example のユーザーの Id>' failed: Failed: Microsoft Teams: Missing role permissions on the request. API requires one of 'TeamsActivity.Send, TeamsActivity.Send.User'. … (HTTP 403, Forbidden, request-id …)`
     (`TeamsNotifier` の結果は `Failed`。12/14 に Microsoft Graph へ直接送ったときと同じ文言)。**この文言にクライアント ID と宛先の UPN は入らない** (入るのは、テナント全体の `TeamsActivity.Send` を付けたときの別の文言)
   - テナントのドメインの中の、存在しない人のアドレス: **利用者 B と同じ 403 `Forbidden`・同じ文言** (404 にならない)。ログからは「アプリを入れていない人」と見分けられない。別のドメインのアドレスは見ていない

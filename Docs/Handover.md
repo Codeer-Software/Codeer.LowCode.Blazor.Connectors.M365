@@ -60,6 +60,7 @@ Elaphos (旧称 Codeer.LowCode.Blazor・略称 CLB) を Microsoft 365 につな�
 | [ExtrasNotifierRequest.md](ExtrasNotifierRequest.md)・[ExtrasNotifierReview.md](ExtrasNotifierReview.md) | Extras に届け方の口を足してもらったときの依頼書と、レビューのやり取り (どちらも対応済み) |
 | [GoogleWorkspace-to-M365.md](GoogleWorkspace-to-M365.md) | GoogleWorkspace のコネクターの側から届いた、Example のホストのログの直しの依頼書と、こちらの回答 (対応済み) |
 | [Details/ClbTestRows.md](Details/ClbTestRows.md) | 検証用のリストに画面で入れた行の値の表 |
+| [Details/ExampleMentionCases.md](Details/ExampleMentionCases.md) | サンプルのメンションの通知で、届かない場合・複数の人などを確かめたときの表 (操作・見込み・結果) |
 
 ## 準備
 
@@ -108,6 +109,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test -m:1
 | 残したこと・決めて見送ったこと | TODO.md |
 | 人が手でやった手順 (テナント・アプリの登録・Teams の画面の操作など) | TestEnvironment.md。本題から外れる細かい手順は `Docs/Details/` |
 | 画面の図 (スクリーンショット) | `Docs/Images/` (`Admin/` = 管理センターとデザイナの画面・`Users/` = 利用者の Teams の画面)。SharePoint.md・Teams.md・Example.md の手順の所に入れる。実物の ID・テナント名・アカウント名・シークレットの値が写っていれば、伏せた写しを作って入れる (伏せる前の画像はリポジトリに置かない)。README.md には入れない (NuGet のパッケージの説明にもなり、そこでは相対パスの画像が出ない) |
+| サンプルの手順をいつ・どこまで確かめたか | Example.md の終わりの「確認の履歴」。Example.md の本文には、日付・作業の経過・「確かめました」を書かない (利用者が読む手順書なので、手順と動きだけを書く) |
 | 残す価値のある経過 (決めた理由・うまくいかなかった道) | Details/WorkLog.md の末尾 |
 
 CLB の本体・Extras に足りない口があるときは、このリポジトリから直接は変えません。依頼書を書いて、それぞれの担当に渡します (例: [ExtrasNotifierRequest.md](ExtrasNotifierRequest.md))。
