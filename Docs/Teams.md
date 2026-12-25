@@ -32,11 +32,16 @@
 [Microsoft Entra 管理センター](https://entra.microsoft.com/)の「アプリの登録」でアプリを登録し、クライアント シークレットか証明書を作ります (SharePoint のコネクターと同じ登録でも、別の登録でも構いません)。
 シークレットと証明書には期限があります。切れると通知を送れなくなるので、切れる前に入れ替えます。
 
-<img src="Images/Admin/entra-app-registration-menu.png" alt="Microsoft Entra 管理センターのメニューと、アプリの登録を 1 つ開いたときのメニュー" width="420">
+<img src="Images/Admin/entra-app-overview.png" alt="Microsoft Entra 管理センターで、アプリの登録を開いた「概要」の画面" width="800">
 
-左が Microsoft Entra 管理センターのメニュー、右が、登録を 1 つ開いたときのメニューです (検証用のテナント)。
-シークレットと証明書は「証明書とシークレット」、下のアプリケーション ID の URI は「API の公開」、アプリケーションの許可は「API のアクセス許可」で設定します。
-クライアント ID の場所と、シークレットを作った直後の画面の図は、[SharePoint.md](SharePoint.md) の「1. Microsoft 365 の側の準備」の手順 1・2 にあります (どちらも同じ画面です)。
+登録を開いた「概要」の画面です (検証用のテナント)。いちばん左が Microsoft Entra 管理センターのメニュー (「アプリの登録」)、その右が、この登録のメニューです。
+
+- 「アプリケーション (クライアント) ID」が、設定の `ClientId` と、マニフェストの `webApplicationInfo.id` に書く値です
+- 「ディレクトリ (テナント) ID」が、設定の `TenantId` に書く値です
+- 「オブジェクト ID」は使いません (クライアント ID と取り違えないでください)
+- 登録のメニューの「証明書とシークレット」でシークレットと証明書を、「API の公開」で下のアプリケーション ID の URI を、「API のアクセス許可」でアプリケーションの許可を設定します
+
+シークレットを作った直後の画面の図は、[SharePoint.md](SharePoint.md) の「1. Microsoft 365 の側の準備」の手順 2 にあります (同じ画面です)。
 
 リソース固有の同意 (下の表の 1 つ目) で送るときは、その登録の「API の公開」で、アプリケーション ID の URI を設定します。Teams アプリのマニフェストの `webApplicationInfo.resource` に、同じ値を書きます (下の 2)。
 
