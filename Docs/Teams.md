@@ -40,6 +40,14 @@
 
 リソース固有の同意 (下の表の 1 つ目) で送るときは、その登録の「API の公開」で、アプリケーション ID の URI を設定します。Teams アプリのマニフェストの `webApplicationInfo.resource` に、同じ値を書きます (下の 2)。
 
+<img src="Images/Admin/entra-expose-api-edit-uri.png" alt="「API の公開」で、アプリケーション ID の URI を入れる画面" width="700">
+
+「API の公開」で、「アプリケーション ID の URI」の「追加」を押した所です。`api://<クライアント ID>` が初めから入っているので、そのまま「保存」を押します (検証用のテナントでは、この形で通知が届きました)。
+
+<img src="Images/Admin/entra-expose-api.png" alt="「API の公開」で、アプリケーション ID の URI を保存した後の画面" width="700">
+
+保存した後の画面です。「アプリケーション ID URI」に出ている値を、マニフェストの `webApplicationInfo.resource` に書きます。
+
 通知を送る許可は、次のどちらかです。
 
 | 許可 | 付け方 | 範囲 |
@@ -86,6 +94,11 @@
 - 入れていない人に送ると、送信は失敗します (Microsoft Graph の 403)。テナントに居ない人に送ったときと同じ応答で、見分けられません
 - マニフェストを直すときは、`version` を上げた zip を作り、「アプリの管理」でそのアプリを開いて更新します。利用者の Teams に新しい版が出るまで、少し掛かります
 - 管理者が上げた直後は、利用者の「組織向けに開発」に出ないことがあります。サインアウトして入り直すと出ました
+
+<img src="Images/Admin/teams-admin-manage-apps-actions.png" alt="Teams 管理センターのアプリの管理で、Actions のメニューを開いた画面" width="700">
+
+Teams 管理センターの Teams apps > Manage apps (Teams アプリ > アプリの管理) で、右上の Actions (アクション) を開いた所です (英語で出たときの画面)。
+zip は「Upload new app」(新しいアプリのアップロード) から上げます。「Org-wide app settings」が、組織全体のアプリ設定です。
 
 <img src="Images/Admin/teams-admin-app-details.png" alt="Teams 管理センターで、上げたアプリを開いた画面" width="800">
 
@@ -215,13 +228,17 @@ if (result.Status != TeamsNotificationStatus.Sent) logger.LogWarning("{Message}"
 
 ### 通知から開くときと、Teams アプリを直接開くとき
 
-個人用のタブは、通知が無くても開けます。利用者が Teams アプリを入れると、Teams の左のバーにそのアプリのアイコンが出て、そこから同じタブを開けるためです。開くページ (`contentUrl`) は同じで、違うのは次の所です。
+個人用のタブは、通知が無くても開けます。利用者が Teams アプリを入れる (「追加」を押す) と、その場でタブが開き、Teams の左のバーにそのアプリのアイコンが出ます (Web 版の Teams で確かめました)。そのアイコンから、同じタブを開けます。開くページ (`contentUrl`) は同じで、違うのは次の所です。
 
 | | 通知をクリックして開く | Teams アプリを直接開く |
 |---|---|---|
 | 入口 | 「アクティビティ」の通知 | 左のバーの、その Teams アプリのアイコン |
 | Teams の画面 | アクティビティの一覧が左に残り、その右にタブが出る (上の図) | タブだけが出る (アクティビティの一覧は出ない) |
 | ページに渡る値 | 通知の `SubEntityId` | 無い |
+
+<img src="Images/Users/teams-app-opened-directly.png" alt="Teams アプリを入れた直後に開いたタブ" width="560">
+
+Teams アプリを入れた直後に開いたタブです (Web 版の Teams。検証用の確認のページ)。通知からではないので、ページに渡る値 (`subPageId`) は「なし」です。左のバーの下の方に、このアプリのアイコンが出ています。
 
 タブのページは、値が無いときの行き先 (最初の画面など) も用意します。サンプルアプリは、値があればその行の画面へ、無ければ最初の画面へ進みます ([Example.md](Example.md) の「Teams のタブの中に出す」に、直接開いたときの図があります)。
 
