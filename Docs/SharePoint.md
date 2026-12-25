@@ -40,7 +40,7 @@ Microsoft 365 の管理者の作業です。管理センターの画面での操
 2. **資格情報を入れる** (その登録の「証明書とシークレット」)。クライアント シークレットを作るか、証明書 (公開鍵) を上げます。
    - シークレットの値は、作った直後にしか見られません。その場で控えて、アプリを組み込む人に安全な方法で渡します
    - どちらにも期限があります。切れると、アプリはサインインできなくなります。切れる前に新しいものを入れて、アプリの設定を書き換えます
-   - 運用環境では証明書を勧めます。証明書 (秘密鍵つき) は、アプリを動かすマシンの証明書ストアに入れます (下の「2. データソース」の `ClientCertificateThumbprint`)
+   - 運用環境では証明書を勧めます。証明書 (秘密鍵つき) は、アプリを動かすマシンの証明書ストアに入れます (下の「2. データソース」の `ClientCertificateThumbprint`)。作り方の例は、下の「証明書を使うとき」にあります
 
    <img src="Images/Admin/entra-certificates-and-secrets.png" alt="「証明書とシークレット」で、クライアント シークレットを作った直後の画面" width="800">
 
@@ -149,12 +149,87 @@ Invoke-RestMethod -Method Post "https://graph.microsoft.com/v1.0/sites/$siteId/p
 付与を確かめるには、実行用のアプリの接続でデザイナのメニュー **Tools > SharePoint のメタ情報を更新** を実行します (付与が無いと、権限のエラーになります)。
 付与の一覧 (`GET .../sites/{サイトの ID}/permissions`) と取り消し (`DELETE .../sites/{サイトの ID}/permissions/{付与の ID}`) は、Microsoft の資料にある要求です。
 
+### 証明書を使うとき
+
+クライアント シークレットの代わりに、証明書でサインインできます。秘密鍵はアプリを動かすマシンの証明書ストアに置き、Microsoft Entra ID には公開鍵だけを上げます (設定のファイルに、秘密の値を書かずに済みます)。
+
+自己署名の証明書を、**アプリを動かすマシンで、アプリを動かすアカウントで**作る例です。組織に証明書の発行の決まりがあれば、そちらに従ってください。
+
+```powershell
+# 証明書を、いまのアカウントの証明書ストア (CurrentUser\My) に作る。秘密鍵は、書き出せない設定にする。期限は -NotAfter で決める
+$cert = New-SelfSignedCertificate -Subject 'CN=<アプリの名前>' -CertStoreLocation Cert:\CurrentUser\My -KeyAlgorithm RSA -KeyLength 2048 -KeyExportPolicy NonExportable -Provider 'Microsoft Software Key Storage Provider' -HashAlgorithm SHA256 -KeyUsage DigitalSignature -NotAfter (Get-Date).AddYears(1)
+
+# 公開鍵だけを、ファイルに書き出す (このファイルを Microsoft Entra 管理センターに上げる)
+Export-Certificate -Cert $cert -FilePath "$HOME\app-certificate.cer"
+
+# 拇印 (接続の ClientCertificateThumbprint に書く値)
+$cert.Thumbprint
+```
+
+1. 上のコマンドで証明書を作り、拇印を控えます
+2. Microsoft Entra 管理センターで、実行用のアプリの「証明書とシークレット」の「証明書」のタブを開き、「証明書のアップロード」で `.cer` のファイルを上げます。一覧に出た拇印が、1 で控えた値と同じことを確かめます
+3. 接続の `ClientSecret` を外して、`ClientCertificateThumbprint=<拇印>` を書きます (下の「2. データソース」)
+
+- コネクターは、拇印で、証明書ストアの `CurrentUser\My`、`LocalMachine\My` の順に証明書を探します
+- `New-SelfSignedCertificate` に `-KeySpec Signature` を付けると、上の鍵のプロバイダーでは失敗します (`NTE_PROV_TYPE_NOT_DEF`)。付けません
+- 証明書にも期限があります。切れる前に新しい証明書を作って上げ、接続の拇印を書き換えます
+- 消すときは、証明書の管理 (`certmgr.msc`) の 個人 > 証明書 と、アプリの登録の証明書の一覧の、両方から消します
+- 同じ証明書を、Teams の通知を送るアプリの登録にも使えます ([Teams.md](Teams.md))
+
 ### リストごとに絞る許可を使うときの注意
 
 サイトでなくリストごとに絞る許可 (`Lists.SelectedOperations.Selected`) でも、コネクターは動きます。ただし、この許可では、付与していないリストを読んでもエラーにならず、**行が 1 つも無いリストのように見えます** (列の定義は返ります。行の作成は権限のエラーになります)。
 
 - 接続の `Lists` に書いたリストの全部に付与したことを確かめてください。一覧が空のときは、まず付与を疑います
 - リストに付与すると、そのリストの権限はサイトからの継承が切れます
+
+この許可を使うときは、実行用のアプリに、`Sites.Selected` の代わりにアプリケーションの許可 `Lists.SelectedOperations.Selected` を足して、管理者の同意をします。
+付与は、リストごとに次の要求を送ってします (成功は 201)。送るのは、サイトへの付与と同じく、付与用のアプリです。
+
+```http
+POST https://graph.microsoft.com/v1.0/sites/{サイトの ID}/lists/{リストの ID}/permissions
+Content-Type: application/json
+
+{ "roles": ["write"], "grantedTo": { "application": { "id": "<実行用のアプリのクライアント ID>" } } }
+```
+
+元に戻すには、付与を取り消し (`DELETE .../sites/{サイトの ID}/lists/{リストの ID}/permissions/{付与の ID}`)、SharePoint の画面の リストの設定 > このリストに対する権限 で、権限の継承に戻します。
+
+### 段階ごとに確かめる
+
+実行用のアプリの値がそろったら、アプリやデザイナに組み込む前に、PowerShell で 1 段ずつ確かめられます。どこで止まったかで、原因が分かります。
+
+```powershell
+# PowerShell 7 で実行します。シークレットは、画面に出さずに入力します
+$tenant   = 'contoso.onmicrosoft.com'                 # テナントのドメイン名か ID
+$clientId = '<実行用のアプリのクライアント ID>'
+$siteId   = '<サイトの ID>'
+$listId   = '<リストの ID>'
+
+# 1. サインイン
+$secret = Read-Host '実行用のアプリのシークレット' -MaskInput
+$token = (Invoke-RestMethod -Method Post "https://login.microsoftonline.com/$tenant/oauth2/v2.0/token" -Body @{
+    grant_type = 'client_credentials'; client_id = $clientId; client_secret = $secret; scope = 'https://graph.microsoft.com/.default' }).access_token
+$headers = @{ Authorization = "Bearer $token" }
+
+# 2. サイトのリストの一覧
+(Invoke-RestMethod "https://graph.microsoft.com/v1.0/sites/$siteId/lists?`$select=id,name,displayName" -Headers $headers).value | Format-Table displayName, name, id
+
+# 3. リストの列の定義 (name が列の内部名)
+(Invoke-RestMethod "https://graph.microsoft.com/v1.0/sites/$siteId/lists/$listId/columns?`$select=name,displayName,indexed,readOnly" -Headers $headers).value | Format-Table name, displayName, indexed, readOnly
+
+# 4. リストの行 (先頭の 3 行)
+(Invoke-RestMethod "https://graph.microsoft.com/v1.0/sites/$siteId/lists/$listId/items?`$expand=fields&`$top=3" -Headers $headers).value | ForEach-Object { $_.fields } | Format-List
+```
+
+| 止まる所 | 原因 |
+|---|---|
+| 1 がエラー | テナント・クライアント ID・シークレットの誤り |
+| 2 が 403 | 管理者の同意が無いか、このサイトへの付与が無い (付与の前は 403、付与の後は 200 になります) |
+| 3・4 がエラー | リストの ID の誤りの見込みです |
+| 4 が 0 行 (リストには行がある) | リストごとに絞る許可で、そのリストに付与していない (この許可では、2 と 3 は付与が無くても通ります) |
+
+このスクリプトも、そのまま通しで流したことはありません (下の「確認の履歴」の「確かめていないこと」)。
 
 ### うまくつながらないとき
 
@@ -453,7 +528,9 @@ Microsoft Graph の応答の細部は [VerifiedBehavior.md](VerifiedBehavior.md)
 
 - 東京以外のタイムゾーンのサイトでの、「日付のみ」の列の読み書きと絞り込み (夏時間のあるタイムゾーンを含む)。`TimeZone` がサイトの設定と違うときの例 (「動き」の「保存」) は、実装の動きからの説明です
 - 全体管理者より狭い役割で、1 章の作業が足りるか
-- 「サイトへの付与」の PowerShell の例を、そのまま通しで流すこと (送る要求の形は確かめてあり、スクリプトは構文を確かめただけです)
+- 「サイトへの付与」と「段階ごとに確かめる」の PowerShell の例を、そのまま通しで流すこと (同じ要求を 1 つずつ送って確かめてあり、スクリプトは構文を確かめただけです。「段階ごとに確かめる」の 3 の列の定義は、確かめた要求より選ぶ項目を減らしてあります)
+- 証明書を `LocalMachine\My` に入れた形 (確かめたのは `CurrentUser\My`) と、別のマシンで作った証明書を移す形
+- リストごとの付与を取り消して、権限の継承に戻す操作
 - 管理者が Graph エクスプローラーから付与する方法と、付与の一覧・取り消しの要求 (どちらも Microsoft の資料によるものです)
 - シークレット・証明書の期限が切れたときと、管理者の同意が無いときの、エラーの種類
 - 付与が `read` だけのアプリでコネクターをつないだときの、例外の種類 (Microsoft Graph に直接送ったときの 403 は確かめてあります)

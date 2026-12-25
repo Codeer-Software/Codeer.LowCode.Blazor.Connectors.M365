@@ -40,6 +40,7 @@
 - 登録のメニューの「証明書とシークレット」でシークレットと証明書を、「API の公開」で下のアプリケーション ID の URI を、「API のアクセス許可」でアプリケーションの許可を設定します
 
 シークレットを作った直後の画面の図は、[SharePoint.md](SharePoint.md) の「1. Microsoft 365 の側の準備」の手順 2 にあります (同じ画面です)。
+証明書の作り方の例は、同じ文書の「証明書を使うとき」にあります。
 
 リソース固有の同意 (下の表の 1 つ目) で送るときは、その登録の「API の公開」で、アプリケーション ID の URI を設定します。Teams アプリのマニフェストの `webApplicationInfo.resource` に、同じ値を書きます (下の 2)。
 
@@ -78,6 +79,14 @@
 | `activities.activityTypes[].templateText` | 通知の文面。`{名前}` の所に、通知の `TemplateParameters` の値が入ります。`{actor}` は Teams が決める名前で、この送り方では Teams アプリの名前が入ります (送った人の名前を出すには `{senderName}` のような別の名前を使います) |
 | `authorization.permissions.resourceSpecific` | `TeamsActivity.Send.User` (リソース固有の同意で送るとき) |
 
+zip を作るときの細かい所:
+
+- `id` に書く GUID は、PowerShell の `[guid]::NewGuid()` で作れます
+- アイコンは、決まった大きさの PNG なら、単色の画像でも上げられます
+- zip には、マニフェスト (`manifest.json` の名前にします) とアイコン 2 つを、直接入れます (フォルダーごと zip にすると、zip の直下になりません)
+- ひな型の `webApplicationInfo.resource` は `api://<アプリのホスト名>/<クライアント ID>` の形ですが、書くのは、アプリの登録に設定したアプリケーション ID の URI と同じ値です (上の 1 で、初めから入っている値のまま保存したなら `api://<クライアント ID>`)
+- 通知から開くページの置き場所がまだ決まっていないときは、`contentUrl`・`validDomains`・`developer` の URL に仮のホスト名を書いて、先に「通知が届くか」までを確かめられます。ページを置いたら、ホスト名を直し、`version` を上げた zip で更新します
+
 上げた Teams アプリを、通知を受け取る利用者に入れてもらいます。
 リソース固有の同意 (`TeamsActivity.Send.User`) は、利用者がアプリを入れるときに付きます。Teams 管理センターのセットアップ ポリシーに載せた・ピン留めしただけでは、利用者ごとに入ったこと・同意が付いたことにはなりません (配った後に、実際に通知が届くかを確かめてください)。
 
@@ -96,7 +105,7 @@ Teams 管理センターは英語で出ることがあり、下の図は英語�
 - 通知を受け取る人は、1 人ずつ自分で入れます
 - 入れていない人に送ると、送信は失敗します (Microsoft Graph の 403)。テナントに居ない人に送ったときと同じ応答で、見分けられません
 - マニフェストを直すときは、`version` を上げた zip を作り、「アプリの管理」でそのアプリを開いて更新します。利用者の Teams に新しい版が出るまで、少し掛かります
-- 管理者が上げた直後は、利用者の「組織向けに開発」に出ないことがあります。サインアウトして入り直すと出ました
+- 管理者が上げた直後は、利用者の「組織向けに開発」に出ないことがあります。サインアウトして入り直すと出ます
 
 <img src="Images/Admin/teams-admin-manage-apps-actions.png" alt="Teams 管理センターのアプリの管理で、Actions のメニューを開いた画面" width="700">
 
@@ -145,6 +154,50 @@ GET https://graph.microsoft.com/v1.0/appCatalogs/teamsApps?$filter=externalId eq
 |---|---|---|
 | `id` | 組織のアプリとして上げたときに付いた ID。**`TeamsAppId` に書く値** | App ID (アプリ ID) |
 | `externalId` | マニフェストの `id` (自分で zip に書いた値) | External app ID |
+
+### アプリに組み込む前に、通知を 1 つ送って確かめる
+
+Teams アプリを上げて、利用者が入れたら、アプリに組み込む前に、PowerShell から通知を 1 つ送って確かめられます。
+
+```powershell
+# PowerShell 7 で実行します。シークレットは、画面に出さずに入力します
+$tenant     = 'contoso.onmicrosoft.com'                 # テナントのドメイン名か ID
+$clientId   = '<通知を送るアプリの登録のクライアント ID>'
+$teamsAppId = '<TeamsAppId に書く値 (上の表)>'
+$tabEntity  = 'app'                                     # マニフェストの staticTabs[].entityId
+$recipient  = '<宛先の利用者の UPN かオブジェクト ID>'
+
+$secret = Read-Host '通知を送るアプリの登録のシークレット' -MaskInput
+$token = (Invoke-RestMethod -Method Post "https://login.microsoftonline.com/$tenant/oauth2/v2.0/token" -Body @{
+    grant_type = 'client_credentials'; client_id = $clientId; client_secret = $secret; scope = 'https://graph.microsoft.com/.default' }).access_token
+
+# クリックで開くリンク (Teams アプリのタブ。check-1 が、ページに渡る値)
+$link = "https://teams.microsoft.com/l/entity/${teamsAppId}/${tabEntity}?context=" + [Uri]::EscapeDataString('{"subEntityId":"check-1"}')
+
+$body = @{
+    topic              = @{ source = 'text'; value = '通知の確認'; webUrl = $link }
+    activityType       = 'mentioned'                                          # マニフェストの activityTypes[].type
+    previewText        = @{ contentType = 'text'; content = '通知の確認です' }
+    templateParameters = @(@{ name = 'senderName'; value = '管理者' })        # templateText の {senderName} に入る値
+} | ConvertTo-Json -Depth 5
+
+$r = Invoke-WebRequest -Method Post "https://graph.microsoft.com/v1.0/users/$([Uri]::EscapeDataString($recipient))/teamwork/sendActivityNotification" -Headers @{ Authorization = "Bearer $token" } -ContentType 'application/json' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -SkipHttpErrorCheck
+"HTTP $($r.StatusCode)"; $r.Content
+```
+
+| 結果 | 意味 |
+|---|---|
+| `HTTP 204` | Microsoft Graph が受け付けました。**届いたことの確認ではありません** (下を見ます) |
+| `HTTP 403` | 宛先の利用者が Teams アプリを入れていない (テナントに居ない人のときも、同じ応答です) |
+| `HTTP 400` (`… could not be found in the app manifest.`) | `activityType` が、マニフェストの `activityTypes` に無い名前 |
+
+204 の後は、宛先の利用者の Teams の画面で、次の順に見ます。
+
+1. 「アクティビティ」に通知が出る (文面は、マニフェストの `templateText` に `senderName` の値を入れたもの)
+2. 通知のクリックで、Teams アプリのタブが開く
+3. 開いたページに、`check-1` が渡る (下の「4. 通知から開くページ」のページを置いてあるとき)
+
+このスクリプトは、送る要求の形を示す例です。そのまま通しで流したことはありません (下の「確認の履歴」の「確かめていないこと」)。
 
 ## 3. 送る
 
@@ -391,3 +444,4 @@ Microsoft Graph の応答の細部は [VerifiedBehavior.md](VerifiedBehavior.md)
 - Teams 管理センターの `External app ID` が、マニフェストの `id` と同じ値であること (Microsoft の資料の読みです)
 - 組織のカタログの ID を Microsoft Graph で調べる要求 (2 章の「通知のリンクに書くアプリの ID」)
 - デスクトップ版の Teams で、Teams アプリを入れた直後の動き
+- 「アプリに組み込む前に、通知を 1 つ送って確かめる」の PowerShell の例を、そのまま通しで流すこと (同じ要求を送って確かめてあり、スクリプトは構文を確かめただけです)
