@@ -27,8 +27,9 @@
 ## 1. アプリの登録
 
 この 1 と次の 2 は、Microsoft 365 の管理者の作業です (検証用のテナントでは、全体管理者のアカウントで操作しました。Teams 管理者などのもっと狭い役割で足りるかは確かめていません)。
+使う画面の URL は、この文書の終わりの「使う画面の URL」にまとめてあります。
 
-Microsoft Entra 管理センターの「アプリの登録」でアプリを登録し、クライアント シークレットか証明書を作ります (SharePoint のコネクターと同じ登録でも、別の登録でも構いません)。
+[Microsoft Entra 管理センター](https://entra.microsoft.com/)の「アプリの登録」でアプリを登録し、クライアント シークレットか証明書を作ります (SharePoint のコネクターと同じ登録でも、別の登録でも構いません)。
 シークレットと証明書には期限があります。切れると通知を送れなくなるので、切れる前に入れ替えます。
 
 <img src="Images/Admin/entra-app-registration-menu.png" alt="Microsoft Entra 管理センターのメニューと、アプリの登録を 1 つ開いたときのメニュー" width="420">
@@ -52,7 +53,7 @@ Microsoft Entra 管理センターの「アプリの登録」でアプリを登�
 
 通知は「Teams アプリからの通知」として届くので、通知の種類と、クリックで開く個人用のタブを持つ Teams アプリが要ります。
 
-マニフェストのひな型が [TeamsApp/manifest.template.json](TeamsApp/manifest.template.json) にあります。`<...>` を書き換え、アイコン 2 つ (`color.png` 192×192・`outline.png` 32×32) と一緒に zip にして (3 つとも zip の直下)、Teams 管理センターから組織のアプリとして上げます。
+マニフェストのひな型が [TeamsApp/manifest.template.json](TeamsApp/manifest.template.json) にあります。`<...>` を書き換え、アイコン 2 つ (`color.png` 192×192・`outline.png` 32×32) と一緒に zip にして (3 つとも zip の直下)、[Teams 管理センター](https://admin.teams.microsoft.com/)から組織のアプリとして上げます。
 
 | マニフェストの項目 | 書く値 |
 |---|---|
@@ -79,7 +80,7 @@ Microsoft Entra 管理センターの「アプリの登録」でアプリを登�
 | 組織のアプリを上げること・利用者がそれを入れることが、テナントの設定で許されているかを確かめる | Teams 管理センターの Teams アプリ > アプリの管理 >「アクション」の中の「組織全体のアプリ設定」 |
 | zip を上げる | 同じ「アプリの管理」の「アクション」> 新しいアプリのアップロード |
 | 上げたアプリの「アプリ ID」を控える (下の `TeamsAppId` に書く値) | 「アプリの管理」で、そのアプリを開く |
-| 利用者が自分で入れる | Teams (Web 版) の アプリ >「ストア」>「組織向けに開発」 |
+| 利用者が自分で入れる | [Teams (Web 版)](https://teams.microsoft.com/) の アプリ >「ストア」>「組織向けに開発」 |
 
 - 通知を受け取る人は、1 人ずつ自分で入れます。管理者がまとめて配る方法 (セットアップ ポリシー) で同意まで付くかは、確かめていません
 - 入れていない人に送ると、送信は失敗します (Microsoft Graph の 403)。テナントに居ない人に送ったときと同じ応答で、見分けられません
@@ -107,7 +108,7 @@ Teams 管理センターの「アプリの管理」(Manage apps) で、上げた
 | 組織のアプリとして上げた | Teams 管理センターのアプリの管理で、そのアプリを開くと出る「アプリ ID」 (組織のカタログの ID)。**マニフェストの `id` とは別の値です** |
 | 自分の Teams に直接上げた (カスタム アップロード。開発のとき) | マニフェストの `id` |
 
-組織のカタログの ID は、Microsoft Graph の `GET https://graph.microsoft.com/v1.0/appCatalogs/teamsApps?$filter=externalId eq '<マニフェストの id>'` の `id` でも分かります (管理者が Graph エクスプローラーで 1 度だけ調べて、設定に書きます)。
+組織のカタログの ID は、Microsoft Graph の `GET https://graph.microsoft.com/v1.0/appCatalogs/teamsApps?$filter=externalId eq '<マニフェストの id>'` の `id` でも分かります (管理者が [Graph エクスプローラー](https://developer.microsoft.com/graph/graph-explorer)で 1 度だけ調べて、設定に書きます)。
 
 ## 3. 送る
 
@@ -313,3 +314,13 @@ public static class MentionNotifierTable
 - ログに出る理由には、Microsoft Graph の文言がそのまま入ります。**宛先の UPN とアプリのクライアント ID が入ることがあります** (シークレットとトークンは入りません)
 - 回数の上限で断られたとき (429) は、届け方の中で待って送り直します。Extras は時間の上限を掛けないので、1 人への送信が分の単位で掛かることがあります
 - Teams アプリを入れていない人には届きません (メールのように、宛先が分かれば届くものではありません)。全員に届けたいときは、Teams アプリを利用者に配っておきます (上の 2)
+
+## 使う画面の URL
+
+「1. アプリの登録」と「2. Teams アプリ」で使う画面です。
+
+- [Microsoft Entra 管理センター](https://entra.microsoft.com/): アプリの登録を作る・「証明書とシークレット」・「API の公開」・「API のアクセス許可」(1 章)
+- [Teams 管理センター](https://admin.teams.microsoft.com/): Teams アプリを上げる・上げたアプリの「アプリ ID」を控える・版を上げる (2 章)
+- [Teams (Web 版)](https://teams.microsoft.com/): 利用者が Teams アプリを入れる・通知を受け取る (開くと `https://teams.cloud.microsoft` に移ることがあります)
+- [Graph エクスプローラー](https://developer.microsoft.com/graph/graph-explorer): 組織のカタログの ID を調べるとき (2 章の「通知のリンクに書くアプリの ID」)
+- [Microsoft 365 管理センター](https://admin.microsoft.com/): 上の手順では使いません。利用者・ライセンス・管理者の役割を確かめるときの入口です

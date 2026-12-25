@@ -18,7 +18,7 @@ SharePoint Online のリストを Elaphos のデータソースにします。�
 
 ## 1. Microsoft 365 の側の準備
 
-Microsoft 365 の管理者の作業です。管理センターの画面での操作と、Microsoft Graph に送る要求があります。
+Microsoft 365 の管理者の作業です。管理センターの画面での操作と、Microsoft Graph に送る要求があります。使う画面の URL は、この文書の終わりの「使う画面の URL」にまとめてあります。
 
 - 検証用のテナントでは、全体管理者のアカウントで操作しました。もっと狭い役割で足りるかは確かめていません
   (Microsoft の資料では、Microsoft Graph のアプリケーションの許可への管理者の同意には、特権ロール管理者か全体管理者が要ります)
@@ -30,7 +30,7 @@ Microsoft 365 の管理者の作業です。管理センターの画面での操
 
 ### 手順
 
-1. **アプリの登録を作る** (Microsoft Entra 管理センターの「アプリの登録」)。これが実行用のアプリです。
+1. **アプリの登録を作る** ([Microsoft Entra 管理センター](https://entra.microsoft.com/)の「アプリの登録」)。これが実行用のアプリです。
    アプリケーション (クライアント) ID と、テナントの ID かドメイン名を控えます。リダイレクト URI は要りません
 
    <img src="Images/Admin/entra-app-overview.png" alt="Microsoft Entra 管理センターで、アプリの登録を開いた「概要」の画面" width="800">
@@ -82,7 +82,7 @@ Content-Type: application/json
 - `roles` は、書き込むなら `write`、読むだけなら `read` です。`read` だけのアプリは、作成・更新・削除が権限のエラーになります
 - この要求を送るには、サイトを管理できる強い許可が要ります。検証用のテナントでは、**付与のためだけのアプリの登録**をもう 1 つ作り (アプリケーションの許可 `Sites.FullControl.All` + 管理者の同意)、そのアプリで送りました。
   `Sites.FullControl.All` はテナントの全部のサイトを操作できる許可です。**実行用のアプリには付けません。** 付与が済んだら、付与用のアプリのシークレットを消すか、登録ごと消します
-- 管理者が自分のアカウントで、Graph エクスプローラーから同じ要求を送る方法もあります (Microsoft の資料による方法で、このリポジトリでは確かめていません)
+- 管理者が自分のアカウントで、[Graph エクスプローラー](https://developer.microsoft.com/graph/graph-explorer)から同じ要求を送る方法もあります (Microsoft の資料による方法で、このリポジトリでは確かめていません)
 
 付与用のアプリで、サイトの ID を調べ、付与し、リストの ID を表示する PowerShell の例です。
 
@@ -384,3 +384,13 @@ OptimisticLockingField の DbColumn に `__spETag` を指定します (Increment
 | `Unknown` | 上のどれにも当たらない応答 |
 
 読み出しは一時的な失敗 (混雑・障害・通信の失敗) を時間を置いて 3 回までやり直します。書き込みは、回数の上限で断られたとき (処理されていない) だけやり直します。
+
+## 使う画面の URL
+
+「1. Microsoft 365 の側の準備」で使う画面です。
+
+- [Microsoft Entra 管理センター](https://entra.microsoft.com/): アプリの登録を作る・「証明書とシークレット」・「API のアクセス許可」(手順 1〜3)
+- SharePoint のサイト (`https://<テナント>.sharepoint.com/sites/<サイト>`): リストの設定 (リストの ID・インデックス付きの列。手順 5・7)
+- サイトの地域の設定 (`https://<テナント>.sharepoint.com/sites/<サイト>/_layouts/15/regionalsetng.aspx`): タイムゾーン (手順 6)
+- [Graph エクスプローラー](https://developer.microsoft.com/graph/graph-explorer): 管理者が自分のアカウントで、サイトへの付与の要求を送るとき (手順 4。このリポジトリでは確かめていない方法です)
+- [Microsoft 365 管理センター](https://admin.microsoft.com/): 上の手順では使いません。利用者・管理者の役割を確かめるときの入口です

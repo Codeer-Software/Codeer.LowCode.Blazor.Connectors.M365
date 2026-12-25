@@ -57,6 +57,14 @@ Google Workspace 版 (Google スプレッドシート・Google Chat の通知) �
 - SharePoint を読み書きするのは、アプリの登録です。SharePoint の画面では、更新者がアプリの名前になります。サイトやリストの利用者ごとの権限は、アプリの利用者には効きません (アプリの中の権限設定で決めます)
 - `Sites.Selected` は、付与したサイトだけを読み書きできる許可です。テナントの全部のサイトを読み書きできる許可 (`Sites.ReadWrite.All`) を業務のアプリに付けなくて済みます
 
+管理者が使う画面の URL:
+
+- [Microsoft Entra 管理センター](https://entra.microsoft.com/): アプリの登録・シークレットと証明書・API のアクセス許可
+- [Teams 管理センター](https://admin.teams.microsoft.com/): Teams アプリを上げる・アプリ ID を控える
+- SharePoint のサイト (`https://<テナント>.sharepoint.com/sites/<サイト>`): リストの設定・サイトの地域の設定
+- [Teams (Web 版)](https://teams.microsoft.com/): 利用者が Teams アプリを入れる
+- [Microsoft 365 管理センター](https://admin.microsoft.com/): 上の手順では使いません。利用者・ライセンス・管理者の役割を確かめるときの入口です
+
 ## 使い方 (アプリへの組み込み)
 
 | パッケージ | 入れる所 |
