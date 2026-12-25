@@ -109,7 +109,7 @@ dotnet test Codeer.LowCode.Blazor.Connectors.M365.Test -m:1
 | 残したこと・決めて見送ったこと | TODO.md |
 | 人が手でやった手順 (テナント・アプリの登録・Teams の画面の操作など) | TestEnvironment.md。本題から外れる細かい手順は `Docs/Details/` |
 | 画面の図 (スクリーンショット) | `Docs/Images/` (`Admin/` = 管理センターとデザイナの画面・`Users/` = 利用者の Teams の画面)。SharePoint.md・Teams.md・Example.md の手順の所に入れる。実物の ID・テナント名・アカウント名・シークレットの値が写っていれば、伏せた写しを作って入れる (伏せる前の画像はリポジトリに置かない)。README.md には入れない (NuGet のパッケージの説明にもなり、そこでは相対パスの画像が出ない) |
-| サンプルの手順をいつ・どこまで確かめたか | Example.md の終わりの「確認の履歴」。Example.md の本文には、日付・作業の経過・「確かめました」を書かない (利用者が読む手順書なので、手順と動きだけを書く) |
+| 利用者が読む手順書の内容を、いつ・どこまで確かめたか | SharePoint.md・Teams.md・Example.md の終わりの「確認の履歴」 (確かめたことの表と、確かめていないことの箇条書き)。本文には、日付・作業の経過・「確かめました」を書かない (手順と動きだけを書く) |
 | 残す価値のある経過 (決めた理由・うまくいかなかった道) | Details/WorkLog.md の末尾 |
 
 CLB の本体・Extras に足りない口があるときは、このリポジトリから直接は変えません。依頼書を書いて、それぞれの担当に渡します (例: [ExtrasNotifierRequest.md](ExtrasNotifierRequest.md))。

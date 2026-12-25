@@ -12,8 +12,6 @@
 利用者の Teams (デスクトップ版) に届いた通知です。いちばん上が、サンプルアプリの案件でメンションされたときの通知です (下の 5)。
 太字の文面はマニフェストの `templateText` から作られ、その下の「案件 #6」が通知の題 (`TopicText`) です。
 
-> 0.1.0 の主な動き (通知の送信・クリックで Teams アプリのタブが開いて値が渡ること) は、実物の Microsoft 365 のテナント (検証用のテナント 1 つ。Web 版とデスクトップ版の Teams) で確かめています。
-> まだ確かめていないこと (モバイル版の Teams など) は [TODO.md](TODO.md) にあります。
 > `TeamsNotifier` は通知を 1 つ送る部品です。アプリの出来事から送るには、ホストのコードから呼びます。
 > Extras の RichTextField のメンションから送る部品は、下の「5. メンションの通知を Teams に送る」にあります。
 
@@ -26,7 +24,7 @@
 
 ## 1. アプリの登録
 
-この 1 と次の 2 は、Microsoft 365 の管理者の作業です (検証用のテナントでは、全体管理者のアカウントで操作しました。Teams 管理者などのもっと狭い役割で足りるかは確かめていません)。
+この 1 と次の 2 は、Microsoft 365 の管理者の作業です (全体管理者のアカウントでできます)。
 使う画面の URL は、この文書の終わりの「使う画面の URL」にまとめてあります。
 
 [Microsoft Entra 管理センター](https://entra.microsoft.com/)の「アプリの登録」でアプリを登録し、クライアント シークレットか証明書を作ります (SharePoint のコネクターと同じ登録でも、別の登録でも構いません)。
@@ -47,7 +45,7 @@
 
 <img src="Images/Admin/entra-expose-api-edit-uri.png" alt="「API の公開」で、アプリケーション ID の URI を入れる画面" width="700">
 
-「API の公開」で、「アプリケーション ID の URI」の「追加」を押した所です。`api://<クライアント ID>` が初めから入っているので、そのまま「保存」を押します (検証用のテナントでは、この形で通知が届きました)。
+「API の公開」で、「アプリケーション ID の URI」の「追加」を押した所です。`api://<クライアント ID>` が初めから入っているので、そのまま「保存」を押します。
 
 <img src="Images/Admin/entra-expose-api.png" alt="「API の公開」で、アプリケーション ID の URI を保存した後の画面" width="700">
 
@@ -72,7 +70,7 @@
 |---|---|
 | `id` | この Teams アプリのマニフェストの ID (新しく作った GUID)。アプリの登録のクライアント ID とは別の値にします |
 | `webApplicationInfo.id` | アプリの登録のアプリケーション (クライアント) ID。`TeamsNotificationSettings.ClientId` と同じ値 |
-| `webApplicationInfo.resource` | アプリの登録のアプリケーション ID の URI (上の 1)。検証用のテナントでは、既定の形 `api://<クライアント ID>` で通知が届きました (URI を設定しない形は確かめていません) |
+| `webApplicationInfo.resource` | アプリの登録のアプリケーション ID の URI (上の 1)。既定の形 `api://<クライアント ID>` で構いません |
 | `staticTabs[].entityId` | 個人用のタブの ID。通知の `TabEntityId` に同じ値を書きます |
 | `staticTabs[].contentUrl` | 通知から開くページの URL (下の 4) |
 | `validDomains` | そのページのホスト名 |
@@ -85,8 +83,8 @@
 
 ### 管理者の画面の操作
 
-画面の場所は、検証用のテナントで見たものです (Microsoft が変えることがあります)。
-検証用のテナントでは、Teams 管理センターが英語で出たので、下の図は英語です (画面の言語は、テナントの作り方・サインインしている人の言語の設定で変わります)。
+画面の場所は、Microsoft が変えることがあります。
+Teams 管理センターは英語で出ることがあり、下の図は英語のものです (画面の言語は、テナントの作り方・サインインしている人の言語の設定で変わります)。
 
 | 作業 | 画面 |
 |---|---|
@@ -95,7 +93,7 @@
 | 上げたアプリの「アプリ ID」を控える (下の `TeamsAppId` に書く値) | 「アプリの管理」で、そのアプリを開く |
 | 利用者が自分で入れる | [Teams (Web 版)](https://teams.microsoft.com/) の アプリ >「ストア」>「組織向けに開発」 |
 
-- 通知を受け取る人は、1 人ずつ自分で入れます。管理者がまとめて配る方法 (セットアップ ポリシー) で同意まで付くかは、確かめていません
+- 通知を受け取る人は、1 人ずつ自分で入れます
 - 入れていない人に送ると、送信は失敗します (Microsoft Graph の 403)。テナントに居ない人に送ったときと同じ応答で、見分けられません
 - マニフェストを直すときは、`version` を上げた zip を作り、「アプリの管理」でそのアプリを開いて更新します。利用者の Teams に新しい版が出るまで、少し掛かります
 - 管理者が上げた直後は、利用者の「組織向けに開発」に出ないことがあります。サインアウトして入り直すと出ました
@@ -110,7 +108,7 @@ zip は「Upload new app」(新しいアプリのアップロード) から上�
 Teams 管理センターの「アプリの管理」(Manage apps) で、上げたアプリを開いた画面です (英語で出たときの画面。ID の値は伏せてあります)。
 
 - `App ID` が、控える「アプリ ID」です (下の `TeamsAppId` に書く値)
-- `External app ID` は別の値です。取り違えないでください (マニフェストの `id` に当たる値です。Microsoft の資料の読みで、値を突き合わせてはいません)
+- `External app ID` は別の値です。取り違えないでください (Microsoft の資料では、マニフェストの `id` に当たる値です)
 - マニフェストを直したときの新しい版の zip は、「New version」の Upload file から上げます
 
 <img src="Images/Users/teams-store-add-app.png" alt="利用者の Teams で、組織のアプリを開いた画面" width="640">
@@ -126,7 +124,7 @@ Teams 管理センターの「アプリの管理」(Manage apps) で、上げた
 | 組織のアプリとして上げた | Teams 管理センターのアプリの管理で、そのアプリを開くと出る「アプリ ID」 (組織のカタログの ID)。**マニフェストの `id` とは別の値です** |
 | 自分の Teams に直接上げた (カスタム アップロード。開発のとき) | マニフェストの `id` |
 
-画面を使わずに、Microsoft Graph に問い合わせて調べることもできます (Microsoft の資料による方法で、このリポジトリでは確かめていません)。
+画面を使わずに、Microsoft Graph に問い合わせて調べることもできます (Microsoft の資料による方法です)。
 管理者が [Graph エクスプローラー](https://developer.microsoft.com/graph/graph-explorer)などで、次の要求を 1 度だけ送ります。
 
 ```http
@@ -244,7 +242,7 @@ if (result.Status != TeamsNotificationStatus.Sent) logger.LogWarning("{Message}"
 - `SubEntityId` は利用者の端末を通る値です。秘密の値・権限の判断に使う値を入れないでください。開いた先の画面では、いつもどおりログインと権限を確かめます (通知を受け取ったことをログインの代わりにしない)
 - 受け取った値をそのまま移動先の URL にしないでください (アプリの中のパスであることを確かめる)
 - アプリの画面をタブの中 (iframe) にそのまま出すには、アプリの側の設定が要ります (`Content-Security-Policy` の `frame-ancestors` に Teams のホスト・セッションの Cookie を `SameSite=None; Secure`・Microsoft Entra ID などの外部のログインの画面は iframe に出せないので Teams の SDK の認証の口を使う。アプリが自分で出すログインの画面 (Cookie 認証のフォーム) は、タブの中でそのまま使えました。
-  Example で確かめた形は [Example.md](Example.md) の「Teams のタブの中に出す」)。まずは「アプリをブラウザで開く」リンクを出すだけのページにするのが簡単です
+  Example での形は [Example.md](Example.md) の「Teams のタブの中に出す」)。まずは「アプリをブラウザで開く」リンクを出すだけのページにするのが簡単です
 
 <img src="Images/Users/teams-tab-example-detail.png" alt="Teams の通知をクリックして、タブの中にアプリの画面が出た所" width="800">
 
@@ -253,7 +251,7 @@ if (result.Status != TeamsNotificationStatus.Sent) logger.LogWarning("{Message}"
 
 ### 通知から開くときと、Teams アプリを直接開くとき
 
-個人用のタブは、通知が無くても開けます。利用者が Teams アプリを入れる (「追加」を押す) と、その場でタブが開き、Teams の左のバーにそのアプリのアイコンが出ます (Web 版の Teams で確かめました)。そのアイコンから、同じタブを開けます。開くページ (`contentUrl`) は同じで、違うのは次の所です。
+個人用のタブは、通知が無くても開けます。利用者が Teams アプリを入れる (「追加」を押す) と、その場でタブが開き、Teams の左のバーにそのアプリのアイコンが出ます。そのアイコンから、同じタブを開けます。開くページ (`contentUrl`) は同じで、違うのは次の所です。
 
 | | 通知をクリックして開く | Teams アプリを直接開く |
 |---|---|---|
@@ -273,7 +271,6 @@ Codeer.LowCode.Blazor.Extras の RichTextField でメンションされた人に
 通知メールと一緒にも、Teams だけでも使えます。
 
 > Codeer.LowCode.Blazor.Extras.Server 0.42.0 以上が要ります (届け方の口 `IPersonalNotifier` の入った版)。
-> ここに書いてあるのは、偽物の Microsoft Graph を相手にしたテストで確かめた動きです。メンションから Teams に届いてクリックで元のレコードの画面が開くまでの通しは、2026-12-15 に Example で確かめました ([Example.md](Example.md) の「メンションの通知を Teams に送る」)。
 > 組み込んだ例は Example にあります ([Example.md](Example.md) の「メンションの通知を Teams に送る」)。
 
 届け方の口の動き (いつ送るか・だれに届かないか・失敗の扱い) は、Extras の文書 (`docs/RichTextField.md` の「メール以外の届け方 (Teams など)」) にあります。ここには Teams の側のことを書きます。
@@ -366,3 +363,31 @@ public static class MentionNotifierTable
 - [Teams (Web 版)](https://teams.microsoft.com/): 利用者が Teams アプリを入れる・通知を受け取る (開くと `https://teams.cloud.microsoft` に移ることがあります)
 - [Graph エクスプローラー](https://developer.microsoft.com/graph/graph-explorer): 組織のカタログの ID を調べるとき (2 章の「通知のリンクに書くアプリの ID」)
 - [Microsoft 365 管理センター](https://admin.microsoft.com/): 上の手順では使いません。利用者・ライセンス・管理者の役割を確かめるときの入口です
+
+## 確認の履歴
+
+0.1.0 の主な動き (通知の送信・クリックで Teams アプリのタブが開いて値が渡ること) を、検証用のテナント (開発者向けのサンドボックス 1 つ。Web 版とデスクトップ版の Teams) で確かめた記録です。画面の操作は、全体管理者のアカウントで行いました。
+Microsoft Graph の応答の細部は [VerifiedBehavior.md](VerifiedBehavior.md) の 9 章に、まだ確かめていないことの全体は [TODO.md](TODO.md) の 1 にあります。
+
+| 日付 | 確かめたこと |
+|---|---|
+| 2026-12-09 | API の許可を付けていないアプリの登録と、リソース固有の同意 (`TeamsActivity.Send.User`。アプリケーション ID の URI は既定の形 `api://<クライアント ID>`) の Teams アプリを組織のアプリとして上げた形で、通知が届くこと |
+| 2026-12-11 | 通知のクリックで Teams アプリのタブが開き、`SubEntityId` の値がページに渡ること (`context.page.subPageId`) |
+| 2026-12-14 | 通知の種類 (`ActivityType`) がマニフェストに無い名前だと 400 になること。Teams アプリを入れていない人には 403 で送れないこと (テナント全体の `TeamsActivity.Send` を付けても同じ) |
+| 2026-12-14 | 証明書 (`ClientCertificateThumbprint`) での送信 |
+| 2026-12-14 | 通知から、サンプルアプリの目的の行の画面まで (ブラウザで開く形と、タブの中に出す形。Web 版の Teams) |
+| 2026-12-15 | メンションの通知 (5 章) の通し: 画面でメンションして保存 → Teams に届く → クリックで元のレコードの画面 (Web 版とデスクトップ版)。届かない人・複数の人・「全員」・保存し直し。細かい結果は [Example.md](Example.md) の「確認の履歴」から |
+| 2026-12-23 | メンションの通知のクリックから、タブの中にサンプルアプリの画面が出ること (デスクトップ版と Web 版) |
+| 2026-12-25 | 利用者が Teams アプリを入れると、その場でタブが開き、左のバーにアイコンが出ること (Web 版) |
+
+5 章のほかの動き (設定の誤りの扱い・題とタブに渡す値の作り方・送れなかったときの結果) は、偽物の Microsoft Graph を相手にしたテストで確かめています。
+
+確かめていないこと:
+
+- モバイル版の Teams
+- 全体管理者より狭い役割 (Teams 管理者など) で、1 章と 2 章の作業が足りるか
+- アプリケーション ID の URI を設定しない形
+- 管理者がまとめて配る方法 (セットアップ ポリシー) で、同意まで付くか
+- Teams 管理センターの `External app ID` が、マニフェストの `id` と同じ値であること (Microsoft の資料の読みです)
+- 組織のカタログの ID を Microsoft Graph で調べる要求 (2 章の「通知のリンクに書くアプリの ID」)
+- デスクトップ版の Teams で、Teams アプリを入れた直後の動き
