@@ -126,7 +126,27 @@ Teams 管理センターの「アプリの管理」(Manage apps) で、上げた
 | 組織のアプリとして上げた | Teams 管理センターのアプリの管理で、そのアプリを開くと出る「アプリ ID」 (組織のカタログの ID)。**マニフェストの `id` とは別の値です** |
 | 自分の Teams に直接上げた (カスタム アップロード。開発のとき) | マニフェストの `id` |
 
-組織のカタログの ID は、Microsoft Graph の `GET https://graph.microsoft.com/v1.0/appCatalogs/teamsApps?$filter=externalId eq '<マニフェストの id>'` の `id` でも分かります (管理者が [Graph エクスプローラー](https://developer.microsoft.com/graph/graph-explorer)で 1 度だけ調べて、設定に書きます)。
+画面を使わずに、Microsoft Graph に問い合わせて調べることもできます (Microsoft の資料による方法で、このリポジトリでは確かめていません)。
+管理者が [Graph エクスプローラー](https://developer.microsoft.com/graph/graph-explorer)などで、次の要求を 1 度だけ送ります。
+
+```http
+GET https://graph.microsoft.com/v1.0/appCatalogs/teamsApps?$filter=externalId eq '<マニフェストの id>'
+```
+
+組織のカタログに入っている Teams アプリのうち、マニフェストの `id` が合うものが返ります。答えの中の `id` が、`TeamsAppId` に書く値です。
+
+```json
+{
+  "value": [
+    { "id": "<組織のカタログの ID>", "externalId": "<マニフェストの id>", "displayName": "<Teams アプリの名前>" }
+  ]
+}
+```
+
+| 答えの項目 | 意味 | Teams 管理センターの画面 (上の図) |
+|---|---|---|
+| `id` | 組織のアプリとして上げたときに付いた ID。**`TeamsAppId` に書く値** | App ID (アプリ ID) |
+| `externalId` | マニフェストの `id` (自分で zip に書いた値) | External app ID |
 
 ## 3. 送る
 
