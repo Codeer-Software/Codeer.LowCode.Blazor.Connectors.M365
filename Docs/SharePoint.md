@@ -54,6 +54,28 @@ Microsoft 365 の管理者の作業です。管理センターの画面での操
 
 3. **許可を足して、管理者の同意をする** (その登録の「API のアクセス許可」)。Microsoft Graph の**アプリケーションの許可** `Sites.Selected` を足し、管理者の同意をします。
    「委任されたアクセス許可」の側の同じ名前の許可ではありません (「API のアクセス許可」は、手順 1 の図の、登録のメニューにあります)
+
+   操作の順です (図は検証用のテナントの画面で、1〜3 は別の登録で撮ったものです)。
+
+   1. 「API のアクセス許可」の「アクセス許可の追加」を押し、Microsoft Graph を選びます
+
+      <img src="Images/Admin/entra-api-permissions-1-select-api.png" alt="API アクセス許可の要求で、Microsoft Graph を選ぶ画面" width="700">
+
+   2. **「アプリケーションの許可」を選びます** (上の「委任されたアクセス許可」ではありません)
+
+      <img src="Images/Admin/entra-api-permissions-2-select-type.png" alt="委任されたアクセス許可とアプリケーションの許可を選ぶ画面" width="700">
+
+   3. 一覧の Sites を開いて `Sites.Selected` にチェックを入れ、下の「アクセス許可の追加」を押します
+
+      <img src="Images/Admin/entra-api-permissions-3-sites-selected.png" alt="Sites の一覧で Sites.Selected にチェックを入れた画面" width="700">
+
+   4. 許可の一覧に戻ったら、「<テナントの名前> に管理者の同意を与えます」を押します。「状態」の列に緑の印が付けば、同意が済んでいます
+
+      <img src="Images/Admin/entra-api-permissions-4-consent.png" alt="API のアクセス許可の一覧と、管理者の同意を与えるボタン" width="700">
+
+      同意が済んだ後の画面です。`Sites.Selected` の行の「種類」が「アプリケーション」になっていることを確かめます。
+      `User.Read` (委任) は、登録を作ると初めから入っている許可で、コネクターは使いません
+
 4. **使うサイトへの読み書きを、実行用のアプリに付与する** (下の「サイトへの付与」)。**この作業の画面は、管理センターにありません**
 5. **サイトの ID とリストの ID を控える**。接続に書くのは、Microsoft Graph のサイトの ID (`ホスト名,GUID,GUID` の形) とリストの ID (GUID) です。
    下の付与のスクリプトが、どちらも表示します。リストの ID は、SharePoint の画面でも分かります (リストを開いて 歯車 > リストの設定 の URL の `List=%7B...%7D` の中。波かっこを除いた GUID)
