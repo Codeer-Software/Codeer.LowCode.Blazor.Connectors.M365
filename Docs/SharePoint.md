@@ -57,6 +57,16 @@ Microsoft 365 の管理者の作業です。管理センターの画面での操
 4. **使うサイトへの読み書きを、実行用のアプリに付与する** (下の「サイトへの付与」)。**この作業の画面は、管理センターにありません**
 5. **サイトの ID とリストの ID を控える**。接続に書くのは、Microsoft Graph のサイトの ID (`ホスト名,GUID,GUID` の形) とリストの ID (GUID) です。
    下の付与のスクリプトが、どちらも表示します。リストの ID は、SharePoint の画面でも分かります (リストを開いて 歯車 > リストの設定 の URL の `List=%7B...%7D` の中。波かっこを除いた GUID)
+
+   <img src="Images/Admin/sharepoint-list-gear-list-settings.png" alt="SharePoint のリストで、歯車のメニューを開いた画面" width="700">
+
+   リストを開いて、右上の歯車から List settings (リストの設定) を開きます (英語で出たときの画面)。
+
+   <img src="Images/Admin/sharepoint-list-settings.png" alt="SharePoint のリストの設定の画面" width="700">
+
+   リストの設定の画面です。アドレス バーの `List=%7B` と `%7D` の間が、リストの ID です (図では伏せてあります)。
+   下の Columns が列の一覧で、いちばん下の Indexed columns (インデックス付きの列) が、手順 7 の入口です
+
 6. **サイトのタイムゾーンを控える**。「日付のみ」の列を使うなら、サイトの設定 > 地域の設定 のタイムゾーンを接続に書きます (違う値を書くと、エラーにならずに日付が 1 日ずれることがあります)
 
    <img src="Images/Admin/sharepoint-regional-settings.png" alt="SharePoint のサイトの地域の設定の画面" width="640">
@@ -65,6 +75,10 @@ Microsoft 365 の管理者の作業です。管理センターの画面での操
    いちばん上の Time zone が、接続の `TimeZone` に書く値です (この画面の「(UTC+09:00) Osaka, Sapporo, Tokyo」なら `Asia/Tokyo`)
 
 7. **行の多いリストでは、絞り込みに使う列にインデックスを付ける** (SharePoint のリストの設定)。どの列に付けるかは、アプリを作る人と決めます (下の「動き」の「一覧・検索」)
+
+   <img src="Images/Admin/sharepoint-indexed-columns.png" alt="SharePoint のリストのインデックス付きの列の画面" width="640">
+
+   リストの設定 > Indexed columns (インデックス付きの列) の画面です。インデックスの付いている列が並びます。足すときは「Create a new index」を押します
 
 控えた値 (テナント・クライアント ID・シークレットか証明書・サイトの ID・リストの ID・タイムゾーン) を、アプリを組み込む人に渡します。その人が「2. データソース」の接続に書きます。
 
@@ -290,6 +304,11 @@ protected override void OnStartup(StartupEventArgs e)
 
 - モジュールの DbTable は `Lists` で付けた表名
 - フィールドの DbColumn は SharePoint の列の**内部名** (表示名ではありません。日本語の名前で作った列は `_x62c5__x5f53_` のような名前になっています)
+
+  <img src="Images/Admin/sharepoint-edit-column-internal-name.png" alt="SharePoint の列の編集の画面。アドレス バーの終わりに Field= がある" width="520">
+
+  内部名は、SharePoint の画面で調べられます。リストの設定の列の一覧で列を押して開いた画面の、アドレス バーの終わりの `Field=` の後ろです (図の列は `Calc`。英語で出たときの画面)
+
 - Id フィールドの DbColumn は `id` (行の ID。SharePoint が採番します)
 
 ### 列の種類
